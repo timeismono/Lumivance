@@ -93,7 +93,14 @@ private fun DestinationScreen(destination: NavDestination) {
             }
         }
         NavDestination.Life -> EmptyState("生活", "官方与私人模块清单将在后续轮次接入。")
-        NavDestination.Assistant -> EmptyState("助手", "AI 对话尚未接通。无模型时本地待办仍应可用。")
+        NavDestination.Assistant -> {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("助手", style = MaterialTheme.typography.headlineSmall)
+                Text("服务端已支持会话 / 发送 / SSE 流式。请在本机 server 运行后联调。")
+                Text("候选待办需经能力网关审批后才会写入。", style = MaterialTheme.typography.bodySmall)
+                DemoBadge("演示入口 · 完整 Compose 聊天 UI 后续补齐")
+            }
+        }
         NavDestination.Memory -> EmptyState("记忆", "记忆默认关闭；管理界面后续实现。")
         NavDestination.Me -> {
             Column(Modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

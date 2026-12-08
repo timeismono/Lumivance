@@ -8,15 +8,19 @@
 |---|---|
 | P00–P02 | PASS |
 | P03–P09 | PARTIAL |
-| P10–P11 | PASS |
-| 下一目标 | P12 AI 对话闭环 |
+| P10–P12 | PASS（服务端 AI 闭环） |
+| 下一目标 | P13 多模态（无图像 API 则适配器+BLOCKED） |
 
-## 可用 API（本机 server）
+## 本机联调
 
-- AI：`/v1/ai/ping|chat|status`
-- Gateway：`/v1/gateway/*`（路由、审批、待办写入）
-- Identity：`/v1/identity/guest|me|logout`
+```powershell
+cd D:\Lumivance\server
+npm run build
+npm run start:prod
+```
+
+关键路径：访客登录 → `/v1/chat/sessions` → `messages` / `messages/stream` → 可选 `/v1/gateway/approvals`+`execute`
 
 ## 仓库
 
-https://github.com/timeismono/Lumivance
+https://github.com/timeismono/Lumivance · HEAD 见 `main`

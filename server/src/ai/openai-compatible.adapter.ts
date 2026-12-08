@@ -86,4 +86,70 @@ export class OpenAiCompatibleAdapter {
       clearTimeout(timeout);
     }
   }
+
+  async *streamChat(params: {
+    messages: ChatMessage[];
+    model?: string;
+    maxTokens?: number;
+    temperature?: number;
+    signal?: AbortSignal;
+  }): AsyncGenerator<{ delta?: string; model?: string; done?: boolean }> {
+    const model = params.model ?? this.config.defaultModel;
+    const url = `${this.config.baseUrl.replace(/\/$/, '')}/chat/completions`;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${this.config.apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model,
+        messages: params.messages,
+        max_tokens: params.maxTokens ?? 512,
+        temperature: params.temperature ?? 0.2,
+        stream: true,
+      }),
+      signal: params.signal,
+    });
+
+    if (!response.ok) {
+      const raw = (await response.json().catch(() => ({}))) as Record<string, any>;
+      throw new Error(
+        raw?.error?.message ?? `upstream HTTP ${response.status}`,
+      );
+    }
+    if (!response.body) {
+      throw new Error('upstream_missing_body');
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const chunks = buffer.split('\n');
+      buffer = chunks.pop() ?? '';
+      for (const line of chunks) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith('data:')) continue;
+        const payload = trimmed.slice(5).trim();
+        if (payload === '[DONE]') {
+          yield { done: true, model };
+          return;
+        }
+        try {
+          const json = JSON.parse(payload) as Record<string, any>;
+          const delta = json?.choices?.[0]?.delta?.content;
+          if (typeof delta === 'string' && delta.length > 0) {
+            yield { delta, model: json?.model ?? model };
+          }
+        } catch {
+          // ignore partial JSON lines
+        }
+      }
+    }
+    yield { done: true, model };
+  }
 }

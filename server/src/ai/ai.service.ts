@@ -99,6 +99,22 @@ export class AiService implements OnModuleInit {
     });
   }
 
+  streamChat(
+    messages: ChatMessage[],
+    model?: string,
+    signal?: AbortSignal,
+  ) {
+    if (!this.adapter) {
+      throw new ServiceUnavailableException({ code: 'AI_NOT_CONFIGURED' });
+    }
+    return this.adapter.streamChat({
+      model: model ?? this.env.defaultModel,
+      messages,
+      maxTokens: 512,
+      signal,
+    });
+  }
+
   /** Expose registry snapshot for router without copying mutable refs unsafely. */
   getRegistrySnapshot(): ModelCapability[] {
     return this.registry.map((item) => ({ ...item }));
