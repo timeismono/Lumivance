@@ -13,9 +13,10 @@
 | 当前轮次 | **P00**（待用户验收） |
 | 建议结论 | 见 `docs/reports/P00-REPORT.md` |
 | 已验收轮次 | **无** |
-| Git 仓库 | 本地初始化中；目标远端 `https://github.com/timeismono/Lumivance.git`（private） |
+| Git 仓库 | 已初始化；远端 `https://github.com/timeismono/Lumivance.git`（private） |
 | GitHub 目标 | owner=`timeismono`，仓库=`timeismono/Lumivance` |
-| GitHub 连接状态 | 账号已连接；list 可见仓库且有 admin；单仓 get 工具偶发不可见，以 push 实测为准 |
+| GitHub 连接状态 | **已推送**：分支 `main`，HEAD `d23c355`（随后可能有状态同步提交） |
+| 本机 gh | 已登录 `timeismono`（https + repo scope） |
 | 业务代码 | **不存在** |
 | Android / 后端工程 | **不存在** |
 | 数据库 / 服务器 / 模型接入 | **不存在** |

@@ -1,7 +1,7 @@
 # P00 — 项目启动与总纲
 
 - 日期 / 执行环境：2026-12-08（Asia/Shanghai）；Cursor Cloud Agent / 本机可写路径 `D:\Lumivance`
-- Git 分支 / HEAD / 上轮基线：无 Git 仓库；无上轮基线（从零开始）
+- Git 分支 / HEAD / 上轮基线：`main` @ `d23c355`（及后续状态同步提交）；远端 `timeismono/Lumivance`；无上轮产品基线（从零开始）
 - 范围：仅 P00 文档与工程契约；不创建业务代码、不部署、不请求真实 Key
 - 结论建议：**PASS**（文档门槛满足；待用户确认）
 
@@ -63,8 +63,9 @@ Test-Path D:\Lumivance\android; Test-Path D:\Lumivance\server
 ## 4. 变化
 
 - API/Schema/数据迁移：无  
-- 权限/数据路径/依赖：无运行时权限变化；新增文档根 `D:\Lumivance`  
-- 构建产物位置：无
+- 权限/数据路径/依赖：无运行时权限变化；新增文档根 `D:\Lumivance`；GitHub 私有仓已建立并推送  
+- 构建产物位置：无  
+- GitHub：`https://github.com/timeismono/Lumivance` · 分支 `main` · 首推 SHA `d23c355` · push **成功**
 
 ---
 
@@ -118,7 +119,7 @@ Test-Path D:\Lumivance\android; Test-Path D:\Lumivance\server
   1. 是否接受 `D:\Lumivance` 作为项目根路径  
   2. P00 文档是否 **PASS**  
   3. （可选）对 §5 决策候选的初步倾向  
-  4. GitHub：正确账号（**非** `HelloWorldLzz`）、仓库名、是否 private；连接 SCM 并授权后，验收通过即推送 P00 基线  
+  4. GitHub：已确认 `timeismono/Lumivance`（private）并完成首次 `main` 推送；后续每轮验收后继续推送  
 
 ---
 

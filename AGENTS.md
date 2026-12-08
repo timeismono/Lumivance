@@ -84,9 +84,10 @@
 
 ## 7. Git 与工具交接
 
-- 远端宿主：**GitHub**。目标 owner（用户确认）：**`timeismono`**。建议仓库：`timeismono/Lumivance`（可见性待确认，建议 private）。当前 Cursor 认证仍可能是错误账号 `HelloWorldLzz`——**禁止向其推送**。须以 `timeismono` 完成 App 授权与 SCM 连接后，才可 `git push`。  
-- 推荐节奏：本轮工作完成 → 用户验收 → 本地 commit（信息含 `Pxx`）→ `git push` → 在报告写明 SHA → 再进入下一轮。  
-- 详细分支、`.gitignore`、tag 约定在 **P03** 落实；若用户要求，可在 P00/P01 验收后提前初始化仓库并推送文档基线。  
+- 远端宿主：**GitHub**。目标 owner：**`timeismono`**。仓库：`https://github.com/timeismono/Lumivance.git`（**private**）。默认分支：`main`。**禁止**向 `HelloWorldLzz` 或其他账号推送。  
+- 本机推送工具：GitHub CLI（`gh`）已对 `timeismono` 授权；`gh auth setup-git` 后使用 `git push`。  
+- 推荐节奏：本轮工作完成 → 用户验收 → 本地 commit（信息含 `Pxx`）→ `git push origin main` → 在报告写明 SHA → 再进入下一轮。  
+- 详细分支策略与 tag 约定在 **P03** 细化；`.gitignore` 已在 P00 建立初版。  
 - Muse / 云端与本地 Windows 证据必须**明确区分**。  
 - 若当前环境无法访问用户 Windows PC、Android SDK、真机或指定仓库：生成交接包（见手册附录 B），保持相同仓库与提交基线语义，**不假装已在用户机器完成**。  
 - 交接文档路径约定：`docs/handoff/`（自需要交接的轮次起创建）。
