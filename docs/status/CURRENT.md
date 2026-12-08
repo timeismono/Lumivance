@@ -6,20 +6,11 @@
 
 | 项 | 值 |
 |---|---|
-| 路径 | `D:\Lumivance` |
-| 远端 | `https://github.com/timeismono/Lumivance`（private） |
-| 已完成 | P00 PASS · P01 PASS · P02 PASS · P03 PARTIAL · P04 PARTIAL |
-| 当前 | **进入 P05** |
-| 可运行 | `server` `GET /health` 已实测 |
-| 阻塞 | Android SDK 空；Docker 未装 |
+| 远端 | https://github.com/timeismono/Lumivance |
+| 完成 | P00–P02 PASS；P03–P05 PARTIAL |
+| 阻塞 | Android SDK 空；Docker 未装；`gh` 缺 workflow scope |
+| 可运行证据 | Server `/health` 冒烟（P04） |
 
-## 工程
+## 下一步
 
-- Server：NestJS 11，健康检查冒烟通过  
-- Contracts：错误码单测通过  
-- Android：源码脚手架在，assemble 未跑  
-- Infra：compose 文件已备，未启动  
-
-## 非宣称
-
-无真实模型、无数据库迁移、无登录、无生活模块业务实现。
+P06 后端/DB 脚手架；无 Docker 则迁移实跑 BLOCKED，代码与 compose 仍提交。

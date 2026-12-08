@@ -15,7 +15,7 @@
 | `packages/module-schema` | 钓鱼日志 manifest 示例 |
 | `android/` | Compose 最小壳源码与 Gradle 配置（无 wrapper 二进制 / SDK） |
 | `infrastructure/` | Postgres compose（未在本机启动） |
-| `.github/workflows/ci.yml` | contracts + server CI |
+| `docs/ci/github-actions-ci.yml` | CI 样例（因 `gh` 缺 `workflow` scope 未能放入 `.github/workflows`） |
 | `.env.example` | 变量名模板 |
 
 ## 实际运行
