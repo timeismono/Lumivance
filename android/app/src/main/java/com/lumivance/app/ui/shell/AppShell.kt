@@ -2,10 +2,12 @@ package com.lumivance.app.ui.shell
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -20,23 +22,31 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.lumivance.app.data.LocalLifeStore
 import com.lumivance.app.ui.components.DemoBadge
 import com.lumivance.app.ui.components.EmptyState
 import com.lumivance.app.ui.components.ErrorState
 import com.lumivance.app.ui.components.OfflineBanner
 import com.lumivance.app.ui.generative.GenerativeUiRenderer
 import com.lumivance.app.ui.generative.UiPlanParser
+import com.lumivance.app.ui.today.TodayScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppShell(
+    lifeStore: LocalLifeStore,
     offline: Boolean = false,
     showErrorDemo: Boolean = false,
 ) {
     var current by rememberSaveable { mutableStateOf(NavDestination.Today.name) }
+    var navTick by remember { mutableStateOf(0) }
     val destination = NavDestination.valueOf(current)
+    val visibleNav = remember(navTick) {
+        NavDestination.entries.filterNot { lifeStore.isModuleHidden(it.id) }
+    }
 
     Scaffold(
         topBar = {
@@ -51,7 +61,7 @@ fun AppShell(
         },
         bottomBar = {
             NavigationBar {
-                NavDestination.entries.forEach { item ->
+                visibleNav.forEach { item ->
                     NavigationBarItem(
                         selected = destination == item,
                         onClick = { current = item.name },
@@ -77,26 +87,24 @@ fun AppShell(
                     title = "无法加载",
                     body = "这是错误态演示。业务接线上线后由真实失败原因替换。",
                 )
-                else -> DestinationScreen(destination)
+                lifeStore.isModuleHidden(destination.id) -> EmptyState(
+                    title = "入口已隐藏",
+                    body = "模块数据仍保留；可在「我的」取消隐藏。",
+                )
+                else -> DestinationScreen(destination, lifeStore) { navTick++ }
             }
         }
     }
 }
 
 @Composable
-private fun DestinationScreen(destination: NavDestination) {
+private fun DestinationScreen(
+    destination: NavDestination,
+    lifeStore: LocalLifeStore,
+    onVisibilityChanged: () -> Unit,
+) {
     when (destination) {
-        NavDestination.Today -> {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("今天", style = MaterialTheme.typography.headlineSmall)
-                Text("问候与今日待办入口（演示）", style = MaterialTheme.typography.bodyMedium)
-                EmptyState(
-                    title = "还没有今日事项",
-                    body = "待办模块接通后，这里会显示真实本地数据。",
-                )
-                Text("生活卡片 · 助手入口 · 个性化入口 — 演示占位", style = MaterialTheme.typography.bodySmall)
-            }
-        }
+        NavDestination.Today -> TodayScreen(lifeStore)
         NavDestination.Life -> EmptyState("生活", "官方与私人模块清单将在后续轮次接入。")
         NavDestination.Assistant -> {
             var actionLog by remember { mutableStateOf("尚未触发动作") }
@@ -114,8 +122,14 @@ private fun DestinationScreen(destination: NavDestination) {
                 GenerativeUiRenderer(
                     plan = plan,
                     onAction = { action ->
-                        actionLog =
-                            "已上送网关意图：${action.capabilityId} / approval=${action.requiresApproval}"
+                        if (action.capabilityId == "todo.create") {
+                            val title = action.params["title"]?.toString() ?: "助手待办"
+                            lifeStore.createTodo(title)
+                            actionLog = "已本地写入待办（演示确认）：$title"
+                        } else {
+                            actionLog =
+                                "已上送网关意图：${action.capabilityId} / approval=${action.requiresApproval}"
+                        }
                     },
                 )
                 Text(actionLog, style = MaterialTheme.typography.bodySmall)
@@ -123,11 +137,26 @@ private fun DestinationScreen(destination: NavDestination) {
         }
         NavDestination.Memory -> EmptyState("记忆", "记忆默认关闭；管理界面后续实现。")
         NavDestination.Me -> {
+            var hideMemory by remember {
+                mutableStateOf(lifeStore.isModuleHidden(NavDestination.Memory.id))
+            }
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("我的", style = MaterialTheme.typography.headlineSmall)
                 Text("模型设置（普通模式）", style = MaterialTheme.typography.titleMedium)
                 Text("智能推荐：开 · 主模型：MiniMax-M3.1-Flash · 自主：逐次审批")
                 Text("专业参数默认隐藏", style = MaterialTheme.typography.bodySmall)
+                Text("个性化（MVP）", style = MaterialTheme.typography.titleMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(
+                        checked = hideMemory,
+                        onCheckedChange = {
+                            hideMemory = it
+                            lifeStore.setModuleHidden(NavDestination.Memory.id, it)
+                            onVisibilityChanged()
+                        },
+                    )
+                    Text("隐藏「记忆」入口（不删数据）")
+                }
                 EmptyState("账号与导出", "访客身份、导出与隐私入口后续完善。")
             }
         }

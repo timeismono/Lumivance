@@ -1,7 +1,12 @@
 import { CapabilityGateway } from './capability-gateway';
+import { __resetForTests as resetLife } from '../life/life.store';
 
 describe('CapabilityGateway', () => {
   const gw = new CapabilityGateway();
+
+  beforeEach(() => {
+    resetLife();
+  });
 
   it('suggests without write and requires approval for create', () => {
     const suggest = gw.execute({

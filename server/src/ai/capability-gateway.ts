@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'crypto';
+import * as lifeStore from '../life/life.store';
 
 export type AutonomyLevel =
   | 'answer_only'
@@ -235,13 +236,22 @@ export class CapabilityGateway {
     }
 
     if (input.capabilityId === 'todo.create') {
-      const todo = {
-        id: randomUUID(),
-        title: String(input.params.title),
+      const todo = lifeStore.createTodo({
         spaceId: input.spaceId,
-      };
+        title: String(input.params.title),
+        dueDate:
+          typeof input.params.dueDate === 'string'
+            ? input.params.dueDate
+            : null,
+        source: 'ai_approved',
+      });
+      // Keep gateway mirror for legacy /v1/gateway/todos callers
       const list = this.todos.get(input.spaceId) ?? [];
-      list.unshift(todo);
+      list.unshift({
+        id: todo.id,
+        title: todo.title,
+        spaceId: todo.spaceId,
+      });
       this.todos.set(input.spaceId, list);
       this.pushAudit({ ...input, decision: 'executed' });
       return { ok: true as const, result: { todo, written: true } };
@@ -255,6 +265,13 @@ export class CapabilityGateway {
   }
 
   listTodos(spaceId: string) {
+    const persisted = lifeStore.listTodos(spaceId).map((t) => ({
+      id: t.id,
+      title: t.title,
+      spaceId: t.spaceId,
+      done: t.done,
+    }));
+    if (persisted.length > 0) return persisted;
     return this.todos.get(spaceId) ?? [];
   }
 

@@ -6,6 +6,7 @@ import { ChatModule } from './chat/chat.module';
 import { DevModule } from './dev/dev.module';
 import { ExportModule } from './export/export.module';
 import { IdentityModule } from './identity/identity.module';
+import { LifeModule } from './life/life.module';
 import { UiSchemaModule } from './ui-schema/ui-schema.module';
 
 @Module({
@@ -16,6 +17,7 @@ import { UiSchemaModule } from './ui-schema/ui-schema.module';
     AiModule,
     ChatModule,
     UiSchemaModule,
+    LifeModule,
   ],
   controllers: [AppController],
   providers: [AppService],
