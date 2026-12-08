@@ -1,5 +1,16 @@
 # @lumivance/ui-schema
 
-P04 stub. Full schema + fixtures arrive in P14.
+Versioned generative UI schema for Lumivance.
 
-Placeholder component IDs: `TextBlock`, `ImageBlock`, `TodoConfirmCard`, `BudgetTable`.
+## Commands
+
+```powershell
+cd D:\Lumivance\packages\ui-schema
+npm test
+```
+
+## Layout
+
+- `schema/v0.1.json` — structural contract
+- `src/validate.js` — safe validator/normalizer
+- `fixtures/` — weekend budget + adversarial cases

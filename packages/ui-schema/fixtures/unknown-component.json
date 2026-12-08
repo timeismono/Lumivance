@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "0.1.0",
+  "components": [
+    {
+      "id": "x1",
+      "type": "EvilWebView",
+      "source": "model",
+      "props": { "html": "<script>alert(1)</script>" }
+    }
+  ]
+}

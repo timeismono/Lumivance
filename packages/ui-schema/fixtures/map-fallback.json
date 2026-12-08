@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "0.1.0",
+  "components": [
+    {
+      "id": "m1",
+      "type": "MapBlock",
+      "source": "model",
+      "props": { "lat": 31.2, "lng": 121.5 }
+    }
+  ]
+}

@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -15,6 +17,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -23,6 +26,8 @@ import com.lumivance.app.ui.components.DemoBadge
 import com.lumivance.app.ui.components.EmptyState
 import com.lumivance.app.ui.components.ErrorState
 import com.lumivance.app.ui.components.OfflineBanner
+import com.lumivance.app.ui.generative.GenerativeUiRenderer
+import com.lumivance.app.ui.generative.UiPlanParser
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -94,16 +99,31 @@ private fun DestinationScreen(destination: NavDestination) {
         }
         NavDestination.Life -> EmptyState("生活", "官方与私人模块清单将在后续轮次接入。")
         NavDestination.Assistant -> {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            var actionLog by remember { mutableStateOf("尚未触发动作") }
+            val plan = remember { UiPlanParser.demoWeekendBudget() }
+            Column(
+                Modifier
+                    .padding(16.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Text("助手", style = MaterialTheme.typography.headlineSmall)
-                Text("服务端已支持会话 / 发送 / SSE 流式。请在本机 server 运行后联调。")
+                Text("服务端已支持会话 / 发送 / SSE 流式。含周末预算时返回 uiPlan。")
                 Text("候选待办需经能力网关审批后才会写入。", style = MaterialTheme.typography.bodySmall)
-                DemoBadge("演示入口 · 完整 Compose 聊天 UI 后续补齐")
+                Text("生成式 UI（原生 Compose，无 WebView）", style = MaterialTheme.typography.titleMedium)
+                GenerativeUiRenderer(
+                    plan = plan,
+                    onAction = { action ->
+                        actionLog =
+                            "已上送网关意图：${action.capabilityId} / approval=${action.requiresApproval}"
+                    },
+                )
+                Text(actionLog, style = MaterialTheme.typography.bodySmall)
             }
         }
         NavDestination.Memory -> EmptyState("记忆", "记忆默认关闭；管理界面后续实现。")
         NavDestination.Me -> {
-            Column(Modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("我的", style = MaterialTheme.typography.headlineSmall)
                 Text("模型设置（普通模式）", style = MaterialTheme.typography.titleMedium)
                 Text("智能推荐：开 · 主模型：MiniMax-M3.1-Flash · 自主：逐次审批")

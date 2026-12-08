@@ -80,6 +80,7 @@ export class ChatService {
     });
 
     const toolSuggestion = this.maybeTodoSuggestion(input.content, result.content);
+    const uiPlan = this.maybeUiPlan(input.content);
 
     return {
       sessionId: session.id,
@@ -88,6 +89,7 @@ export class ChatService {
       message: assistant,
       usage: result.usage,
       toolSuggestion,
+      uiPlan,
     };
   }
 
@@ -158,9 +160,10 @@ export class ChatService {
       source: 'model',
     });
     const toolSuggestion = this.maybeTodoSuggestion(input.content, full);
+    const uiPlan = this.maybeUiPlan(input.content);
     yield {
       event: 'done',
-      data: { message: assistant, toolSuggestion },
+      data: { message: assistant, toolSuggestion, uiPlan },
     };
   }
 
@@ -191,6 +194,49 @@ export class ChatService {
       params: { title },
       requiresApproval: true,
       note: 'Candidate only — not written until approved via capability gateway',
+    };
+  }
+
+  private maybeUiPlan(userText: string) {
+    if (!/周末|预算/.test(userText)) return null;
+    return {
+      schemaVersion: '0.1.0',
+      planId: 'chat-weekend-budget',
+      components: [
+        {
+          id: 't1',
+          type: 'TextBlock',
+          source: 'model',
+          props: { text: '已生成周末预算草案（金额为估计）' },
+        },
+        {
+          id: 'budget1',
+          type: 'BudgetTable',
+          source: 'estimate',
+          props: {
+            currency: 'CNY',
+            totalEstimate: 800,
+            rows: [
+              { item: '交通', amount: 120, confidence: 'estimate' },
+              { item: '餐饮', amount: 320, confidence: 'estimate' },
+              { item: '活动', amount: 260, confidence: 'estimate' },
+              { item: '机动', amount: 100, confidence: 'estimate' },
+            ],
+          },
+        },
+        {
+          id: 'btn1',
+          type: 'ButtonBlock',
+          source: 'system',
+          props: { label: '确认写入待办' },
+          action: {
+            actionId: 'todo.create',
+            capabilityId: 'todo.create',
+            params: { title: '周末家庭活动' },
+            requiresApproval: true,
+          },
+        },
+      ],
     };
   }
 }

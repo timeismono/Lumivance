@@ -1,0 +1,70 @@
+{
+  "schemaVersion": "0.1.0",
+  "planId": "weekend-budget-demo",
+  "components": [
+    {
+      "id": "t1",
+      "type": "TextBlock",
+      "source": "model",
+      "props": {
+        "text": "周末家庭活动草案（价格为估计，非实时报价）"
+      }
+    },
+    {
+      "id": "itin1",
+      "type": "ItineraryBlock",
+      "source": "model",
+      "props": {
+        "items": [
+          { "time": "10:00", "title": "公园散步", "note": "自备零食" },
+          { "time": "12:30", "title": "简餐", "note": "人均估计 40 元" },
+          { "time": "15:00", "title": "回家休息", "note": "" }
+        ]
+      }
+    },
+    {
+      "id": "budget1",
+      "type": "BudgetTable",
+      "source": "estimate",
+      "props": {
+        "currency": "CNY",
+        "totalEstimate": 800,
+        "rows": [
+          { "item": "交通", "amount": 120, "confidence": "estimate" },
+          { "item": "餐饮", "amount": 320, "confidence": "estimate" },
+          { "item": "门票/活动", "amount": 260, "confidence": "estimate" },
+          { "item": "机动", "amount": 100, "confidence": "estimate" }
+        ]
+      }
+    },
+    {
+      "id": "form1",
+      "type": "FormBlock",
+      "source": "model",
+      "props": {
+        "fields": [
+          { "name": "title", "label": "日程标题", "value": "周末家庭活动" },
+          { "name": "date", "label": "日期", "value": "待确认" }
+        ]
+      },
+      "action": {
+        "actionId": "schedule.save_candidate",
+        "capabilityId": "todo.create",
+        "params": { "title": "周末家庭活动" },
+        "requiresApproval": true
+      }
+    },
+    {
+      "id": "btn1",
+      "type": "ButtonBlock",
+      "source": "system",
+      "props": { "label": "确认写入待办" },
+      "action": {
+        "actionId": "todo.create",
+        "capabilityId": "todo.create",
+        "params": { "title": "周末家庭活动" },
+        "requiresApproval": true
+      }
+    }
+  ]
+}

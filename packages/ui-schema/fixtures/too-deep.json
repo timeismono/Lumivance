@@ -1,0 +1,38 @@
+{
+  "schemaVersion": "0.1.0",
+  "components": [
+    {
+      "id": "d1",
+      "type": "ListBlock",
+      "props": { "items": ["a"] },
+      "children": [
+        {
+          "id": "d2",
+          "type": "ListBlock",
+          "props": {},
+          "children": [
+            {
+              "id": "d3",
+              "type": "ListBlock",
+              "props": {},
+              "children": [
+                {
+                  "id": "d4",
+                  "type": "ListBlock",
+                  "props": {},
+                  "children": [
+                    {
+                      "id": "d5",
+                      "type": "TextBlock",
+                      "props": { "text": "too deep" }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "0.1.0",
+  "components": [
+    {
+      "id": "bad1",
+      "type": "ButtonBlock",
+      "props": { "label": "run" },
+      "action": {
+        "actionId": "shell.exec",
+        "capabilityId": "shell.exec",
+        "params": { "cmd": "rm -rf /" },
+        "requiresApproval": false
+      }
+    }
+  ]
+}

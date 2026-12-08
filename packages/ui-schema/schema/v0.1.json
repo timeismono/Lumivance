@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lumivance.local/ui-schema/v0.1.json",
+  "title": "Lumivance UI Schema v0.1",
+  "type": "object",
+  "required": ["schemaVersion", "components"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "type": "string", "const": "0.1.0" },
+    "planId": { "type": "string" },
+    "components": {
+      "type": "array",
+      "maxItems": 40,
+      "items": { "$ref": "#/$defs/component" }
+    }
+  },
+  "$defs": {
+    "source": {
+      "type": "string",
+      "enum": ["model", "user", "system", "generated_image", "real_image", "bound_data", "estimate"]
+    },
+    "component": {
+      "type": "object",
+      "required": ["id", "type", "props"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "type": {
+          "type": "string",
+          "enum": [
+            "TextBlock",
+            "ImageBlock",
+            "StatCard",
+            "ListBlock",
+            "TableBlock",
+            "BudgetTable",
+            "ItineraryBlock",
+            "TimelineBlock",
+            "FormBlock",
+            "ButtonBlock",
+            "TodoConfirmCard",
+            "MapBlock"
+          ]
+        },
+        "source": { "$ref": "#/$defs/source" },
+        "props": { "type": "object" },
+        "action": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "actionId": { "type": "string" },
+            "capabilityId": { "type": "string" },
+            "params": { "type": "object" },
+            "requiresApproval": { "type": "boolean" }
+          }
+        },
+        "children": {
+          "type": "array",
+          "maxItems": 20,
+          "items": { "$ref": "#/$defs/component" }
+        }
+      }
+    }
+  }
+}
