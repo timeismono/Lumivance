@@ -82,4 +82,33 @@ describe('CapabilityGateway', () => {
     });
     expect(denied.ok).toBe(false);
   });
+
+  it('requires approval for finance expense create', () => {
+    const denied = gw.execute({
+      userId: 'u1',
+      spaceId: 's1',
+      capabilityId: 'finance.expense.create',
+      params: { amountCents: 100, category: '餐饮' },
+      autonomy: 'approve_each',
+    });
+    expect(denied.ok).toBe(false);
+
+    const issued = gw.issueApproval({
+      userId: 'u1',
+      spaceId: 's1',
+      capabilityId: 'finance.expense.create',
+      params: { amountCents: 100, category: '餐饮' },
+    });
+    expect(issued.ok).toBe(true);
+    if (!issued.ok) return;
+    const ok = gw.execute({
+      userId: 'u1',
+      spaceId: 's1',
+      capabilityId: 'finance.expense.create',
+      params: { amountCents: 100, category: '餐饮' },
+      autonomy: 'approve_each',
+      approvalToken: issued.approvalToken,
+    });
+    expect(ok.ok).toBe(true);
+  });
 });

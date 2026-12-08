@@ -8,6 +8,7 @@ import { ExportModule } from './export/export.module';
 import { IdentityModule } from './identity/identity.module';
 import { HomeModule } from './home/home.module';
 import { LifeModule } from './life/life.module';
+import { SensitiveModule } from './sensitive/sensitive.module';
 import { UiSchemaModule } from './ui-schema/ui-schema.module';
 
 @Module({
@@ -20,6 +21,7 @@ import { UiSchemaModule } from './ui-schema/ui-schema.module';
     UiSchemaModule,
     LifeModule,
     HomeModule,
+    SensitiveModule,
   ],
   controllers: [AppController],
   providers: [AppService],

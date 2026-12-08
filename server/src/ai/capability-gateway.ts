@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'crypto';
 import * as lifeStore from '../life/life.store';
+import * as sensitiveStore from '../sensitive/sensitive.store';
 
 export type AutonomyLevel =
   | 'answer_only'
@@ -74,6 +75,63 @@ const CAPABILITIES: CapabilityDef[] = [
       type: 'object',
       required: ['title'],
       properties: { title: { type: 'string', maxLength: 200 } },
+    },
+  },
+  {
+    id: 'finance.expense.create',
+    description: 'Create a finance expense after approval',
+    dataDomains: ['finance'],
+    risk: 'high',
+    requiresApproval: true,
+    paramsSchema: {
+      type: 'object',
+      required: ['amountCents', 'category'],
+      properties: {
+        amountCents: { type: 'number' },
+        category: { type: 'string', maxLength: 40 },
+        currency: { type: 'string', maxLength: 8 },
+        note: { type: 'string', maxLength: 200 },
+      },
+    },
+  },
+  {
+    id: 'finance.expense.delete',
+    description: 'Delete a finance expense after approval',
+    dataDomains: ['finance'],
+    risk: 'high',
+    requiresApproval: true,
+    paramsSchema: {
+      type: 'object',
+      required: ['expenseId'],
+      properties: { expenseId: { type: 'string' } },
+    },
+  },
+  {
+    id: 'health.metric.create',
+    description: 'Create a personal health metric after approval (not diagnosis)',
+    dataDomains: ['health'],
+    risk: 'high',
+    requiresApproval: true,
+    paramsSchema: {
+      type: 'object',
+      required: ['kind'],
+      properties: {
+        kind: { type: 'string' },
+        value: { type: 'number' },
+        note: { type: 'string', maxLength: 200 },
+      },
+    },
+  },
+  {
+    id: 'health.metric.delete',
+    description: 'Delete a health metric after approval',
+    dataDomains: ['health'],
+    risk: 'high',
+    requiresApproval: true,
+    paramsSchema: {
+      type: 'object',
+      required: ['metricId'],
+      properties: { metricId: { type: 'string' } },
     },
   },
 ];
@@ -255,6 +313,83 @@ export class CapabilityGateway {
       this.todos.set(input.spaceId, list);
       this.pushAudit({ ...input, decision: 'executed' });
       return { ok: true as const, result: { todo, written: true } };
+    }
+
+    if (input.capabilityId === 'finance.expense.create') {
+      const expense = sensitiveStore.createExpense({
+        spaceId: input.spaceId,
+        amountCents: Number(input.params.amountCents),
+        currency:
+          typeof input.params.currency === 'string'
+            ? input.params.currency
+            : 'CNY',
+        category: String(input.params.category),
+        note:
+          typeof input.params.note === 'string' ? input.params.note : null,
+        source: 'ai_approved',
+      });
+      this.pushAudit({
+        ...input,
+        decision: 'executed',
+        reason: `expense:${sensitiveStore.redactSensitive(expense.id)}`,
+      });
+      return {
+        ok: true as const,
+        result: {
+          expenseId: expense.id,
+          written: true,
+          amountRedacted: true,
+        },
+      };
+    }
+
+    if (input.capabilityId === 'finance.expense.delete') {
+      this.pushAudit({
+        ...input,
+        decision: 'executed',
+        reason: 'expense_delete_authorized',
+      });
+      return {
+        ok: true as const,
+        result: { authorized: true, expenseId: String(input.params.expenseId) },
+      };
+    }
+
+    if (input.capabilityId === 'health.metric.create') {
+      const metric = sensitiveStore.createHealthMetric({
+        spaceId: input.spaceId,
+        kind: String(input.params.kind) as
+          | 'weight_kg'
+          | 'steps'
+          | 'sleep_hours'
+          | 'note',
+        value:
+          typeof input.params.value === 'number' ? input.params.value : null,
+        note:
+          typeof input.params.note === 'string' ? input.params.note : null,
+        source: 'ai_approved',
+      });
+      this.pushAudit({
+        ...input,
+        decision: 'executed',
+        reason: `health:${sensitiveStore.redactSensitive(metric.id)}`,
+      });
+      return {
+        ok: true as const,
+        result: { metricId: metric.id, written: true, valueRedacted: true },
+      };
+    }
+
+    if (input.capabilityId === 'health.metric.delete') {
+      this.pushAudit({
+        ...input,
+        decision: 'executed',
+        reason: 'health_delete_authorized',
+      });
+      return {
+        ok: true as const,
+        result: { authorized: true, metricId: String(input.params.metricId) },
+      };
     }
 
     if (input.capabilityId === 'safe.query.status') {

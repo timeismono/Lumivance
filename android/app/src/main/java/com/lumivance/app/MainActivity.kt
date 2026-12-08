@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import com.lumivance.app.data.LocalHomeStore
 import com.lumivance.app.data.LocalLifeStore
+import com.lumivance.app.data.LocalSensitiveStore
 import com.lumivance.app.ui.shell.AppShell
 import com.lumivance.app.ui.theme.LumivanceTheme
 
@@ -16,10 +17,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val lifeStore = LocalLifeStore(applicationContext)
         val homeStore = LocalHomeStore(applicationContext)
+        val sensitiveStore = LocalSensitiveStore(applicationContext)
         setContent {
             LumivanceTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    AppShell(lifeStore = lifeStore, homeStore = homeStore)
+                    AppShell(
+                        lifeStore = lifeStore,
+                        homeStore = homeStore,
+                        sensitiveStore = sensitiveStore,
+                    )
                 }
             }
         }

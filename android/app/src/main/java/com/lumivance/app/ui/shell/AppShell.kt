@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.lumivance.app.data.LocalHomeStore
 import com.lumivance.app.data.LocalLifeStore
+import com.lumivance.app.data.LocalSensitiveStore
 import com.lumivance.app.ui.components.DemoBadge
 import com.lumivance.app.ui.components.EmptyState
 import com.lumivance.app.ui.components.ErrorState
@@ -34,6 +35,7 @@ import com.lumivance.app.ui.components.OfflineBanner
 import com.lumivance.app.ui.generative.GenerativeUiRenderer
 import com.lumivance.app.ui.generative.UiPlanParser
 import com.lumivance.app.ui.life.LifeHomeScreen
+import com.lumivance.app.ui.sensitive.SensitiveScreen
 import com.lumivance.app.ui.today.TodayScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -41,6 +43,7 @@ import com.lumivance.app.ui.today.TodayScreen
 fun AppShell(
     lifeStore: LocalLifeStore,
     homeStore: LocalHomeStore,
+    sensitiveStore: LocalSensitiveStore,
     offline: Boolean = false,
     showErrorDemo: Boolean = false,
 ) {
@@ -94,7 +97,7 @@ fun AppShell(
                     title = "入口已隐藏",
                     body = "模块数据仍保留；可在「我的」取消隐藏。",
                 )
-                else -> DestinationScreen(destination, lifeStore, homeStore) { navTick++ }
+                else -> DestinationScreen(destination, lifeStore, homeStore, sensitiveStore) { navTick++ }
             }
         }
     }
@@ -105,6 +108,7 @@ private fun DestinationScreen(
     destination: NavDestination,
     lifeStore: LocalLifeStore,
     homeStore: LocalHomeStore,
+    sensitiveStore: LocalSensitiveStore,
     onVisibilityChanged: () -> Unit,
 ) {
     when (destination) {
@@ -161,6 +165,7 @@ private fun DestinationScreen(
                     )
                     Text("隐藏「记忆」入口（不删数据）")
                 }
+                SensitiveScreen(sensitiveStore)
                 EmptyState("账号与导出", "访客身份、导出与隐私入口后续完善。")
             }
         }
