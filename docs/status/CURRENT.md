@@ -2,15 +2,26 @@
 
 > 更新日期：2026-12-08（Asia/Shanghai）
 
-## 基线
+## 进度
 
-| 项 | 值 |
+| 轮次 | 结论 |
 |---|---|
-| 远端 | https://github.com/timeismono/Lumivance |
-| 完成 | P00–P02 PASS；P03–P05 PARTIAL |
-| 阻塞 | Android SDK 空；Docker 未装；`gh` 缺 workflow scope |
-| 可运行证据 | Server `/health` 冒烟（P04） |
+| P00–P02 | PASS |
+| P03–P07 | PARTIAL |
+| 下一轮 | P08（身份与空间） |
 
-## 下一步
+## 已证明
 
-P06 后端/DB 脚手架；无 Docker 则迁移实跑 BLOCKED，代码与 compose 仍提交。
+- GitHub：`timeismono/Lumivance` private，持续 push  
+- Server：`/health`、`/v1/dev/*` HTTP 冒烟（memory store）  
+- Android：Compose 五 Tab 壳 + DevApi 源码  
+
+## 阻塞（需本机补齐）
+
+1. 填充 `C:\Android\Sdk`（Studio SDK Manager）→ 才能 APK/真机证据  
+2. 安装 Docker Desktop → Postgres 真迁移与 `store=postgres`  
+3. 可选：`gh auth refresh -h github.com -s workflow` → 恢复 `.github/workflows`
+
+## 非宣称
+
+无登录、无 AI、无生活业务闭环、无 v0.1.0 完整端到端（缺设备+DB）。
