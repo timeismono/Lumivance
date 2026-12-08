@@ -8,14 +8,14 @@
 |---|---|
 | P00–P02 | PASS |
 | P03–P09 | PARTIAL |
-| P10 | PARTIAL（适配器已就绪；真实 completion 待本地原文 Key） |
+| **P10** | **PASS**（MiniMax-M3.1-Flash 真实 ping 成功） |
+| 下一目标 | P11 路由/权重/能力网关 |
 
-## AI 接入
+## AI
 
-- 网关：`https://token.love-study.cn/v1`（OpenAI 兼容）
-- 允许模型：MiniMax-M3.1-Flash / MiniMax-M4 / GLM-5.3 / GLM-5.3-FLASH / GLM-5.4 / deepseek-v4.1-flash / kimi-k3.1-pro
-- 代码：`server/src/ai/*`，接口 `/v1/ai/*`
-- **阻塞**：截图 Key OCR 不稳定；需用户手动写入 `server/.env`
+- 网关：`https://token.love-study.cn/v1`
+- 已验证：`MiniMax-M3.1-Flash`
+- 服务：本机 `npm run start:prod` → `POST /v1/ai/ping`
 
 ## 仓库
 
