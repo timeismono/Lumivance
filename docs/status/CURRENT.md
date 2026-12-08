@@ -9,10 +9,11 @@
 | P00–P02 | PASS |
 | P03–P09 | PARTIAL |
 | P10–P12 | PASS |
-| P13 | PARTIAL（网关无图像/语音端点） |
+| P13 | PARTIAL |
 | P14 | PASS |
-| P15 | PARTIAL（生活闭环服务端+本地 prefs；Room/真机待 SDK） |
-| 下一目标 | P16 或补齐 Room |
+| P15 | PARTIAL（Room/真机待 SDK） |
+| P16 | PASS（单人居家+采购） |
+| 下一目标 | P17 记账/健康敏感域（可裁剪） |
 
 ## 仓库
 

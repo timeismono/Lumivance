@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.lumivance.app.data.LocalHomeStore
 import com.lumivance.app.data.LocalLifeStore
 import com.lumivance.app.ui.components.DemoBadge
 import com.lumivance.app.ui.components.EmptyState
@@ -32,12 +33,14 @@ import com.lumivance.app.ui.components.ErrorState
 import com.lumivance.app.ui.components.OfflineBanner
 import com.lumivance.app.ui.generative.GenerativeUiRenderer
 import com.lumivance.app.ui.generative.UiPlanParser
+import com.lumivance.app.ui.life.LifeHomeScreen
 import com.lumivance.app.ui.today.TodayScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppShell(
     lifeStore: LocalLifeStore,
+    homeStore: LocalHomeStore,
     offline: Boolean = false,
     showErrorDemo: Boolean = false,
 ) {
@@ -91,7 +94,7 @@ fun AppShell(
                     title = "入口已隐藏",
                     body = "模块数据仍保留；可在「我的」取消隐藏。",
                 )
-                else -> DestinationScreen(destination, lifeStore) { navTick++ }
+                else -> DestinationScreen(destination, lifeStore, homeStore) { navTick++ }
             }
         }
     }
@@ -101,11 +104,12 @@ fun AppShell(
 private fun DestinationScreen(
     destination: NavDestination,
     lifeStore: LocalLifeStore,
+    homeStore: LocalHomeStore,
     onVisibilityChanged: () -> Unit,
 ) {
     when (destination) {
         NavDestination.Today -> TodayScreen(lifeStore)
-        NavDestination.Life -> EmptyState("生活", "官方与私人模块清单将在后续轮次接入。")
+        NavDestination.Life -> LifeHomeScreen(homeStore)
         NavDestination.Assistant -> {
             var actionLog by remember { mutableStateOf("尚未触发动作") }
             val plan = remember { UiPlanParser.demoWeekendBudget() }
