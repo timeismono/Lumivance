@@ -1,0 +1,35 @@
+openapi: 3.0.3
+info:
+  title: Lumivance API
+  version: 0.0.1
+  description: Minimal contract surface for P04 scaffolding. Not production-complete.
+servers:
+  - url: http://127.0.0.1:3000
+paths:
+  /health:
+    get:
+      summary: Liveness
+      parameters:
+        - in: header
+          name: x-request-id
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, service, timestamp, requestId]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+                  service:
+                    type: string
+                  timestamp:
+                    type: string
+                    format: date-time
+                  requestId:
+                    type: string

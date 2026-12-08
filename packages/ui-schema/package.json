@@ -1,0 +1,6 @@
+{
+  "name": "@lumivance/ui-schema",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Versioned generative UI schema stubs"
+}

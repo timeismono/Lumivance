@@ -1,0 +1,11 @@
+{
+  "name": "@lumivance/contracts",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Shared API contracts and error codes for Lumivance",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}

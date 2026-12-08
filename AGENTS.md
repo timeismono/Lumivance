@@ -104,14 +104,25 @@
 
 ## 9. 工程路径与命令（随轮次更新）
 
-| 项 | P00 状态 |
+| 项 | 状态 |
 |---|---|
-| 项目根 | `D:\Lumivance`（已建立文档目录；无业务工程） |
-| Android / server / packages | **未创建**（不早于 P04） |
-| 构建 / 测试命令 | **无**（本阶段无代码） |
-| 文档权威 | 根目录总纲 + 本文件 + ROADMAP + `docs/status/CURRENT.md` |
+| 项目根 | `D:\Lumivance` |
+| 远端 | `https://github.com/timeismono/Lumivance.git` |
+| Android | `android/`（Compose 脚手架；本机 SDK 空则无法 assemble） |
+| Server | `server/`（NestJS，`GET /health`） |
+| Packages | `packages/contracts` · `ui-schema` · `module-schema` |
+| Infra | `infrastructure/docker-compose.yml`（需 Docker） |
 
-> P04 起必须在此节写入可复现的实际路径与命令。
+### 常用命令
+
+```powershell
+cd D:\Lumivance\packages\contracts; npm test
+cd D:\Lumivance\server; npm ci; npm test; npm run build; npm run start
+# 另开终端：
+powershell -File D:\Lumivance\tests\smoke\health-check.ps1
+```
+
+文档权威：总纲 + 本文件 + ROADMAP + `docs/status/CURRENT.md` + 已接受 ADR。
 
 ---
 

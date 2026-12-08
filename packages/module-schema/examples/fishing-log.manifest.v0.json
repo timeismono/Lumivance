@@ -1,0 +1,16 @@
+{
+  "id": "personal.fishing_log",
+  "version": "0.0.1",
+  "displayName": "钓鱼日志",
+  "coreCompat": ">=0.0.1",
+  "fields": [
+    { "id": "location", "type": "string", "required": true },
+    { "id": "species", "type": "string", "required": true },
+    { "id": "weight", "type": "number", "unit": "kg" },
+    { "id": "photo", "type": "attachment", "required": false },
+    { "id": "weather", "type": "string", "required": false }
+  ],
+  "actions": ["record.create", "record.list", "stats.rank"],
+  "permissions": [],
+  "storageNamespace": "personal.fishing_log"
+}

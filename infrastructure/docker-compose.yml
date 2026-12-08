@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: lumivance-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lumivance
+      POSTGRES_PASSWORD: lumivance
+      POSTGRES_DB: lumivance_dev
+    # Bind localhost only — do not publish to public interfaces by default
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - lumivance_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lumivance -d lumivance_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  lumivance_pg_data:

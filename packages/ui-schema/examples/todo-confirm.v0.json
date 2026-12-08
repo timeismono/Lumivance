@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "0.0.1",
+  "components": [
+    {
+      "id": "c1",
+      "type": "TextBlock",
+      "props": { "text": "建议创建待办：买菜", "source": "model" }
+    },
+    {
+      "id": "c2",
+      "type": "TodoConfirmCard",
+      "props": {
+        "title": "买菜",
+        "actionId": "todo.create",
+        "requiresApproval": true
+      }
+    }
+  ]
+}

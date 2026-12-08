@@ -1,0 +1,10 @@
+{
+  "AUTH_REQUIRED": { "http": 401, "description": "Authentication required" },
+  "FORBIDDEN": { "http": 403, "description": "Not allowed for this user/space" },
+  "VALIDATION_FAILED": { "http": 400, "description": "Request validation failed" },
+  "CONFLICT": { "http": 409, "description": "Conflict / idempotent replay mismatch" },
+  "RATE_LIMITED": { "http": 429, "description": "Rate limit exceeded" },
+  "UPSTREAM_TIMEOUT": { "http": 504, "description": "Model or upstream timeout" },
+  "OFFLINE": { "http": 503, "description": "Client-side offline sentinel" },
+  "NOT_FOUND": { "http": 404, "description": "Resource not found" }
+}
