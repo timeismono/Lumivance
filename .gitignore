@@ -22,6 +22,7 @@ Thumbs.db
 **/node_modules/
 **/.turbo/
 **/coverage/
+**/*.tsbuildinfo
 *.apk
 *.aab
 *.ipa
