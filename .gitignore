@@ -1,0 +1,33 @@
+# Secrets & local env
+.env
+.env.*
+!.env.example
+*.pem
+*.jks
+*.keystore
+credentials.json
+secrets/
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Build / caches (future)
+**/build/
+**/dist/
+**/.gradle/
+**/node_modules/
+**/.turbo/
+**/coverage/
+*.apk
+*.aab
+*.ipa
+
+# Local databases & logs
+*.db
+*.sqlite
+*.log
+logs/
