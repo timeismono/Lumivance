@@ -20,12 +20,18 @@ export const GATEWAY_ALLOWLIST: string[] = [
 ];
 
 export function buildInitialRegistry(): ModelCapability[] {
-  return GATEWAY_ALLOWLIST.map((id) => ({
-    id,
-    provider: 'love-study-openai-compatible',
-    modalities: ['text'],
-    streaming: 'unknown',
-    status: 'candidate',
-    notes: 'ID from gateway allowlist message; pending successful chat call',
-  }));
+  return GATEWAY_ALLOWLIST.map((id) => {
+    const verified = id === 'MiniMax-M3.1-Flash';
+    return {
+      id,
+      provider: 'love-study-openai-compatible' as const,
+      modalities: ['text'] as Array<'text'>,
+      streaming: 'unknown' as const,
+      status: verified ? ('verified' as const) : ('candidate' as const),
+      verifiedAt: verified ? '2026-12-08T15:30:00+08:00' : undefined,
+      notes: verified
+        ? 'Verified via /v1/ai/ping real completion'
+        : 'ID from gateway allowlist; pending successful chat call',
+    };
+  });
 }

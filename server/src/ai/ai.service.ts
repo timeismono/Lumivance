@@ -99,6 +99,11 @@ export class AiService implements OnModuleInit {
     });
   }
 
+  /** Expose registry snapshot for router without copying mutable refs unsafely. */
+  getRegistrySnapshot(): ModelCapability[] {
+    return this.registry.map((item) => ({ ...item }));
+  }
+
   private mark(
     id: string,
     status: ModelCapability['status'],

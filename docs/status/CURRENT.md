@@ -8,14 +8,14 @@
 |---|---|
 | P00–P02 | PASS |
 | P03–P09 | PARTIAL |
-| **P10** | **PASS**（MiniMax-M3.1-Flash 真实 ping 成功） |
-| 下一目标 | P11 路由/权重/能力网关 |
+| P10–P11 | PASS |
+| 下一目标 | P12 AI 对话闭环 |
 
-## AI
+## 可用 API（本机 server）
 
-- 网关：`https://token.love-study.cn/v1`
-- 已验证：`MiniMax-M3.1-Flash`
-- 服务：本机 `npm run start:prod` → `POST /v1/ai/ping`
+- AI：`/v1/ai/ping|chat|status`
+- Gateway：`/v1/gateway/*`（路由、审批、待办写入）
+- Identity：`/v1/identity/guest|me|logout`
 
 ## 仓库
 

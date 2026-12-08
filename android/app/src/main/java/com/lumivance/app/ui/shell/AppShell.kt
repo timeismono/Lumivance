@@ -95,6 +95,14 @@ private fun DestinationScreen(destination: NavDestination) {
         NavDestination.Life -> EmptyState("生活", "官方与私人模块清单将在后续轮次接入。")
         NavDestination.Assistant -> EmptyState("助手", "AI 对话尚未接通。无模型时本地待办仍应可用。")
         NavDestination.Memory -> EmptyState("记忆", "记忆默认关闭；管理界面后续实现。")
-        NavDestination.Me -> EmptyState("我的", "账号、导出、隐私与个性化入口占位。")
+        NavDestination.Me -> {
+            Column(Modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("我的", style = MaterialTheme.typography.headlineSmall)
+                Text("模型设置（普通模式）", style = MaterialTheme.typography.titleMedium)
+                Text("智能推荐：开 · 主模型：MiniMax-M3.1-Flash · 自主：逐次审批")
+                Text("专业参数默认隐藏", style = MaterialTheme.typography.bodySmall)
+                EmptyState("账号与导出", "访客身份、导出与隐私入口后续完善。")
+            }
+        }
     }
 }
