@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import com.lumivance.app.data.LocalExperienceStore
 
 private val LightColors = lightColorScheme(
     primary = LvAccentLight,
@@ -32,9 +33,15 @@ private val DarkColors = darkColorScheme(
 
 @Composable
 fun LumivanceTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    themeMode: LocalExperienceStore.ThemeMode = LocalExperienceStore.ThemeMode.SYSTEM,
     content: @Composable () -> Unit,
 ) {
+    val systemDark = isSystemInDarkTheme()
+    val darkTheme = when (themeMode) {
+        LocalExperienceStore.ThemeMode.LIGHT -> false
+        LocalExperienceStore.ThemeMode.DARK -> true
+        LocalExperienceStore.ThemeMode.SYSTEM -> systemDark
+    }
     MaterialTheme(
         colorScheme = if (darkTheme) DarkColors else LightColors,
         content = content,

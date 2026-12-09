@@ -2,12 +2,10 @@ package com.lumivance.app.ui.shell
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -22,9 +20,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.lumivance.app.data.LocalExperienceStore
 import com.lumivance.app.data.LocalHomeStore
 import com.lumivance.app.data.LocalLifeStore
 import com.lumivance.app.data.LocalMemoryStore
@@ -34,6 +32,7 @@ import com.lumivance.app.ui.components.DemoBadge
 import com.lumivance.app.ui.components.EmptyState
 import com.lumivance.app.ui.components.ErrorState
 import com.lumivance.app.ui.components.OfflineBanner
+import com.lumivance.app.ui.experience.ExperienceSettings
 import com.lumivance.app.ui.generative.GenerativeUiRenderer
 import com.lumivance.app.ui.generative.UiPlanParser
 import com.lumivance.app.ui.life.LifeHomeScreen
@@ -49,14 +48,21 @@ fun AppShell(
     sensitiveStore: LocalSensitiveStore,
     personalStore: LocalPersonalStore,
     memoryStore: LocalMemoryStore,
+    experienceStore: LocalExperienceStore,
     offline: Boolean = false,
     showErrorDemo: Boolean = false,
+    onExperienceChanged: () -> Unit = {},
 ) {
     var current by rememberSaveable { mutableStateOf(NavDestination.Today.name) }
     var navTick by remember { mutableStateOf(0) }
-    val destination = NavDestination.valueOf(current)
+    val destination = runCatching { NavDestination.valueOf(current) }.getOrDefault(NavDestination.Today)
+    val densityPad =
+        if (experienceStore.density() == LocalExperienceStore.Density.COMPACT) 8.dp else 16.dp
     val visibleNav = remember(navTick) {
-        NavDestination.entries.filterNot { lifeStore.isModuleHidden(it.id) }
+        val byId = NavDestination.entries.associateBy { it.id }
+        experienceStore.navOrder()
+            .mapNotNull { byId[it] }
+            .filterNot { experienceStore.isHidden(it.id) }
     }
 
     Scaffold(
@@ -64,7 +70,12 @@ fun AppShell(
             TopAppBar(
                 title = { Text("Lumivance") },
                 actions = {
-                    TextButton(onClick = { current = NavDestination.Today.name }) {
+                    TextButton(onClick = {
+                        experienceStore.resetToDefaults()
+                        current = NavDestination.Today.name
+                        navTick++
+                        onExperienceChanged()
+                    }) {
                         Text("恢复默认")
                     }
                 },
@@ -98,18 +109,25 @@ fun AppShell(
                     title = "无法加载",
                     body = "这是错误态演示。业务接线上线后由真实失败原因替换。",
                 )
-                lifeStore.isModuleHidden(destination.id) -> EmptyState(
+                experienceStore.isHidden(destination.id) -> EmptyState(
                     title = "入口已隐藏",
                     body = "模块数据仍保留；可在「我的」取消隐藏。",
                 )
-                else -> DestinationScreen(
-                    destination,
-                    lifeStore,
-                    homeStore,
-                    sensitiveStore,
-                    personalStore,
-                    memoryStore,
-                ) { navTick++ }
+                else -> Column(Modifier.padding(horizontal = densityPad)) {
+                    DestinationScreen(
+                        destination = destination,
+                        lifeStore = lifeStore,
+                        homeStore = homeStore,
+                        sensitiveStore = sensitiveStore,
+                        personalStore = personalStore,
+                        memoryStore = memoryStore,
+                        experienceStore = experienceStore,
+                        onExperienceChanged = {
+                            navTick++
+                            onExperienceChanged()
+                        },
+                    )
+                }
             }
         }
     }
@@ -123,7 +141,8 @@ private fun DestinationScreen(
     sensitiveStore: LocalSensitiveStore,
     personalStore: LocalPersonalStore,
     memoryStore: LocalMemoryStore,
-    onVisibilityChanged: () -> Unit,
+    experienceStore: LocalExperienceStore,
+    onExperienceChanged: () -> Unit,
 ) {
     when (destination) {
         NavDestination.Today -> TodayScreen(
@@ -137,9 +156,7 @@ private fun DestinationScreen(
             var actionLog by remember { mutableStateOf("尚未触发动作") }
             val plan = remember { UiPlanParser.demoWeekendBudget() }
             Column(
-                Modifier
-                    .padding(16.dp)
-                    .verticalScroll(rememberScrollState()),
+                Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text("助手", style = MaterialTheme.typography.headlineSmall)
@@ -164,26 +181,15 @@ private fun DestinationScreen(
         }
         NavDestination.Memory -> PersonalMemoryScreen(personalStore, memoryStore)
         NavDestination.Me -> {
-            var hideMemory by remember {
-                mutableStateOf(lifeStore.isModuleHidden(NavDestination.Memory.id))
-            }
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Text("我的", style = MaterialTheme.typography.headlineSmall)
                 Text("模型设置（普通模式）", style = MaterialTheme.typography.titleMedium)
                 Text("智能推荐：开 · 主模型：MiniMax-M3.1-Flash · 自主：逐次审批")
                 Text("专业参数默认隐藏", style = MaterialTheme.typography.bodySmall)
-                Text("个性化（MVP）", style = MaterialTheme.typography.titleMedium)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(
-                        checked = hideMemory,
-                        onCheckedChange = {
-                            hideMemory = it
-                            lifeStore.setModuleHidden(NavDestination.Memory.id, it)
-                            onVisibilityChanged()
-                        },
-                    )
-                    Text("隐藏「记忆」入口（不删数据）")
-                }
+                ExperienceSettings(experienceStore, onExperienceChanged)
                 SensitiveScreen(sensitiveStore)
                 EmptyState("账号与导出", "访客身份、导出与隐私入口后续完善。")
             }

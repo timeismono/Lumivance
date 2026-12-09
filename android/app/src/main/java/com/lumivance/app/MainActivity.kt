@@ -3,9 +3,14 @@ package com.lumivance.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.lumivance.app.data.LocalExperienceStore
 import com.lumivance.app.data.LocalHomeStore
 import com.lumivance.app.data.LocalLifeStore
 import com.lumivance.app.data.LocalMemoryStore
@@ -22,8 +27,11 @@ class MainActivity : ComponentActivity() {
         val sensitiveStore = LocalSensitiveStore(applicationContext)
         val personalStore = LocalPersonalStore(applicationContext)
         val memoryStore = LocalMemoryStore(applicationContext)
+        val experienceStore = LocalExperienceStore(applicationContext)
         setContent {
-            LumivanceTheme {
+            var themeTick by remember { mutableStateOf(0) }
+            val themeMode = remember(themeTick) { experienceStore.themeMode() }
+            LumivanceTheme(themeMode = themeMode) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     AppShell(
                         lifeStore = lifeStore,
@@ -31,6 +39,8 @@ class MainActivity : ComponentActivity() {
                         sensitiveStore = sensitiveStore,
                         personalStore = personalStore,
                         memoryStore = memoryStore,
+                        experienceStore = experienceStore,
+                        onExperienceChanged = { themeTick++ },
                     )
                 }
             }

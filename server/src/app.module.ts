@@ -6,6 +6,7 @@ import { ChatModule } from './chat/chat.module';
 import { DevModule } from './dev/dev.module';
 import { ExportModule } from './export/export.module';
 import { IdentityModule } from './identity/identity.module';
+import { ExperienceModule } from './experience/experience.module';
 import { HomeModule } from './home/home.module';
 import { LifeModule } from './life/life.module';
 import { MemoryModule } from './memory/memory.module';
@@ -28,6 +29,7 @@ import { UiSchemaModule } from './ui-schema/ui-schema.module';
     PersonalModule,
     MemoryModule,
     SuggestModule,
+    ExperienceModule,
   ],
   controllers: [AppController],
   providers: [AppService],

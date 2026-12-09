@@ -12,8 +12,8 @@
 | P13 | PARTIAL |
 | P14 | PASS |
 | P15 | PARTIAL（Room/真机待 SDK） |
-| P16–P20 | PASS |
-| 下一目标 | P21 主题/布局/导航个性化 |
+| P16–P21 | PASS |
+| 下一目标 | P22 私人模块 Schema 与扩展运行时 |
 
 ## 仓库
 
