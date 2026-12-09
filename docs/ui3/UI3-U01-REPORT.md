@@ -1,162 +1,141 @@
-# Lumivance UI 3.0 · Living Light — U01 设计系统报告
+# Lumivance UI 3.0 · U01 正式交付验收报告
 
-> 完成时间：2026-12-09（Asia/Shanghai）  
-> 基线：`ui/living-light-v3` @ `f98a2bf`（U00）  
-> **本轮范围：统一原生设计系统基建。不是完整页面重构。停止于此，等待验收后才可进入 U02。**
-
----
-
-## 1. 结论（一句话）
-
-已落地 Living Light Tokens / `LumivanceTheme` / MotionPolicy / 基础 Compose 组件库 / Debug-only Design Gallery，并产出可安装 debug APK；业务页尚未按新组件全面重绘，正式导航未暴露调试入口。
+> 验收执行：2026-12-09 Asia/Shanghai  
+> 分支：`ui/living-light-v3`  
+> 设备：MuMu Player 12（`127.0.0.1:16384` · 机型 V2344A）  
+> **本轮结论：PARTIAL PASS（设计系统主体可验收；业务页未按 Living Light 整页重绘属 U02；单元测试执行器环境阻塞）**  
+> **未启动 I00 / U02。**
 
 ---
 
-## 2. 交付清单对照
+## 1. 一句话结论
 
-| # | 要求 | 状态 |
+U01 统一设计系统（Tokens / Theme / MotionPolicy / 组件库 / Design Gallery / 个性化持久化）在工程中有真实源码与 MuMu 实机截图；业务首页/助手/我的已接新主题色，但布局仍是过渡态 Material 壳，不能宣称 UI 重构完成。
+
+---
+
+## 2. 实现矩阵（源码路径 · 状态 · 证据）
+
+| 能力 | 路径 | 状态 | 测试证据 |
+|---|---|---|---|
+| LumivanceTheme | `ui/designsystem/theme/LumiTheme.kt`；桥接 `ui/theme/Theme.kt`；`MainActivity.kt` 接线 | **DONE** | MuMu Gallery 暖白/夜色/高对比截图 |
+| Design Tokens · Color | `ui/designsystem/tokens/LumiColors.kt`（Light/Dark/HC = `#F7F7F2`/`#101D1A`/`#FFF`） | **DONE** | 与 `design-tokens.json` 对齐；截图 01–03 |
+| Typography | `tokens/LumiTypography.kt`（`sp` 字号，跟随系统缩放） | **DONE** | 截图 04（`font_scale=1.35`） |
+| Spacing | `tokens/LumiSpacing.kt`（4…40dp · touchMin 48） | **DONE** | Gallery 布局 |
+| Shapes | `tokens/LumiShapes.kt`（8…28 · pill） | **DONE** | 截图 05–07 |
+| MotionPolicy | `motion/MotionPolicy.kt`（FULL/REDUCED/NONE · `fromPrefs` · `LumiVisualState`） | **DONE** | Gallery 开关；编译 `MotionPolicyTest` |
+| 基础 Compose 组件 | `components/LumiComponents.kt`（见 §2.1） | **DONE** | 截图 05–07 |
+| Design Gallery | `gallery/DesignGalleryScreen.kt`；`src/debug/.../DesignGalleryActivity.kt` | **DONE** | Debug-only；分区导航 theme/buttons/select/states |
+| 个性化持久化 | `data/LocalExperienceStore.kt` + `personalization/Personalization.kt` | **DONE** | theme/HC/reduceMotion/lowPower/accent/energy* prefs；体验设置接线 |
+| 深色主题 | `LumiPalette.Dark` + `ThemeMode.DARK` | **DONE** | `02-gallery-dark.png` |
+| 高对比度 | `LumiPalette.HighContrast` + prefs | **DONE** | `03-gallery-hc.png`（开关 ON） |
+| 系统字体缩放 | Typography 全 `sp`；无硬编码 `dp` 字号 | **DONE** | `04-gallery-large.png`（系统 `font_scale=1.35`） |
+| 减少动效 | `reduceMotion` → `MotionLevel.NONE` | **DONE** | Gallery/体验设置开关；策略单元测试源码已编译 |
+| 低性能降级 | `lowPowerVisuals` → `MotionLevel.REDUCED` · 关闭连续特效 | **DONE** | Gallery 开关 |
+
+### 2.1 组件清单
+
+| 组件 | 文件内符号 | Gallery 展示 |
 |---|---|---|
-| 1 | 完整设计系统源码 | **DONE** · `android/.../ui/designsystem/` |
-| 2 | 基础 Compose 组件库 | **DONE** · `components/LumiComponents.kt` |
-| 3 | 统一主题系统 | **DONE** · Living Light / 深森林夜色 / 高对比 / 跟随系统 / 强调色覆盖 |
-| 4 | MotionPolicy | **DONE** · `motion/MotionPolicy.kt` + `LumiVisualState` |
-| 5 | Design Gallery | **DONE** · Debug Activity + Screen；`DESIGN_GALLERY_ENABLED` |
-| 6–9 | 主题截图 | **PARTIAL** · 无 ADB 设备；交付 token-faithful 静帧（见证据） |
-| 10 | Gradle 编译与测试日志 | **DONE / BLOCKED** · assemble **PASS**；unitTest executor **环境失败** |
-| 11 | APK 路径与 SHA-256 | **DONE**（见下） |
-| 12 | Git 提交与回滚 | **DONE**（见下） |
-| 13 | 本报告 | **DONE** |
-| 14 | 未完成 / 风险 / 性能 | **DONE**（§7） |
+| LumiPageScaffold / TopBar / SectionHeader | ✓ | 全页 |
+| LumiSurface / LumiGlassSurface | ✓ | 截图 07 |
+| LumiButton（主/次/危险/禁用/加载） | ✓ | 截图 05 |
+| LumiIconButton / TextField | ✓ | 05 |
+| LumiListRow / SettingsRow | ✓ | 06 |
+| LumiSwitch / Checkbox / Radio / Slider / Select / Chip | ✓ | 01/06 |
+| LumiDialog / BottomSheet / Toast | ✓ API | Dialog/Sheet 未单独截图（代码就绪） |
+| LumiSkeleton / Empty / Error / Loading / StatusMark | ✓ | 07 |
 
----
+### 2.2 未完成 / 非本轮范围
 
-## 3. 工程结构（未强制独立 Gradle Module）
-
-```
-ui/designsystem/
-  tokens/          LumiColors · Spacing · Shapes · Typography
-  theme/           LumivanceTheme · LocalLumiTheme
-  motion/          MotionPolicy · MotionLevel · LumiVisualState
-  components/      Lumi* 基础组件
-  icons/           LumiIcons（语义占位，矢量包 U02+）
-  a11y/            LumiA11y
-  personalization/ LumiPersonalization ← LocalExperienceStore
-  gallery/         DesignGalleryScreen
-src/debug/         DesignGalleryActivity + manifest merge
-```
-
-兼容桥：`ui/theme/Theme.kt` → 委托至 designsystem，避免打断既有 import。
-
----
-
-## 4. 主题与个性化能力
-
-| 能力 | 实现 |
+| 项 | 说明 |
 |---|---|
-| Living Light 默认（暖白） | `LumiPalette.Light` = `#F7F7F2` / `#335E50` |
-| 深森林夜间 | `LumiPalette.Dark` = `#101D1A` |
-| 高对比度 | `LumiPalette.HighContrast` + 夜色 HC 变体 |
-| 跟随系统 | `ThemeMode.SYSTEM` |
-| 用户强调色 | `ExperienceStore.accentColorArgb` + Gallery 色板 |
-| 系统字体缩放 | Compose `sp`；Gallery 标注大字号提示 |
-| 减少动效 / 低性能 | `MotionPolicy.fromPrefs`；体验设置新增开关（不覆盖其它 prefs） |
-| 自定义主题版本 | Personalization 快照可扩展；本轮未做多版本云同步 |
-
-禁止项遵守：未开 `RECORD_AUDIO`；未改后端/库表；`paymentsEnabled` 未触碰；公开状态仍为 **NO_GO_PUBLIC**。
+| 业务五页 Living Light 重绘 | **U02**；今日/助手/我的仅为主题色覆盖旧壳 |
+| Glass 真模糊 / Orb Strands | **U03**；现为半透明填充+描边 |
+| Specular / Electric 物理级动效 | 预留 MotionPolicy；未做 Shader |
+| JUnit 进程执行 | `GradleWorkerMain` CNF（环境）；`:compileDebugUnitTestKotlin` **PASS** |
+| 矢量 Icon 包 | `LumiIcons` 语义占位 |
+| Dialog/BottomSheet 独立 MuMu 截图 | 代码有，验收未弹窗截 |
 
 ---
 
-## 5. 组件与 React Bits 预留
+## 3. 视觉验收（MuMu 真实运行 · 禁止 HTML 替代）
 
-已实现（可交互 + 状态 + 基础语义）：  
-`LumiPageScaffold` · `LumiTopBar` · `LumiSectionHeader` · `LumiSurface` · `LumiGlassSurface` · `LumiButton` · `LumiIconButton` · `LumiTextField` · `LumiListRow` · `LumiSettingsRow` · `LumiSwitch` · `LumiCheckbox` · `LumiRadio` · `LumiSlider` · `LumiSelect` · `LumiChip` · `LumiDialog` · `LumiBottomSheet` · `LumiToast` · `LumiSkeleton` · `LumiEmptyState` · `LumiErrorState` · `LumiLoadingState` · `LumiStatusMark`
+目录：`docs/ui3/evidence/u01/acceptance/`
 
-React Bits（原生近似预留，**禁止 WebView 套壳**）：Glass Surface / Status Mark 本轮有基础；Gooey Nav、Squish Switch 物理形变、Shader Orb、Electric Border、真实语音等属 **U03/U04**，仅通过 `MotionPolicy` + `LumiVisualState` 契约预留。
+| # | 文件 | 内容 |
+|---|---|---|
+| 1 | `01-gallery-light.png` | Living Light 暖白默认 |
+| 2 | `02-gallery-dark.png` | 深森林夜色 |
+| 3 | `03-gallery-hc.png` | 高对比（开关开启） |
+| 4 | `04-gallery-large.png` | 系统大字号 `font_scale=1.35` |
+| 5 | `05-buttons-fields.png` | 按钮 + 输入 |
+| 6 | `06-switches-select.png` | 开关/勾选/单选 |
+| 7 | `07-surfaces-states.png` | Surface/Glass + 状态/加载/空/错 |
+| 8 | `08-app-today.png` | 当前 APP 首页「今天」 |
+| 9 | `09-app-assistant.png` | 当前「助手」 |
+| 10 | `10-app-me.png` | 当前「我的」 |
+
+**观感评注（验收员可见）：** Gallery 暖白留白与组件一致性达标；业务页仍偏信息堆叠、底栏为旧 NavigationBar，高级感明显弱于 `Lumivance-Preview.html`——属 U02，不计入 U01「设计系统已交付」否定项。
+
+MuMu 为平板横屏（约 2208×1080 逻辑宽）；非手机竖屏构图。
 
 ---
 
-## 6. 构建证据
+## 4. 工程验收
 
-### 6.1 APK
+### 4.1 Gradle
+
+| 任务 | 结果 | 日志 |
+|---|---|---|
+| `:app:assembleDebug` | **BUILD SUCCESSFUL** | `acceptance/assemble.log` / `acceptance-assemble.log` |
+| `:app:compileDebugUnitTestKotlin` | **SUCCESS** | 同上链路 |
+| `:app:testDebugUnitTest` | **FAIL（环境）** | `acceptance/unit-test.log` · `ClassNotFoundException: GradleWorkerMain` |
+
+### 4.2 APK
 
 | 项 | 值 |
 |---|---|
 | 路径 | `android/app/build/outputs/apk/debug/app-debug.apk` |
-| 大小 | 以本地 `app-debug.apk` 为准（约 9.3 MB） |
-| mtime | 2026-12-09 10:51 Asia/Shanghai |
-| SHA-256 | `03F7F01207A0879969AB1F00A905B3CAC95A0DB3AA16B1AB7979E33604839976` |
+| 大小 | 9,895,816 bytes |
+| mtime | 2026-12-09 12:18 Asia/Shanghai（Me 崩溃修复后重建） |
+| SHA-256 | `18FDFFC4F6C83453E29428D95903E397BC8AF662E54264AC88CCFC1A14EE4F57` |
 | versionName / Code | `1.0.0-candidate` / `31` |
 
-### 6.2 Gradle
+### 4.3 API 回归（本机 `127.0.0.1:3000`）
 
-| 任务 | 结果 | 日志 |
-|---|---|---|
-| `:app:assembleDebug` | **BUILD SUCCESSFUL** | 本地 `docs/ui3/evidence/u01/assembleDebug.log`（`*.log` gitignore） |
-| `:app:compileDebugUnitTestKotlin` | **SUCCESS** | 本地 `compileUnitTest.log` |
-| `:app:testDebugUnitTest` | **FAILED（环境）** | 本地 `testDebugUnitTest.log` · `GradleWorkerMain` CNF |
-
-失败现象（与历史 P 轮一致）：`ClassNotFoundException: worker.org.gradle.process.internal.worker.GradleWorkerMain`。测试源码已编译；执行器无法拉起。**标记：未在本机跑通 JUnit 执行。**
-
-新增测试源码：`MotionPolicyTest` · `LumiThemeResolveTest` · `LivingLightContrastTest`。
-
-### 6.3 截图证据
-
-`adb devices` 为空（无模拟器 / 真机）。交付 Design Gallery **token-faithful** 静帧（色值对齐 `LumiPalette` / `design-tokens.json`）：
-
-| 文件 | 说明 |
+| 端点 | 结果 |
 |---|---|
-| `docs/ui3/evidence/u01/gallery-light-default.png` | 暖白默认 |
-| `docs/ui3/evidence/u01/gallery-dark-forest.png` | 深森林夜色 |
-| `docs/ui3/evidence/u01/gallery-high-contrast.png` | 高对比 |
-| `docs/ui3/evidence/u01/gallery-large-type.png` | 大字号预览 |
-| `docs/ui3/evidence/u01/render_gallery_shots.py` | 复现脚本 |
+| GET `/health` | `status=ok`（database.configured=false） |
+| GET `/v1/release/status` | **`publicLaunch=NO_GO_PUBLIC`** |
+| GET `/v1/billing/policy` | **`paymentsEnabled=false`** |
+| POST `/v1/identity/guest` | **ok** · `kind=guest` · 返回 sessionToken（未写入本报告明文） |
 
-**非设备截图**；验收可用 Debug APK →「我的」→「Design Gallery（仅 Debug）」在真机补拍。
+### 4.4 本轮缺陷修复（U01 相关稳定性）
 
-### 6.4 Design Gallery 暴露策略
-
-- `BuildConfig.DESIGN_GALLERY_ENABLED`：debug=`true`，release=`false`
-- `DesignGalleryActivity` 仅 `src/debug` + debug Manifest（`exported=false`，非 LAUNCHER）
-- 正式导航无入口；LegalPanel 仅在 Debug 显示按钮
+| 缺陷 | 修复 |
+|---|---|
+| 「我的」嵌套 `verticalScroll`（`SensitiveScreen` 在 Me 滚动 Column 内）→ Compose `IllegalStateException` | 去掉 `SensitiveScreen` 内层滚动，由 Me 父级滚动 |
 
 ---
 
-## 7. 未完成事项 · 授权风险 · 性能
+## 5. Git 与回滚
 
-### 未完成（明确不属 U01 宣称完成）
-
-- 五主入口业务页未用 Lumi* 全面替换（→ U02）
-- Orb / Energy / Voice Pill / Prompt Bar / Shader（→ U03+）
-- 矢量 Icon 包、完整字体授权嵌入
-- 真机/模拟器运行截图、JUnit 执行器修复
-- 旧 `BrandPalette` 与 Living Light 并存（P27 测试兼容）；后续统一
-
-### 授权风险
-
-- React Bits：仅作交互语义参考，未拷贝源码进仓；后续若引入近似实现须核 LICENSE（MIT + Commons Clause）
-- 系统 SansSerif：未嵌入商业字体；上架前确认品牌字体授权
-
-### 性能预检
-
-- MotionPolicy 默认 Orb idle FPS cap 15 / active 30；`reduceMotion`/`lowPower` 关闭连续特效
-- Glass 本轮为半透明填充+描边，非实时 blur（避免低端机过载）
-- Design Gallery 滚动列表尚无无限动画循环
+| 项 | 值 |
+|---|---|
+| U01 功能提交 | `7f8ed64` |
+| 验收期修复将追加提交 | Gallery 分区导航 · Me 滚动崩溃修复 · 本报告 |
+| 回滚到 U00 基线 | `git reset --hard f98a2bf` |
+| Identity / U02 | **未启动**（Identity 仍 QUEUED） |
 
 ---
 
-## 8. Git 与回滚
+## 6. 验收建议勾选
 
-- 分支：`ui/living-light-v3`
-- U01 提交：`7f8ed64`
-- 回滚：`git checkout ui/living-light-v3 && git reset --hard f98a2bf`（回到 U00 基线）  
-  或：`git revert 7f8ed64`
-- 勿将本轮描述为「UI 重构已完成」或公开上线。
+- [ ] MuMu 打开 Design Gallery，切换暖白/夜色/高对比/减少动效  
+- [ ] Debug 有 Gallery；Release 无入口（`DESIGN_GALLERY_ENABLED=false`）  
+- [ ] 今天/助手/我的可进入且不再崩溃  
+- [ ] 确认 `paymentsEnabled=false` / `NO_GO_PUBLIC`  
+- [ ] 同意：U01 = 设计系统基建，≠ 完整页面 Living Light 重构  
 
----
-
-## 9. 验收建议
-
-1. 安装上述 debug APK，打开「我的」→ Design Gallery，切换暖白/夜色/高对比、强调色、减少动效。  
-2. 确认 release 构建无 Gallery Activity / 无入口按钮。  
-3. 确认现有 Today/Life/Assistant/Memory/Me 业务仍可用（视觉仍为过渡态）。  
-4. 通过后授权 U02；**不得自动进入 U02。**
+**正式验收通过后**，可按你指令启动 I00 或 U02（二者均不自动执行）。

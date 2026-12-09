@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -33,10 +31,9 @@ fun SensitiveScreen(store: LocalSensitiveStore) {
     val expenses = remember(tick) { store.listExpenses() }
     val health = remember(tick) { store.listHealth() }
 
+    // No verticalScroll here — parent Me screen already scrolls (nested scroll crashes Compose).
     Column(
-        Modifier
-            .padding(16.dp)
-            .verticalScroll(rememberScrollState()),
+        Modifier.padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text("敏感域 · 本地优先", style = MaterialTheme.typography.titleMedium)

@@ -1,0 +1,6 @@
+health.status=ok
+release.publicLaunch=NO_GO_PUBLIC
+billing.paymentsEnabled=false
+identity.guest.kind=guest
+identity.guest.hasSessionToken=true
+probedAt=2026-12-09T12:20+08:00

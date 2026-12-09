@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import com.lumivance.app.data.LocalExperienceStore
 import com.lumivance.app.ui.designsystem.gallery.DesignGalleryScreen
+import com.lumivance.app.ui.designsystem.gallery.GallerySection
 
 /**
  * Debug-only Living Light Design Gallery (U01).
@@ -20,12 +21,19 @@ class DesignGalleryActivity : ComponentActivity() {
         }
         val hc = intent?.getBooleanExtra(EXTRA_HC, false) == true
         val large = intent?.getBooleanExtra(EXTRA_LARGE, false) == true
+        val section = when (intent?.getStringExtra(EXTRA_SECTION)) {
+            "buttons" -> GallerySection.Buttons
+            "select" -> GallerySection.Select
+            "states" -> GallerySection.States
+            else -> GallerySection.Theme
+        }
         setContent {
             DesignGalleryScreen(
                 onBack = { finish() },
                 initialMode = mode,
                 initialHighContrast = hc,
                 initialLargePreview = large,
+                initialSection = section,
             )
         }
     }
@@ -34,5 +42,6 @@ class DesignGalleryActivity : ComponentActivity() {
         const val EXTRA_THEME = "theme"
         const val EXTRA_HC = "highContrast"
         const val EXTRA_LARGE = "largePreview"
+        const val EXTRA_SECTION = "section"
     }
 }
