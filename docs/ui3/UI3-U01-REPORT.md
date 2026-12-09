@@ -91,9 +91,9 @@ React Bits（原生近似预留，**禁止 WebView 套壳**）：Glass Surface /
 
 | 任务 | 结果 | 日志 |
 |---|---|---|
-| `:app:assembleDebug` | **BUILD SUCCESSFUL** | `docs/ui3/evidence/u01/assembleDebug.log` |
-| `:app:compileDebugUnitTestKotlin` | **SUCCESS** | `docs/ui3/evidence/u01/compileUnitTest.log` |
-| `:app:testDebugUnitTest` | **FAILED（环境）** | `docs/ui3/evidence/u01/testDebugUnitTest.log` |
+| `:app:assembleDebug` | **BUILD SUCCESSFUL** | 本地 `docs/ui3/evidence/u01/assembleDebug.log`（`*.log` gitignore） |
+| `:app:compileDebugUnitTestKotlin` | **SUCCESS** | 本地 `compileUnitTest.log` |
+| `:app:testDebugUnitTest` | **FAILED（环境）** | 本地 `testDebugUnitTest.log` · `GradleWorkerMain` CNF |
 
 失败现象（与历史 P 轮一致）：`ClassNotFoundException: worker.org.gradle.process.internal.worker.GradleWorkerMain`。测试源码已编译；执行器无法拉起。**标记：未在本机跑通 JUnit 执行。**
 
@@ -147,8 +147,9 @@ React Bits（原生近似预留，**禁止 WebView 套壳**）：Glass Surface /
 ## 8. Git 与回滚
 
 - 分支：`ui/living-light-v3`
+- U01 提交：`7f8ed64`
 - 回滚：`git checkout ui/living-light-v3 && git reset --hard f98a2bf`（回到 U00 基线）  
-  或回滚本 U01 提交：`git revert <U01_COMMIT>`
+  或：`git revert 7f8ed64`
 - 勿将本轮描述为「UI 重构已完成」或公开上线。
 
 ---
