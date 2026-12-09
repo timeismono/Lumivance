@@ -12,18 +12,23 @@ android {
         applicationId = "com.lumivance.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 30
+        versionCode = 31
         versionName = "1.0.0-candidate"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("boolean", "DESIGN_GALLERY_ENABLED", "false")
     }
 
     buildTypes {
+        debug {
+            buildConfigField("boolean", "DESIGN_GALLERY_ENABLED", "true")
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            buildConfigField("boolean", "DESIGN_GALLERY_ENABLED", "false")
         }
     }
 
@@ -38,6 +43,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {

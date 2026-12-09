@@ -31,7 +31,10 @@ object Contrast {
     }
 }
 
-/** Locked Beta palette as packed RGB (matches Color.kt). */
+/**
+ * Contrast-check RGB samples.
+ * Legacy BrandPalette kept for P27 tests; LivingLight mirrors U01 tokens.
+ */
 object BrandPalette {
     const val BG_LIGHT = 0xF7F3EC
     const val INK_LIGHT = 0x2A2622
@@ -48,4 +51,23 @@ object BrandPalette {
     /** High-contrast light overrides */
     const val HC_BG_LIGHT = 0xFFFDF9
     const val HC_INK_LIGHT = 0x141210
+}
+
+/** Living Light packed RGB — matches LumiPalette (U01). */
+object LivingLightPalette {
+    const val BG_LIGHT = 0xF7F7F2
+    const val INK_LIGHT = 0x202925
+    const val MUTED_LIGHT = 0x68766F
+    const val ACCENT_LIGHT = 0x335E50
+    const val SURFACE_LIGHT = 0xFFFEFA
+    const val DANGER_LIGHT = 0x9B4A3C
+    const val BG_DARK = 0x101D1A
+    const val INK_DARK = 0xEDF2E7
+    const val MUTED_DARK = 0xA2B6AA
+    const val ACCENT_DARK = 0xB3D8C0
+    const val SURFACE_DARK = 0x192B25
+    const val DANGER_DARK = 0xD9897C
+    const val HC_BG = 0xFFFFFF
+    const val HC_INK = 0x101810
+    const val HC_ACCENT = 0x154F36
 }

@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +18,7 @@ import com.lumivance.app.data.LocalMemoryStore
 import com.lumivance.app.data.LocalModulesStore
 import com.lumivance.app.data.LocalPersonalStore
 import com.lumivance.app.data.LocalSensitiveStore
+import com.lumivance.app.ui.designsystem.personalization.LumiPersonalization
 import com.lumivance.app.ui.shell.AppShell
 import com.lumivance.app.ui.theme.LumivanceTheme
 
@@ -32,10 +34,18 @@ class MainActivity : ComponentActivity() {
         val modulesStore = LocalModulesStore(applicationContext)
         setContent {
             var themeTick by remember { mutableStateOf(0) }
-            val themeMode = remember(themeTick) { experienceStore.themeMode() }
-            val highContrast = remember(themeTick) { experienceStore.highContrast() }
-            LumivanceTheme(themeMode = themeMode, highContrast = highContrast) {
-                Surface(modifier = Modifier.fillMaxSize()) {
+            val personalization = remember(themeTick) { LumiPersonalization.from(experienceStore) }
+            LumivanceTheme(
+                themeMode = personalization.themeMode,
+                highContrast = personalization.highContrast,
+                accentOverride = personalization.accentColor,
+                energyAccent = personalization.energyAccent,
+                motionPolicy = personalization.motionPolicy(),
+            ) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background,
+                ) {
                     AppShell(
                         lifeStore = lifeStore,
                         homeStore = homeStore,

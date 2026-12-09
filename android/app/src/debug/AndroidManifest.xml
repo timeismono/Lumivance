@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Debug-only; merged only into debug builds. Not a launcher. -->
+        <activity
+            android:name=".DesignGalleryActivity"
+            android:exported="false"
+            android:label="Design Gallery" />
+    </application>
+</manifest>

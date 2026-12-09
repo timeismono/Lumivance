@@ -45,6 +45,47 @@ class LocalExperienceStore(context: Context) {
         prefs.edit().putBoolean(KEY_HIGH_CONTRAST, enabled).apply()
     }
 
+    /** Living Light — reduce motion (U01). Default false; does not clear other prefs. */
+    fun reduceMotion(): Boolean = prefs.getBoolean(KEY_REDUCE_MOTION, false)
+
+    fun setReduceMotion(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_REDUCE_MOTION, enabled).apply()
+    }
+
+    fun lowPowerVisuals(): Boolean = prefs.getBoolean(KEY_LOW_POWER, false)
+
+    fun setLowPowerVisuals(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_LOW_POWER, enabled).apply()
+    }
+
+    /** ARGB int; null = theme default accent. */
+    fun accentColorArgb(): Int? =
+        if (prefs.contains(KEY_ACCENT)) prefs.getInt(KEY_ACCENT, 0) else null
+
+    fun setAccentColorArgb(argb: Int?) {
+        if (argb == null) prefs.edit().remove(KEY_ACCENT).apply()
+        else prefs.edit().putInt(KEY_ACCENT, argb).apply()
+    }
+
+    fun energyAccentArgb(): Int =
+        prefs.getInt(KEY_ENERGY_ACCENT, 0xFF6CAA92.toInt())
+
+    fun setEnergyAccentArgb(argb: Int) {
+        prefs.edit().putInt(KEY_ENERGY_ACCENT, argb).apply()
+    }
+
+    fun energyStrengthPercent(): Int = prefs.getInt(KEY_ENERGY_STRENGTH, 45).coerceIn(0, 100)
+
+    fun setEnergyStrengthPercent(value: Int) {
+        prefs.edit().putInt(KEY_ENERGY_STRENGTH, value.coerceIn(0, 100)).apply()
+    }
+
+    fun energySpeedPercent(): Int = prefs.getInt(KEY_ENERGY_SPEED, 40).coerceIn(0, 100)
+
+    fun setEnergySpeedPercent(value: Int) {
+        prefs.edit().putInt(KEY_ENERGY_SPEED, value.coerceIn(0, 100)).apply()
+    }
+
     fun navOrder(): List<String> {
         val raw = prefs.getString(KEY_NAV_ORDER, null)
         if (raw.isNullOrBlank()) return DEFAULT_NAV.toList()
@@ -131,6 +172,12 @@ class LocalExperienceStore(context: Context) {
         private const val KEY_THEME = "themeMode"
         private const val KEY_DENSITY = "density"
         private const val KEY_HIGH_CONTRAST = "highContrast"
+        private const val KEY_REDUCE_MOTION = "reduceMotion"
+        private const val KEY_LOW_POWER = "lowPowerVisuals"
+        private const val KEY_ACCENT = "accentColorArgb"
+        private const val KEY_ENERGY_ACCENT = "energyAccentArgb"
+        private const val KEY_ENERGY_STRENGTH = "energyStrengthPercent"
+        private const val KEY_ENERGY_SPEED = "energySpeedPercent"
         private const val KEY_NAV_ORDER = "navOrder"
         private const val KEY_HIDDEN = "hiddenNav"
         private const val KEY_HOME = "homeSections"

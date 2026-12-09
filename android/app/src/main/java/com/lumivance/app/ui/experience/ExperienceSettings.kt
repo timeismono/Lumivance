@@ -29,18 +29,20 @@ fun ExperienceSettings(
     val theme = remember(tick) { store.themeMode() }
     val density = remember(tick) { store.density() }
     val highContrast = remember(tick) { store.highContrast() }
+    val reduceMotion = remember(tick) { store.reduceMotion() }
+    val lowPower = remember(tick) { store.lowPowerVisuals() }
     val order = remember(tick) { store.navOrder() }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("个性化（E1/E2）", style = MaterialTheme.typography.titleMedium)
-        Text("隐藏入口不删数据；「我的」不可隐藏。跟随系统字体缩放。", style = MaterialTheme.typography.bodySmall)
+        Text("隐藏入口不删数据；「我的」不可隐藏。跟随系统字体缩放。Living Light 主题已接入。", style = MaterialTheme.typography.bodySmall)
 
         Text("主题", style = MaterialTheme.typography.titleSmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
                 LocalExperienceStore.ThemeMode.SYSTEM to "跟随系统",
-                LocalExperienceStore.ThemeMode.LIGHT to "浅色",
-                LocalExperienceStore.ThemeMode.DARK to "深色",
+                LocalExperienceStore.ThemeMode.LIGHT to "暖白",
+                LocalExperienceStore.ThemeMode.DARK to "夜色",
             ).forEach { (mode, label) ->
                 val selected = theme == mode
                 if (selected) {
@@ -87,6 +89,34 @@ fun ExperienceSettings(
                 },
             )
             Text("高对比度文字与背景")
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Checkbox(
+                checked = reduceMotion,
+                onCheckedChange = {
+                    store.setReduceMotion(it)
+                    tick++
+                    onChanged()
+                },
+            )
+            Text("减少动效")
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Checkbox(
+                checked = lowPower,
+                onCheckedChange = {
+                    store.setLowPowerVisuals(it)
+                    tick++
+                    onChanged()
+                },
+            )
+            Text("低性能视觉降级")
         }
 
         Text("导航顺序 / 可见性", style = MaterialTheme.typography.titleSmall)
