@@ -5,19 +5,19 @@ import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 
 /**
- * Keystore-backed encrypted storage for guest session material (I01).
- * Replaces plaintext [com.lumivance.app.data.LocalGuestStore] for tokens.
- *
- * Server guest sessions are in-memory today — persisted tokens may 401 after server restart.
+ * Keystore-backed encrypted session store (I02).
+ * Holds access + refresh tokens; never exposed to Web.
  */
-class SecureGuestSessionStore(context: Context) {
+class SecureSessionStore(context: Context) {
     data class Session(
         val userId: String,
         val spaceId: String,
-        val sessionToken: String,
+        val accessToken: String,
+        val refreshToken: String?,
         val expiresAt: String,
+        val refreshExpiresAt: String?,
         val kind: String,
-        val source: String, // "server" | "local_offline"
+        val source: String, // server | local_offline
     )
 
     private val prefs = EncryptedSharedPreferences.create(
@@ -33,19 +33,31 @@ class SecureGuestSessionStore(context: Context) {
     fun read(): Session? {
         val userId = prefs.getString(KEY_USER, null) ?: return null
         val spaceId = prefs.getString(KEY_SPACE, null) ?: return null
-        val token = prefs.getString(KEY_TOKEN, null) ?: return null
+        val access = prefs.getString(KEY_ACCESS, null)
+            ?: prefs.getString(KEY_TOKEN_LEGACY, null)
+            ?: return null
         val expiresAt = prefs.getString(KEY_EXPIRES, null) ?: return null
-        val kind = prefs.getString(KEY_KIND, "guest") ?: "guest"
-        val source = prefs.getString(KEY_SOURCE, "server") ?: "server"
-        return Session(userId, spaceId, token, expiresAt, kind, source)
+        return Session(
+            userId = userId,
+            spaceId = spaceId,
+            accessToken = access,
+            refreshToken = prefs.getString(KEY_REFRESH, null),
+            expiresAt = expiresAt,
+            refreshExpiresAt = prefs.getString(KEY_REFRESH_EXPIRES, null),
+            kind = prefs.getString(KEY_KIND, "guest") ?: "guest",
+            source = prefs.getString(KEY_SOURCE, "server") ?: "server",
+        )
     }
 
     fun write(session: Session) {
         prefs.edit()
             .putString(KEY_USER, session.userId)
             .putString(KEY_SPACE, session.spaceId)
-            .putString(KEY_TOKEN, session.sessionToken)
+            .putString(KEY_ACCESS, session.accessToken)
+            .putString(KEY_TOKEN_LEGACY, session.accessToken)
+            .putString(KEY_REFRESH, session.refreshToken)
             .putString(KEY_EXPIRES, session.expiresAt)
+            .putString(KEY_REFRESH_EXPIRES, session.refreshExpiresAt)
             .putString(KEY_KIND, session.kind)
             .putString(KEY_SOURCE, session.source)
             .apply()
@@ -56,12 +68,18 @@ class SecureGuestSessionStore(context: Context) {
     }
 
     companion object {
-        private const val PREFS_NAME = "lumivance.guest.secure"
+        private const val PREFS_NAME = "lumivance.guest.secure" // keep I01 filename for continuity
         private const val KEY_USER = "userId"
         private const val KEY_SPACE = "spaceId"
-        private const val KEY_TOKEN = "sessionToken"
+        private const val KEY_ACCESS = "accessToken"
+        private const val KEY_TOKEN_LEGACY = "sessionToken"
+        private const val KEY_REFRESH = "refreshToken"
         private const val KEY_EXPIRES = "expiresAt"
+        private const val KEY_REFRESH_EXPIRES = "refreshExpiresAt"
         private const val KEY_KIND = "kind"
         private const val KEY_SOURCE = "source"
     }
 }
+
+/** @deprecated Use [SecureSessionStore] */
+typealias SecureGuestSessionStore = SecureSessionStore

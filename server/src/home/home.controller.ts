@@ -19,51 +19,51 @@ export class HomeController {
   ) {}
 
   @Get('profile')
-  profile(@Headers('authorization') authorization?: string) {
-    const me = this.identityService.me(authorization);
+  async profile(@Headers('authorization') authorization?: string) {
+    const me = await this.identityService.me(authorization);
     return this.homeService.profile(me.spaceId);
   }
 
   @Patch('profile')
-  updateProfile(
+  async updateProfile(
     @Headers('authorization') authorization: string | undefined,
     @Body() body: { displayName?: string },
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.homeService.updateProfile(me.spaceId, body.displayName);
   }
 
   @Get('shopping')
-  listShopping(@Headers('authorization') authorization?: string) {
-    const me = this.identityService.me(authorization);
+  async listShopping(@Headers('authorization') authorization?: string) {
+    const me = await this.identityService.me(authorization);
     return this.homeService.listShopping(me.spaceId);
   }
 
   @Post('shopping')
-  addShopping(
+  async addShopping(
     @Headers('authorization') authorization: string | undefined,
     @Body() body: { title: string; qty?: string | null },
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.homeService.addShopping(me.spaceId, body.title, body.qty);
   }
 
   @Patch('shopping/:id')
-  updateShopping(
+  async updateShopping(
     @Headers('authorization') authorization: string | undefined,
     @Param('id') id: string,
     @Body() body: Partial<{ title: string; qty: string | null; done: boolean }>,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.homeService.updateShopping(me.spaceId, id, body);
   }
 
   @Delete('shopping/:id')
-  deleteShopping(
+  async deleteShopping(
     @Headers('authorization') authorization: string | undefined,
     @Param('id') id: string,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.homeService.deleteShopping(me.spaceId, id);
   }
 

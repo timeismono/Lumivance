@@ -23,18 +23,20 @@ import com.lumivance.app.BuildConfig
 import com.lumivance.app.hybrid.HybridActivity
 import com.lumivance.app.ui.legal.LegalActivity
 import org.json.JSONObject
+import java.util.concurrent.Executors
 
 /**
- * I01 Identity experience host: trusted local Web visuals + whitelist bridge.
- * Tokens never leave native [SecureGuestSessionStore]; Web cannot read them.
+ * Identity experience host: trusted local Web visuals + whitelist bridge.
+ * Tokens never leave native [SecureSessionStore]; Web cannot read them.
  */
 class IdentityExperienceActivity : ComponentActivity() {
 
     private var webView: WebView? = null
     private lateinit var onboarding: OnboardingStore
-    private lateinit var sessionStore: SecureGuestSessionStore
+    private lateinit var sessionStore: SecureSessionStore
     private lateinit var bridge: IdentityBridge
     private var keepSplash = true
+    private val bootstrapIo = Executors.newSingleThreadExecutor()
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -48,18 +50,11 @@ class IdentityExperienceActivity : ComponentActivity() {
         }
 
         onboarding = OnboardingStore(applicationContext)
-        sessionStore = SecureGuestSessionStore(applicationContext)
+        sessionStore = SecureSessionStore(applicationContext)
 
         if (BuildConfig.DEBUG && intent?.getBooleanExtra(EXTRA_RESET_ONBOARDING, false) == true) {
             onboarding.resetForDebug()
             sessionStore.clear()
-        }
-
-        val forceShow = intent?.getBooleanExtra(EXTRA_FORCE_SHOW, false) == true
-        if (!forceShow && onboarding.onboardingCompleted && sessionStore.read() != null) {
-            keepSplash = false
-            enterApp("skip")
-            return
         }
 
         val apiBase = intent?.getStringExtra(EXTRA_API_BASE)?.ifBlank { null }
@@ -75,7 +70,11 @@ class IdentityExperienceActivity : ComponentActivity() {
                 runOnUiThread {
                     Toast.makeText(
                         this,
-                        if (source == "server") "访客会话已就绪" else "本地访客已就绪",
+                        when (source) {
+                            "server" -> "身份已就绪"
+                            "local_offline" -> "本地访客已就绪"
+                            else -> "已进入应用"
+                        },
                         Toast.LENGTH_SHORT,
                     ).show()
                     enterApp(source)
@@ -88,6 +87,28 @@ class IdentityExperienceActivity : ComponentActivity() {
             },
         )
 
+        val forceShow = intent?.getBooleanExtra(EXTRA_FORCE_SHOW, false) == true
+        if (!forceShow && onboarding.onboardingCompleted && sessionStore.read() != null) {
+            bootstrapIo.execute {
+                val ok = bridge.ensureSessionFresh()
+                runOnUiThread {
+                    keepSplash = false
+                    if (ok && sessionStore.read() != null) {
+                        enterApp("skip")
+                    } else {
+                        // Session revoked/expired — show identity UI again.
+                        mountWebUi()
+                    }
+                }
+            }
+            return
+        }
+
+        mountWebUi()
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun mountWebUi() {
         val root = FrameLayout(this)
         setContentView(
             root,
@@ -103,8 +124,8 @@ class IdentityExperienceActivity : ComponentActivity() {
 
         val wv = WebView(this).also { webView = it }
         wv.setBackgroundColor(0xFF102A30.toInt())
-        // MuMu/WebView tile memory: software layer improves first paint reliability for Canvas orb.
-        wv.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
+        // MuMu / low tile-memory WebView: software layer improves first-paint reliability.
+        wv.setLayerType(android.view.View.LAYER_TYPE_SOFTWARE, null)
         root.addView(
             wv,
             FrameLayout.LayoutParams(
@@ -162,10 +183,9 @@ class IdentityExperienceActivity : ComponentActivity() {
                     val w = webView
                     if (w != null) {
                         w.evaluateJavascript(
-                            "try{if(window.route==='welcome'){false}else if(typeof window.__identityGo==='function'){window.__identityGo(window.route==='intro'?'welcome':window.route==='methods'||window.route==='guest'?'welcome':'welcome');true}else{false}}catch(e){false}",
+                            "try{if(window.route==='welcome'){false}else if(typeof window.__identityGo==='function'){window.__identityGo(window.route==='intro'?'welcome':window.route==='code'?'email':window.route==='email'||window.route==='guest'||window.route==='methods'||window.route==='recovery'?'welcome':'welcome');true}else{false}}catch(e){false}",
                         ) { result ->
                             if (result == "false" || result == "null") {
-                                // Let Web handle via history; else finish to launcher behavior
                                 if (w.canGoBack()) w.goBack() else finish()
                             }
                         }
@@ -177,14 +197,19 @@ class IdentityExperienceActivity : ComponentActivity() {
         )
 
         val route = intent?.getStringExtra(EXTRA_ROUTE)?.ifBlank { null }
+        val theme = intent?.getStringExtra(EXTRA_THEME)?.ifBlank { null }
+        val reduce = intent?.getBooleanExtra(EXTRA_REDUCE, false) == true
+        val large = intent?.getBooleanExtra(EXTRA_LARGE, false) == true
         val q = buildString {
-            if (route != null) append("route=").append(route)
-            // Theme hooks from system / future personalization
+            val parts = mutableListOf<String>()
+            if (route != null) parts += "route=$route"
+            if (theme != null) parts += "theme=$theme"
+            if (reduce) parts += "reduce=1"
+            if (large) parts += "large=1"
+            append(parts.joinToString("&"))
         }
         val url = if (q.isNotEmpty()) "${IdentityBridge.ENTRY_URL}?$q" else IdentityBridge.ENTRY_URL
         wv.loadUrl(url)
-
-        // Failsafe: never stick on splash forever
         wv.postDelayed({ keepSplash = false }, 2500)
     }
 
@@ -233,5 +258,8 @@ class IdentityExperienceActivity : ComponentActivity() {
         const val EXTRA_ROUTE = "route"
         const val EXTRA_API_BASE = "apiBase"
         const val EXTRA_AUTO_GUEST = "autoGuest"
+        const val EXTRA_THEME = "theme"
+        const val EXTRA_REDUCE = "reduce"
+        const val EXTRA_LARGE = "large"
     }
 }

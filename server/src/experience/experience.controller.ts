@@ -15,13 +15,13 @@ export class ExperienceController {
   }
 
   @Get('prefs')
-  get(@Headers('authorization') authorization?: string) {
-    const me = this.identityService.me(authorization);
+  async get(@Headers('authorization') authorization?: string) {
+    const me = await this.identityService.me(authorization);
     return this.experienceService.get(me.spaceId);
   }
 
   @Put('prefs')
-  put(
+  async put(
     @Headers('authorization') authorization: string | undefined,
     @Body()
     body: Partial<{
@@ -32,13 +32,13 @@ export class ExperienceController {
       homeSections: string[];
     }>,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.experienceService.update(me.spaceId, body);
   }
 
   @Post('prefs/reset')
-  reset(@Headers('authorization') authorization?: string) {
-    const me = this.identityService.me(authorization);
+  async reset(@Headers('authorization') authorization?: string) {
+    const me = await this.identityService.me(authorization);
     return this.experienceService.reset(me.spaceId);
   }
 }

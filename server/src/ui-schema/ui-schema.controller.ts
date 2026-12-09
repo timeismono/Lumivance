@@ -58,7 +58,7 @@ export class UiSchemaController {
   }
 
   @Post('actions/execute')
-  execute(
+  async execute(
     @Headers('authorization') authorization: string | undefined,
     @Headers('x-request-id') requestId: string | undefined,
     @Body()
@@ -68,7 +68,7 @@ export class UiSchemaController {
       approvalToken?: string;
     },
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.gatewayService.executeCapability({
       userId: me.userId,
       spaceId: me.spaceId,

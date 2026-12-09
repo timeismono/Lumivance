@@ -25,46 +25,46 @@ export class MemoryController {
   }
 
   @Get('settings')
-  settings(@Headers('authorization') authorization?: string) {
-    const me = this.identityService.me(authorization);
+  async settings(@Headers('authorization') authorization?: string) {
+    const me = await this.identityService.me(authorization);
     return this.memoryService.getSettings(me.spaceId);
   }
 
   @Patch('settings')
-  setSettings(
+  async setSettings(
     @Headers('authorization') authorization: string | undefined,
     @Body() body: { enabled: boolean },
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.memoryService.setEnabled(me.spaceId, !!body.enabled);
   }
 
   @Get('search')
-  search(
+  async search(
     @Headers('authorization') authorization: string | undefined,
     @Query('q') q = '',
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.memoryService.search(me.spaceId, q);
   }
 
   @Get('context')
-  context(@Headers('authorization') authorization?: string) {
-    const me = this.identityService.me(authorization);
+  async context(@Headers('authorization') authorization?: string) {
+    const me = await this.identityService.me(authorization);
     return this.memoryService.context(me.spaceId);
   }
 
   @Get()
-  list(
+  async list(
     @Headers('authorization') authorization?: string,
     @Query('includeRevoked') includeRevoked?: string,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.memoryService.list(me.spaceId, includeRevoked === '1');
   }
 
   @Post()
-  create(
+  async create(
     @Headers('authorization') authorization: string | undefined,
     @Body()
     body: {
@@ -74,12 +74,12 @@ export class MemoryController {
       status?: 'candidate' | 'confirmed';
     },
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.memoryService.create(me.spaceId, body);
   }
 
   @Patch(':id')
-  update(
+  async update(
     @Headers('authorization') authorization: string | undefined,
     @Param('id') id: string,
     @Body()
@@ -90,16 +90,16 @@ export class MemoryController {
       status: 'candidate' | 'confirmed';
     }>,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.memoryService.update(me.spaceId, id, body);
   }
 
   @Delete(':id')
-  revoke(
+  async revoke(
     @Headers('authorization') authorization: string | undefined,
     @Param('id') id: string,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.memoryService.revoke(me.spaceId, id);
   }
 }

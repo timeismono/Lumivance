@@ -10,23 +10,23 @@ export class ExportController {
   ) {}
 
   @Get('export-preview')
-  preview(@Headers('authorization') authorization?: string) {
-    const me = this.identityService.me(authorization);
+  async preview(@Headers('authorization') authorization?: string) {
+    const me = await this.identityService.me(authorization);
     return this.exportService.buildPreview(me.userId, me.spaceId);
   }
 
   @Get('export')
-  exportArchive(@Headers('authorization') authorization?: string) {
-    const me = this.identityService.me(authorization);
+  async exportArchive(@Headers('authorization') authorization?: string) {
+    const me = await this.identityService.me(authorization);
     return this.exportService.buildArchive(me.userId, me.spaceId);
   }
 
   @Post('delete-space')
-  deleteSpace(
+  async deleteSpace(
     @Headers('authorization') authorization: string | undefined,
     @Body() body: { confirm?: string },
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.exportService.wipeSpace(me.userId, me.spaceId, body?.confirm);
   }
 }

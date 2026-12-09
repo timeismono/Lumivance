@@ -7,13 +7,13 @@ import java.time.Instant
 import java.util.concurrent.Executors
 
 /**
- * Whitelist-only host router for trusted Identity I01 Web asset.
- * Never returns session tokens / secrets to the Web layer.
+ * Whitelist-only host router for trusted Identity Web asset (I01/I02).
+ * Never returns access/refresh tokens or secrets to the Web layer.
  */
 class IdentityBridge(
     private val appFilesDir: File,
     private val api: IdentityApi,
-    private val sessionStore: SecureGuestSessionStore,
+    private val sessionStore: SecureSessionStore,
     private val onboarding: OnboardingStore,
     private val onEnterApp: (source: String) -> Unit,
     private val onOpenLegal: (kind: String) -> Unit,
@@ -50,12 +50,71 @@ class IdentityBridge(
             }
             "guestEnter" -> {
                 audit("ok", type, null)
-                io.execute {
-                    val result = runGuestEnter()
-                    reply(result)
-                }
+                io.execute { reply(runGuestEnter()) }
             }
+            "emailOtpRequest" -> {
+                val email = json.optString("email").trim()
+                val purpose = json.optString("purpose", "login").ifBlank { "login" }
+                if (email.isBlank() || email.length > 254 || '@' !in email) {
+                    reply(authError("invalid_email", "请输入有效邮箱地址"))
+                    return
+                }
+                if (purpose !in setOf("login", "register", "recovery")) {
+                    reply(authError("invalid_purpose", "不支持的认证用途"))
+                    return
+                }
+                io.execute { reply(runOtpRequest(email, purpose)) }
+            }
+            "emailOtpVerify" -> {
+                val challengeId = json.optString("challengeId").trim()
+                val code = json.optString("code").trim()
+                val consent = json.optBoolean("consentAccepted", false)
+                if (challengeId.isBlank() || !challengeId.matches(Regex("^[0-9a-fA-F-]{36}$"))) {
+                    reply(authError("invalid_challenge", "验证会话无效，请重新获取验证码"))
+                    return
+                }
+                if (!code.matches(Regex("^\\d{6}$"))) {
+                    reply(authError("invalid_code", "请输入 6 位验证码"))
+                    return
+                }
+                io.execute { reply(runOtpVerify(challengeId, code, consent)) }
+            }
+            "logout" -> io.execute { reply(runLogout()) }
+            "authStatus" -> reply(authStatusJson())
             else -> reply(error("type_not_allowed"))
+        }
+    }
+
+    /** Ensure durable session is still valid; rotate refresh when access expired. */
+    fun ensureSessionFresh(): Boolean {
+        val s = sessionStore.read() ?: return false
+        if (s.source == "local_offline") return true
+        return try {
+            api.me(s.accessToken)
+            true
+        } catch (e: IdentityHttpException) {
+            if (e.httpCode != 401) {
+                Log.w(TAG, "me() transient: ${e.message}")
+                return true // keep local session on network/server hiccup
+            }
+            val refresh = s.refreshToken ?: run {
+                Log.w(TAG, "access expired, no refresh — clear auth session only")
+                if (s.kind != "guest") sessionStore.clear()
+                return false
+            }
+            try {
+                val bundle = api.refresh(refresh)
+                persistBundle(bundle, "server")
+                true
+            } catch (re: Exception) {
+                Log.w(TAG, "refresh failed: ${re.message}")
+                // Do not wipe guest local life data; only clear expired auth credentials.
+                sessionStore.clear()
+                false
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "ensureSessionFresh network: ${e.message}")
+            true
         }
     }
 
@@ -67,26 +126,15 @@ class IdentityBridge(
                 Log.w(TAG, "guest API unavailable, local offline guest: ${e.message}")
                 api.localOfflineGuest()
             }
-            val source = if (bundle.sessionToken.startsWith("local.")) "local_offline" else "server"
-            sessionStore.write(
-                SecureGuestSessionStore.Session(
-                    userId = bundle.userId,
-                    spaceId = bundle.spaceId,
-                    sessionToken = bundle.sessionToken,
-                    expiresAt = bundle.expiresAt,
-                    kind = bundle.kind,
-                    source = source,
-                ),
-            )
-            // Verify me() only for server tokens (never send local.* to server).
+            val source = if (bundle.accessToken.startsWith("local.")) "local_offline" else "server"
+            persistBundle(bundle, source)
             if (source == "server") {
-                runCatching { api.me(bundle.sessionToken) }
+                runCatching { api.me(bundle.accessToken) }
                     .onFailure { Log.w(TAG, "me() failed after guest: ${it.message}") }
             }
             onboarding.onboardingCompleted = true
             onboarding.welcomeSeen = true
             audit("ok", "guestEnter", "source=$source")
-            // Navigate on main via callback — Activity posts to UI thread.
             onEnterApp(source)
             JSONObject()
                 .put("type", "guestResult")
@@ -96,12 +144,11 @@ class IdentityBridge(
                 .put(
                     "message",
                     if (source == "server") {
-                        "访客会话已创建（服务端内存会话，非永久账户）"
+                        "访客会话已创建（持久化访客，非正式账户）"
                     } else {
                         "服务不可达，已启用本地访客（无云端恢复）"
                     },
                 )
-                // Deliberately omit token / userId / spaceId from Web reply.
                 .toString()
         } catch (e: Exception) {
             audit("error", "guestEnter", e.message)
@@ -113,6 +160,147 @@ class IdentityBridge(
                 .toString()
         }
     }
+
+    private fun runOtpRequest(email: String, purpose: String): String {
+        return try {
+            val ch = api.requestOtp(email, purpose)
+            audit("ok", "emailOtpRequest", "purpose=$purpose")
+            JSONObject()
+                .put("type", "otpRequestResult")
+                .put("ok", true)
+                .put("challengeId", ch.challengeId)
+                .put("expiresInSec", ch.expiresInSec)
+                .put("resendAfterSec", ch.resendAfterSec)
+                .put("purpose", ch.purpose)
+                .put("message", "验证码已发送，请查收邮箱")
+                .toString()
+        } catch (e: IdentityHttpException) {
+            audit("error", "emailOtpRequest", e.apiCode)
+            mapHttpAuthError(e, "otpRequestResult")
+        } catch (e: Exception) {
+            audit("error", "emailOtpRequest", e.message)
+            authError("network_error", "网络不可用，请稍后重试", "otpRequestResult")
+        }
+    }
+
+    private fun runOtpVerify(challengeId: String, code: String, consent: Boolean): String {
+        return try {
+            val existing = sessionStore.read()
+            val wasGuest = existing?.kind == "guest"
+            val bundle = api.verifyOtp(challengeId, code, consent)
+            // I03 owns guest→account data migration. Do not auto-merge or delete local life data.
+            persistBundle(bundle, "server")
+            onboarding.onboardingCompleted = true
+            onboarding.welcomeSeen = true
+            audit("ok", "emailOtpVerify", "new=${bundle.isNewUser}")
+            onEnterApp("server")
+            JSONObject()
+                .put("type", "otpVerifyResult")
+                .put("ok", true)
+                .put("isNewUser", bundle.isNewUser)
+                .put("kind", bundle.kind)
+                .put("guestPreserved", wasGuest)
+                .put(
+                    "message",
+                    if (bundle.isNewUser) "账户已创建，欢迎加入 Lumivance"
+                    else "登录成功",
+                )
+                .put(
+                    "notice",
+                    if (wasGuest) {
+                        "当前访客空间数据不会自动合并到正式账户；完整迁移将在后续版本提供。"
+                    } else {
+                        JSONObject.NULL
+                    },
+                )
+                .toString()
+        } catch (e: IdentityHttpException) {
+            audit("error", "emailOtpVerify", e.apiCode)
+            mapHttpAuthError(e, "otpVerifyResult")
+        } catch (e: Exception) {
+            audit("error", "emailOtpVerify", e.message)
+            authError("network_error", "网络不可用，请稍后重试", "otpVerifyResult")
+        }
+    }
+
+    private fun runLogout(): String {
+        return try {
+            val s = sessionStore.read()
+            if (s != null && s.source == "server" && !s.accessToken.startsWith("local.")) {
+                runCatching { api.logout(s.accessToken) }
+                    .onFailure { Log.w(TAG, "server logout: ${it.message}") }
+            }
+            sessionStore.clear()
+            onboarding.onboardingCompleted = false
+            audit("ok", "logout", null)
+            JSONObject()
+                .put("type", "logoutResult")
+                .put("ok", true)
+                .put("message", "已退出登录；本地生活数据未删除")
+                .toString()
+        } catch (e: Exception) {
+            audit("error", "logout", e.message)
+            authError("logout_failed", e.message ?: "退出失败", "logoutResult")
+        }
+    }
+
+    private fun persistBundle(bundle: IdentityApi.SessionBundle, source: String) {
+        sessionStore.write(
+            SecureSessionStore.Session(
+                userId = bundle.userId,
+                spaceId = bundle.spaceId,
+                accessToken = bundle.accessToken,
+                refreshToken = bundle.refreshToken,
+                expiresAt = bundle.expiresAt,
+                refreshExpiresAt = bundle.refreshExpiresAt,
+                kind = bundle.kind,
+                source = source,
+            ),
+        )
+    }
+
+    private fun authStatusJson(): String {
+        val s = sessionStore.read()
+        return JSONObject()
+            .put("type", "authStatus")
+            .put("authenticated", s != null)
+            .put("kind", s?.kind)
+            .put("source", s?.source)
+            .put("hasRefresh", !s?.refreshToken.isNullOrBlank())
+            // Never include tokens / userId / spaceId for Web.
+            .toString()
+    }
+
+    private fun mapHttpAuthError(e: IdentityHttpException, type: String): String {
+        val code = e.apiCode ?: "http_${e.httpCode}"
+        val message = when (code) {
+            "RATE_LIMITED", "OTP_RATE_LIMITED", "RESEND_COOLDOWN" -> "发送过于频繁，请稍后再试"
+            "EMAIL_INVALID", "INVALID_EMAIL" -> "请输入有效邮箱地址"
+            "OTP_INVALID", "OTP_MISMATCH" -> "验证码不正确"
+            "OTP_EXPIRED" -> "验证码已过期，请重新获取"
+            "OTP_CONSUMED", "OTP_REPLAY" -> "验证码已使用，请重新获取"
+            "OTP_LOCKED", "OTP_ATTEMPTS_EXCEEDED" -> "尝试次数过多，请稍后再试"
+            "CONSENT_REQUIRED" -> "新用户需先同意用户协议"
+            "INVALID_EMAIL" -> "请输入有效邮箱地址"
+            "DATABASE_REQUIRED" -> "身份服务暂不可用"
+            else -> when (e.httpCode) {
+                429 -> "操作过于频繁，请稍后再试"
+                401, 403 -> "认证失败，请重试"
+                in 500..599 -> "服务暂时不可用"
+                else -> "请求失败，请稍后重试"
+            }
+        }
+        // Anti-enumeration: never reveal whether email exists.
+        return authError(code, message, type)
+    }
+
+    private fun authError(code: String, message: String, type: String = "error"): String =
+        JSONObject()
+            .put("type", type)
+            .put("ok", false)
+            .put("code", code)
+            .put("message", message)
+            .toString()
 
     private fun error(code: String): String =
         JSONObject().put("type", "error").put("code", code).toString()
@@ -126,19 +314,28 @@ class IdentityBridge(
             .toString()
         Log.i(TAG, line)
         runCatching {
-            val file = File(appFilesDir, AUDIT_FILE)
-            file.appendText(line + "\n")
+            File(appFilesDir, AUDIT_FILE).appendText(line + "\n")
         }
     }
 
     companion object {
-        const val BRIDGE_VERSION = "identity-1"
+        const val BRIDGE_VERSION = "identity-2"
         const val CHANNEL_NAME = "LumivanceIdentityHost"
         const val ASSET_HOST = "appassets.androidplatform.net"
         const val ORIGIN = "https://$ASSET_HOST"
         const val ENTRY_URL = "https://$ASSET_HOST/assets/identity/index.html"
         private const val TAG = "LumivanceIdentityBridge"
         private const val AUDIT_FILE = "identity-bridge-audit.jsonl"
-        val ALLOWED = setOf("ping", "ready", "pageChanged", "guestEnter", "openLegal")
+        val ALLOWED = setOf(
+            "ping",
+            "ready",
+            "pageChanged",
+            "guestEnter",
+            "openLegal",
+            "emailOtpRequest",
+            "emailOtpVerify",
+            "logout",
+            "authStatus",
+        )
     }
 }

@@ -16,8 +16,8 @@ export class BillingController {
   }
 
   @Get('entitlement')
-  entitlement(@Headers('authorization') authorization?: string) {
-    const me = this.identityService.me(authorization);
+  async entitlement(@Headers('authorization') authorization?: string) {
+    const me = await this.identityService.me(authorization);
     return currentEntitlement(me.userId);
   }
 

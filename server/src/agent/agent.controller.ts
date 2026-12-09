@@ -23,7 +23,7 @@ export class AgentController {
   }
 
   @Post('preauth')
-  createPreauth(
+  async createPreauth(
     @Headers('authorization') authorization: string | undefined,
     @Body()
     body: {
@@ -33,37 +33,37 @@ export class AgentController {
       ttlMs?: number;
     },
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.agentService.createPreauth(me.spaceId, me.userId, body);
   }
 
   @Get('preauth')
-  listPreauth(@Headers('authorization') authorization?: string) {
-    const me = this.identityService.me(authorization);
+  async listPreauth(@Headers('authorization') authorization?: string) {
+    const me = await this.identityService.me(authorization);
     return this.agentService.listPreauth(me.spaceId, me.userId);
   }
 
   @Delete('preauth/:id')
-  revokePreauth(
+  async revokePreauth(
     @Headers('authorization') authorization: string | undefined,
     @Param('id') id: string,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.agentService.revokePreauth(me.spaceId, me.userId, id);
   }
 
   @Post('runs/morning-brief')
-  morningBrief(
+  async morningBrief(
     @Headers('authorization') authorization: string | undefined,
     @Body()
     body: { preauthGrantId?: string; includeTodoWrite?: boolean },
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.agentService.createMorningBrief(me.spaceId, me.userId, body);
   }
 
   @Post('runs')
-  createRun(
+  async createRun(
     @Headers('authorization') authorization: string | undefined,
     @Body()
     body: {
@@ -73,41 +73,41 @@ export class AgentController {
       maxWrites?: number;
     },
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.agentService.createCustomRun(me.spaceId, me.userId, body);
   }
 
   @Get('runs')
-  listRuns(@Headers('authorization') authorization?: string) {
-    const me = this.identityService.me(authorization);
+  async listRuns(@Headers('authorization') authorization?: string) {
+    const me = await this.identityService.me(authorization);
     return this.agentService.listRuns(me.spaceId, me.userId);
   }
 
   @Get('runs/:id')
-  getRun(
+  async getRun(
     @Headers('authorization') authorization: string | undefined,
     @Param('id') id: string,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.agentService.getRun(me.spaceId, id);
   }
 
   @Post('runs/:id/tick')
-  tick(
+  async tick(
     @Headers('authorization') authorization: string | undefined,
     @Param('id') id: string,
     @Body() body: { approvalToken?: string; stepId?: string },
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.agentService.tick(me.spaceId, me.userId, id, body);
   }
 
   @Post('runs/:id/cancel')
-  cancel(
+  async cancel(
     @Headers('authorization') authorization: string | undefined,
     @Param('id') id: string,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.agentService.cancel(me.spaceId, me.userId, id);
   }
 }

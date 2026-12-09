@@ -35,54 +35,54 @@ export class ChatController {
   ) {}
 
   @Post('sessions')
-  create(
+  async create(
     @Headers('authorization') authorization: string | undefined,
     @Body() body: CreateSessionDto,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.chatService.create(me.userId, me.spaceId, body.title);
   }
 
   @Get('sessions')
-  list(@Headers('authorization') authorization?: string) {
-    const me = this.identityService.me(authorization);
+  async list(@Headers('authorization') authorization?: string) {
+    const me = await this.identityService.me(authorization);
     return { items: this.chatService.list(me.userId, me.spaceId) };
   }
 
   @Get('sessions/:id')
-  get(
+  async get(
     @Headers('authorization') authorization: string | undefined,
     @Param('id') id: string,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.chatService.get(id, me.userId, me.spaceId);
   }
 
   @Delete('sessions/:id')
-  remove(
+  async remove(
     @Headers('authorization') authorization: string | undefined,
     @Param('id') id: string,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.chatService.remove(id, me.userId, me.spaceId);
   }
 
   @Post('sessions/:id/clear')
-  clear(
+  async clear(
     @Headers('authorization') authorization: string | undefined,
     @Param('id') id: string,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.chatService.clear(id, me.userId, me.spaceId);
   }
 
   @Post('sessions/:id/messages')
-  send(
+  async send(
     @Headers('authorization') authorization: string | undefined,
     @Param('id') id: string,
     @Body() body: SendMessageDto,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.chatService.send({
       sessionId: id,
       userId: me.userId,
@@ -98,7 +98,7 @@ export class ChatController {
     @Body() body: SendMessageDto,
     @Res() res: Response,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');

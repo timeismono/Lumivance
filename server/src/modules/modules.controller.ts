@@ -30,37 +30,37 @@ export class ModulesController {
   }
 
   @Get()
-  list(@Headers('authorization') authorization?: string) {
-    const me = this.identityService.me(authorization);
+  async list(@Headers('authorization') authorization?: string) {
+    const me = await this.identityService.me(authorization);
     return this.modulesService.list(me.spaceId);
   }
 
   @Post('install')
-  install(
+  async install(
     @Headers('authorization') authorization: string | undefined,
     @Body() body: unknown,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.modulesService.install(me.spaceId, body);
   }
 
   @Patch(':moduleId/status')
-  setStatus(
+  async setStatus(
     @Headers('authorization') authorization: string | undefined,
     @Param('moduleId') moduleId: string,
     @Body() body: { status: 'active' | 'disabled' },
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.modulesService.setStatus(me.spaceId, moduleId, body.status);
   }
 
   @Delete(':moduleId')
-  uninstall(
+  async uninstall(
     @Headers('authorization') authorization: string | undefined,
     @Param('moduleId') moduleId: string,
     @Query('deleteData') deleteData?: string,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.modulesService.uninstall(
       me.spaceId,
       moduleId,
@@ -69,22 +69,22 @@ export class ModulesController {
   }
 
   @Get(':moduleId/records')
-  listRecords(
+  async listRecords(
     @Headers('authorization') authorization: string | undefined,
     @Param('moduleId') moduleId: string,
     @Query('env') env?: 'test' | 'prod',
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.modulesService.listRecords(me.spaceId, moduleId, env);
   }
 
   @Post(':moduleId/records')
-  createRecord(
+  async createRecord(
     @Headers('authorization') authorization: string | undefined,
     @Param('moduleId') moduleId: string,
     @Body() body: { values: Record<string, unknown> },
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.modulesService.createRecord(
       me.spaceId,
       moduleId,
@@ -93,12 +93,12 @@ export class ModulesController {
   }
 
   @Delete(':moduleId/records/:recordId')
-  deleteRecord(
+  async deleteRecord(
     @Headers('authorization') authorization: string | undefined,
     @Param('moduleId') moduleId: string,
     @Param('recordId') recordId: string,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.modulesService.deleteRecord(me.spaceId, moduleId, recordId);
   }
 }

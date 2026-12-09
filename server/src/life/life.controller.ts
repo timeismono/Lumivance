@@ -19,23 +19,23 @@ export class LifeController {
   ) {}
 
   @Get('today')
-  today(@Headers('authorization') authorization?: string) {
-    const me = this.identityService.me(authorization);
+  async today(@Headers('authorization') authorization?: string) {
+    const me = await this.identityService.me(authorization);
     return this.lifeService.today(me.spaceId);
   }
 
   @Get('todos')
-  listTodos(@Headers('authorization') authorization?: string) {
-    const me = this.identityService.me(authorization);
+  async listTodos(@Headers('authorization') authorization?: string) {
+    const me = await this.identityService.me(authorization);
     return this.lifeService.listTodos(me.spaceId);
   }
 
   @Post('todos')
-  createTodo(
+  async createTodo(
     @Headers('authorization') authorization: string | undefined,
     @Body() body: { title: string; dueDate?: string | null },
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.lifeService.createTodo(me.spaceId, {
       title: body.title,
       dueDate: body.dueDate,
@@ -44,32 +44,32 @@ export class LifeController {
   }
 
   @Patch('todos/:id')
-  updateTodo(
+  async updateTodo(
     @Headers('authorization') authorization: string | undefined,
     @Param('id') id: string,
     @Body() body: Partial<{ title: string; done: boolean; dueDate: string | null }>,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.lifeService.updateTodo(me.spaceId, id, body);
   }
 
   @Delete('todos/:id')
-  deleteTodo(
+  async deleteTodo(
     @Headers('authorization') authorization: string | undefined,
     @Param('id') id: string,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.lifeService.deleteTodo(me.spaceId, id);
   }
 
   @Get('schedules')
-  listSchedules(@Headers('authorization') authorization?: string) {
-    const me = this.identityService.me(authorization);
+  async listSchedules(@Headers('authorization') authorization?: string) {
+    const me = await this.identityService.me(authorization);
     return this.lifeService.listSchedules(me.spaceId);
   }
 
   @Post('schedules')
-  createSchedule(
+  async createSchedule(
     @Headers('authorization') authorization: string | undefined,
     @Body()
     body: {
@@ -79,12 +79,12 @@ export class LifeController {
       note?: string | null;
     },
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.lifeService.createSchedule(me.spaceId, body);
   }
 
   @Patch('schedules/:id')
-  updateSchedule(
+  async updateSchedule(
     @Headers('authorization') authorization: string | undefined,
     @Param('id') id: string,
     @Body()
@@ -95,16 +95,16 @@ export class LifeController {
       note: string | null;
     }>,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.lifeService.updateSchedule(me.spaceId, id, body);
   }
 
   @Delete('schedules/:id')
-  deleteSchedule(
+  async deleteSchedule(
     @Headers('authorization') authorization: string | undefined,
     @Param('id') id: string,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.lifeService.deleteSchedule(me.spaceId, id);
   }
 }

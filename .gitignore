@@ -34,3 +34,4 @@ android/local.properties
 *.log
 logs/
 server/data/
+server/.local/

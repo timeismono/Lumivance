@@ -72,17 +72,17 @@ export class GatewayController {
   ) {}
 
   @Get('route')
-  route(
+  async route(
     @Headers('authorization') authorization: string | undefined,
     @Query('task') task: TaskKind = 'text',
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.gatewayService.decideRoute(me.userId, task);
   }
 
   @Get('prefs')
-  getPrefs(@Headers('authorization') authorization?: string) {
-    const me = this.identityService.me(authorization);
+  async getPrefs(@Headers('authorization') authorization?: string) {
+    const me = await this.identityService.me(authorization);
     return {
       prefs: this.gatewayService.getPrefs(me.userId),
       autonomy: this.gatewayService.getAutonomy(me.userId),
@@ -90,20 +90,20 @@ export class GatewayController {
   }
 
   @Post('prefs')
-  setPrefs(
+  async setPrefs(
     @Headers('authorization') authorization: string | undefined,
     @Body() body: PrefsDto,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.gatewayService.setPrefs(me.userId, body);
   }
 
   @Post('autonomy')
-  setAutonomy(
+  async setAutonomy(
     @Headers('authorization') authorization: string | undefined,
     @Body() body: AutonomyDto,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return { autonomy: this.gatewayService.setAutonomy(me.userId, body.level) };
   }
 
@@ -113,11 +113,11 @@ export class GatewayController {
   }
 
   @Post('approvals')
-  approve(
+  async approve(
     @Headers('authorization') authorization: string | undefined,
     @Body() body: ApprovalDto,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.gatewayService.issueApproval(
       me.userId,
       me.spaceId,
@@ -127,12 +127,12 @@ export class GatewayController {
   }
 
   @Post('execute')
-  execute(
+  async execute(
     @Headers('authorization') authorization: string | undefined,
     @Headers('x-request-id') requestId: string | undefined,
     @Body() body: ExecuteDto,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.gatewayService.executeCapability({
       userId: me.userId,
       spaceId: me.spaceId,
@@ -144,14 +144,14 @@ export class GatewayController {
   }
 
   @Get('todos')
-  todos(@Headers('authorization') authorization?: string) {
-    const me = this.identityService.me(authorization);
+  async todos(@Headers('authorization') authorization?: string) {
+    const me = await this.identityService.me(authorization);
     return { items: this.gatewayService.listTodos(me.spaceId) };
   }
 
   @Get('audit')
-  audit(@Headers('authorization') authorization?: string) {
-    const me = this.identityService.me(authorization);
+  async audit(@Headers('authorization') authorization?: string) {
+    const me = await this.identityService.me(authorization);
     return { items: this.gatewayService.listAudit(me.userId) };
   }
 }

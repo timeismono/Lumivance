@@ -22,46 +22,46 @@ export class StudioController {
   }
 
   @Post('propose')
-  propose(
+  async propose(
     @Headers('authorization') authorization: string | undefined,
     @Body() body: { requirement: string },
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.studioService.propose(me.spaceId, body.requirement ?? '');
   }
 
   @Get('candidates')
-  list(@Headers('authorization') authorization?: string) {
-    const me = this.identityService.me(authorization);
+  async list(@Headers('authorization') authorization?: string) {
+    const me = await this.identityService.me(authorization);
     return this.studioService.list(me.spaceId);
   }
 
   @Get('candidates/:id')
-  get(
+  async get(
     @Headers('authorization') authorization: string | undefined,
     @Param('id') id: string,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.studioService.get(me.spaceId, id);
   }
 
   @Post('candidates/:id/install-test')
-  installTest(
+  async installTest(
     @Headers('authorization') authorization: string | undefined,
     @Param('id') id: string,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.studioService.installTest(me.spaceId, id);
   }
 
   @Post('candidates/:id/publish')
-  publish(
+  async publish(
     @Headers('authorization') authorization: string | undefined,
     @Headers('x-request-id') requestId: string | undefined,
     @Param('id') id: string,
     @Body() body: { approvalToken?: string },
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.studioService.publish(
       me.spaceId,
       me.userId,
@@ -72,13 +72,13 @@ export class StudioController {
   }
 
   @Post('modules/:moduleId/rollback')
-  rollback(
+  async rollback(
     @Headers('authorization') authorization: string | undefined,
     @Headers('x-request-id') requestId: string | undefined,
     @Param('moduleId') moduleId: string,
     @Body() body: { approvalToken?: string },
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.studioService.rollback(
       me.spaceId,
       me.userId,
@@ -89,20 +89,20 @@ export class StudioController {
   }
 
   @Post('candidates/:id/reject')
-  reject(
+  async reject(
     @Headers('authorization') authorization: string | undefined,
     @Param('id') id: string,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.studioService.reject(me.spaceId, id);
   }
 
   @Post('candidates/:id/discard')
-  discard(
+  async discard(
     @Headers('authorization') authorization: string | undefined,
     @Param('id') id: string,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.studioService.discard(me.spaceId, id);
   }
 }

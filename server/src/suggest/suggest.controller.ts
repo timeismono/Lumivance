@@ -15,8 +15,8 @@ export class SuggestController {
   }
 
   @Get('today')
-  today(@Headers('authorization') authorization?: string) {
-    const me = this.identityService.me(authorization);
+  async today(@Headers('authorization') authorization?: string) {
+    const me = await this.identityService.me(authorization);
     return this.suggestService.forToday(me.spaceId);
   }
 }

@@ -5,48 +5,113 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
 
-/**
- * Real identity HTTP client for existing server routes only.
- * Does not invent OTP / upgrade endpoints.
- */
+/** Identity HTTP client — tokens stay in native layer only. */
 class IdentityApi(
     private val baseUrl: String,
 ) {
-    data class GuestBundle(
+    data class SessionBundle(
         val userId: String,
         val spaceId: String,
-        val sessionToken: String,
+        val accessToken: String,
+        val refreshToken: String?,
         val expiresAt: String,
+        val refreshExpiresAt: String?,
         val kind: String,
+        val isNewUser: Boolean = false,
+        val durable: Boolean = true,
     )
 
-    fun createGuest(): GuestBundle {
-        val json = request("POST", "/v1/identity/guest", bearer = null, body = null)
-        return GuestBundle(
-            userId = json.getString("userId"),
-            spaceId = json.getString("spaceId"),
-            sessionToken = json.getString("sessionToken"),
-            expiresAt = json.getString("expiresAt"),
-            kind = json.optString("kind", "guest"),
+    data class OtpChallenge(
+        val challengeId: String,
+        val expiresInSec: Int,
+        val resendAfterSec: Int,
+        val purpose: String,
+    )
+
+    fun createGuest(): SessionBundle {
+        val json = request("POST", "/v1/identity/guest", null, null)
+        return parseSession(json)
+    }
+
+    fun me(accessToken: String): JSONObject =
+        request("GET", "/v1/identity/me", accessToken, null)
+
+    fun logout(accessToken: String): JSONObject =
+        request("POST", "/v1/identity/logout", accessToken, null)
+
+    fun capabilities(): JSONObject =
+        request("GET", "/v1/identity/capabilities", null, null)
+
+    fun requestOtp(email: String, purpose: String = "login"): OtpChallenge {
+        val json = request(
+            "POST",
+            "/v1/identity/otp/request",
+            null,
+            JSONObject().put("email", email).put("purpose", purpose),
+        )
+        return OtpChallenge(
+            challengeId = json.getString("challengeId"),
+            expiresInSec = json.optInt("expiresInSec", 600),
+            resendAfterSec = json.optInt("resendAfterSec", 60),
+            purpose = json.optString("purpose", purpose),
         )
     }
 
-    fun me(bearerToken: String): JSONObject =
-        request("GET", "/v1/identity/me", bearer = bearerToken, body = null)
+    fun verifyOtp(
+        challengeId: String,
+        code: String,
+        consentAccepted: Boolean,
+    ): SessionBundle {
+        val json = request(
+            "POST",
+            "/v1/identity/otp/verify",
+            null,
+            JSONObject()
+                .put("challengeId", challengeId)
+                .put("code", code)
+                .put("consentAccepted", consentAccepted),
+        )
+        return parseSession(json).copy(isNewUser = json.optBoolean("isNewUser", false))
+    }
 
-    fun logout(bearerToken: String): JSONObject =
-        request("POST", "/v1/identity/logout", bearer = bearerToken, body = null)
+    fun refresh(refreshToken: String): SessionBundle {
+        val json = request(
+            "POST",
+            "/v1/identity/token/refresh",
+            null,
+            JSONObject().put("refreshToken", refreshToken),
+        )
+        return parseSession(json)
+    }
 
-    /** Offline-safe local guest ids when API unreachable (no cloud claims). */
-    fun localOfflineGuest(): GuestBundle {
+    fun localOfflineGuest(): SessionBundle {
         val id = UUID.randomUUID().toString()
         val space = UUID.randomUUID().toString()
-        return GuestBundle(
+        return SessionBundle(
             userId = id,
             spaceId = space,
-            sessionToken = "local.$id",
+            accessToken = "local.$id",
+            refreshToken = null,
             expiresAt = "local",
+            refreshExpiresAt = null,
             kind = "guest",
+            durable = false,
+        )
+    }
+
+    private fun parseSession(json: JSONObject): SessionBundle {
+        val access = json.optString("accessToken").ifBlank {
+            json.optString("sessionToken")
+        }
+        return SessionBundle(
+            userId = json.getString("userId"),
+            spaceId = json.getString("spaceId"),
+            accessToken = access,
+            refreshToken = json.optString("refreshToken").ifBlank { null },
+            expiresAt = json.optString("expiresAt"),
+            refreshExpiresAt = json.optString("refreshExpiresAt").ifBlank { null },
+            kind = json.optString("kind", "guest"),
+            durable = json.optBoolean("durable", true),
         )
     }
 
@@ -60,7 +125,7 @@ class IdentityApi(
         val conn = (url.openConnection() as HttpURLConnection).apply {
             requestMethod = method
             connectTimeout = 8_000
-            readTimeout = 12_000
+            readTimeout = 15_000
             if (bearer != null) setRequestProperty("Authorization", "Bearer $bearer")
             if (body != null) {
                 doOutput = true
@@ -75,8 +140,15 @@ class IdentityApi(
         val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
         conn.disconnect()
         if (code !in 200..299) {
-            throw IllegalStateException("HTTP $code $text")
+            val errCode = runCatching { JSONObject(text).optString("code") }.getOrNull()
+            throw IdentityHttpException(code, errCode, text)
         }
         return if (text.isBlank()) JSONObject() else JSONObject(text)
     }
 }
+
+class IdentityHttpException(
+    val httpCode: Int,
+    val apiCode: String?,
+    val body: String,
+) : Exception("HTTP $httpCode ${apiCode ?: body.take(120)}")

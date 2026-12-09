@@ -27,13 +27,13 @@ export class SensitiveController {
   }
 
   @Get('finance/expenses')
-  listExpenses(@Headers('authorization') authorization?: string) {
-    const me = this.identityService.me(authorization);
+  async listExpenses(@Headers('authorization') authorization?: string) {
+    const me = await this.identityService.me(authorization);
     return this.sensitiveService.listExpenses(me.spaceId);
   }
 
   @Post('finance/expenses')
-  createExpense(
+  async createExpense(
     @Headers('authorization') authorization: string | undefined,
     @Body()
     body: {
@@ -44,19 +44,19 @@ export class SensitiveController {
       spentAt?: string;
     },
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.sensitiveService.createExpense(me.spaceId, body);
   }
 
   /** Sensitive delete — requires approvalToken via gateway capability. */
   @Delete('finance/expenses/:id')
-  deleteExpense(
+  async deleteExpense(
     @Headers('authorization') authorization: string | undefined,
     @Headers('x-request-id') requestId: string | undefined,
     @Param('id') id: string,
     @Query('approvalToken') approvalToken: string | undefined,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     if (!approvalToken) {
       throw new UnauthorizedException({
         code: 'APPROVAL_REQUIRED',
@@ -81,13 +81,13 @@ export class SensitiveController {
   }
 
   @Get('health/metrics')
-  listHealth(@Headers('authorization') authorization?: string) {
-    const me = this.identityService.me(authorization);
+  async listHealth(@Headers('authorization') authorization?: string) {
+    const me = await this.identityService.me(authorization);
     return this.sensitiveService.listHealth(me.spaceId);
   }
 
   @Post('health/metrics')
-  createHealth(
+  async createHealth(
     @Headers('authorization') authorization: string | undefined,
     @Body()
     body: {
@@ -97,18 +97,18 @@ export class SensitiveController {
       recordedAt?: string;
     },
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     return this.sensitiveService.createHealth(me.spaceId, body);
   }
 
   @Delete('health/metrics/:id')
-  deleteHealth(
+  async deleteHealth(
     @Headers('authorization') authorization: string | undefined,
     @Headers('x-request-id') requestId: string | undefined,
     @Param('id') id: string,
     @Query('approvalToken') approvalToken: string | undefined,
   ) {
-    const me = this.identityService.me(authorization);
+    const me = await this.identityService.me(authorization);
     if (!approvalToken) {
       throw new UnauthorizedException({
         code: 'APPROVAL_REQUIRED',
