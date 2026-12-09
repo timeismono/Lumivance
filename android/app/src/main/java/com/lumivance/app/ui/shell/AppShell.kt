@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.lumivance.app.data.LocalHomeStore
 import com.lumivance.app.data.LocalLifeStore
+import com.lumivance.app.data.LocalMemoryStore
 import com.lumivance.app.data.LocalPersonalStore
 import com.lumivance.app.data.LocalSensitiveStore
 import com.lumivance.app.ui.components.DemoBadge
@@ -47,6 +48,7 @@ fun AppShell(
     homeStore: LocalHomeStore,
     sensitiveStore: LocalSensitiveStore,
     personalStore: LocalPersonalStore,
+    memoryStore: LocalMemoryStore,
     offline: Boolean = false,
     showErrorDemo: Boolean = false,
 ) {
@@ -106,6 +108,7 @@ fun AppShell(
                     homeStore,
                     sensitiveStore,
                     personalStore,
+                    memoryStore,
                 ) { navTick++ }
             }
         }
@@ -119,6 +122,7 @@ private fun DestinationScreen(
     homeStore: LocalHomeStore,
     sensitiveStore: LocalSensitiveStore,
     personalStore: LocalPersonalStore,
+    memoryStore: LocalMemoryStore,
     onVisibilityChanged: () -> Unit,
 ) {
     when (destination) {
@@ -153,7 +157,7 @@ private fun DestinationScreen(
                 Text(actionLog, style = MaterialTheme.typography.bodySmall)
             }
         }
-        NavDestination.Memory -> PersonalMemoryScreen(personalStore)
+        NavDestination.Memory -> PersonalMemoryScreen(personalStore, memoryStore)
         NavDestination.Me -> {
             var hideMemory by remember {
                 mutableStateOf(lifeStore.isModuleHidden(NavDestination.Memory.id))

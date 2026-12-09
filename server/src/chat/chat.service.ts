@@ -6,6 +6,7 @@ import {
 import { AiService } from '../ai/ai.service';
 import { GatewayService } from '../ai/gateway.service';
 import type { ChatMessage as ProviderMessage } from '../ai/openai-compatible.adapter';
+import { MemoryService } from '../memory/memory.service';
 import * as store from './chat.store';
 
 const CONTEXT_MAX_MESSAGES = 20;
@@ -15,6 +16,7 @@ export class ChatService {
   constructor(
     private readonly aiService: AiService,
     private readonly gatewayService: GatewayService,
+    private readonly memoryService: MemoryService,
   ) {}
 
   create(userId: string, spaceId: string, title?: string) {
@@ -66,7 +68,11 @@ export class ChatService {
       });
     }
 
-    const providerMessages = this.toProviderMessages(session.id, input.userId, input.spaceId);
+    const providerMessages = this.toProviderMessages(
+      session.id,
+      input.userId,
+      input.spaceId,
+    );
     const result = await this.aiService.chat(
       providerMessages,
       decision.selectedModel,
@@ -176,10 +182,25 @@ export class ChatService {
     const usable = session.messages
       .filter((m) => m.role === 'system' || m.role === 'user' || m.role === 'assistant')
       .slice(-CONTEXT_MAX_MESSAGES);
-    return usable.map((m) => ({
+    const messages: ProviderMessage[] = usable.map((m) => ({
       role: m.role as 'system' | 'user' | 'assistant',
       content: m.content,
     }));
+
+    // Only inject confirmed memories when user explicitly enabled memory.
+    const mem = this.memoryService.context(spaceId);
+    if (mem.enabled && mem.items.length > 0) {
+      const block = mem.items
+        .map((m) => `- [${m.purpose}] ${m.content}`)
+        .join('\n');
+      messages.splice(1, 0, {
+        role: 'system',
+        content:
+          'Authorized long-term memory snippets (user-enabled; revoked excluded):\n' +
+          block,
+      });
+    }
+    return messages;
   }
 
   private maybeTodoSuggestion(userText: string, assistantText: string) {

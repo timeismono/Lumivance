@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'crypto';
 import * as lifeStore from '../life/life.store';
+import * as memoryStore from '../memory/memory.store';
 import * as sensitiveStore from '../sensitive/sensitive.store';
 
 export type AutonomyLevel =
@@ -132,6 +133,22 @@ const CAPABILITIES: CapabilityDef[] = [
       type: 'object',
       required: ['metricId'],
       properties: { metricId: { type: 'string' } },
+    },
+  },
+  {
+    id: 'memory.write',
+    description: 'Write long-term memory after enable + approval',
+    dataDomains: ['memory'],
+    risk: 'high',
+    requiresApproval: true,
+    paramsSchema: {
+      type: 'object',
+      required: ['content'],
+      properties: {
+        content: { type: 'string', maxLength: 2000 },
+        purpose: { type: 'string', maxLength: 80 },
+        sensitivity: { type: 'string' },
+      },
     },
   },
 ];
@@ -390,6 +407,34 @@ export class CapabilityGateway {
         ok: true as const,
         result: { authorized: true, metricId: String(input.params.metricId) },
       };
+    }
+
+    if (input.capabilityId === 'memory.write') {
+      if (!memoryStore.getSettings(input.spaceId).enabled) {
+        this.pushAudit({
+          ...input,
+          decision: 'denied',
+          reason: 'memory_disabled',
+        });
+        return { ok: false as const, reason: 'memory_disabled' };
+      }
+      const memory = memoryStore.createMemory({
+        spaceId: input.spaceId,
+        content: String(input.params.content),
+        purpose:
+          typeof input.params.purpose === 'string'
+            ? input.params.purpose
+            : 'general',
+        sensitivity:
+          input.params.sensitivity === 'low' ||
+          input.params.sensitivity === 'high'
+            ? input.params.sensitivity
+            : 'medium',
+        source: 'ai_approved',
+        status: 'confirmed',
+      });
+      this.pushAudit({ ...input, decision: 'executed' });
+      return { ok: true as const, result: { memoryId: memory.id, written: true } };
     }
 
     if (input.capabilityId === 'safe.query.status') {

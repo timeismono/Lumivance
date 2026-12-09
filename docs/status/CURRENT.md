@@ -12,8 +12,8 @@
 | P13 | PARTIAL |
 | P14 | PASS |
 | P15 | PARTIAL（Room/真机待 SDK） |
-| P16–P18 | PASS |
-| 下一目标 | P19 长期记忆治理 |
+| P16–P19 | PASS |
+| 下一目标 | P20 跨模块关联与主动建议 |
 
 ## 仓库
 
