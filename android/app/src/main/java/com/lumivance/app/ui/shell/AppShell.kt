@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.lumivance.app.data.LocalHomeStore
 import com.lumivance.app.data.LocalLifeStore
+import com.lumivance.app.data.LocalPersonalStore
 import com.lumivance.app.data.LocalSensitiveStore
 import com.lumivance.app.ui.components.DemoBadge
 import com.lumivance.app.ui.components.EmptyState
@@ -35,6 +36,7 @@ import com.lumivance.app.ui.components.OfflineBanner
 import com.lumivance.app.ui.generative.GenerativeUiRenderer
 import com.lumivance.app.ui.generative.UiPlanParser
 import com.lumivance.app.ui.life.LifeHomeScreen
+import com.lumivance.app.ui.personal.PersonalMemoryScreen
 import com.lumivance.app.ui.sensitive.SensitiveScreen
 import com.lumivance.app.ui.today.TodayScreen
 
@@ -44,6 +46,7 @@ fun AppShell(
     lifeStore: LocalLifeStore,
     homeStore: LocalHomeStore,
     sensitiveStore: LocalSensitiveStore,
+    personalStore: LocalPersonalStore,
     offline: Boolean = false,
     showErrorDemo: Boolean = false,
 ) {
@@ -97,7 +100,13 @@ fun AppShell(
                     title = "入口已隐藏",
                     body = "模块数据仍保留；可在「我的」取消隐藏。",
                 )
-                else -> DestinationScreen(destination, lifeStore, homeStore, sensitiveStore) { navTick++ }
+                else -> DestinationScreen(
+                    destination,
+                    lifeStore,
+                    homeStore,
+                    sensitiveStore,
+                    personalStore,
+                ) { navTick++ }
             }
         }
     }
@@ -109,6 +118,7 @@ private fun DestinationScreen(
     lifeStore: LocalLifeStore,
     homeStore: LocalHomeStore,
     sensitiveStore: LocalSensitiveStore,
+    personalStore: LocalPersonalStore,
     onVisibilityChanged: () -> Unit,
 ) {
     when (destination) {
@@ -143,7 +153,7 @@ private fun DestinationScreen(
                 Text(actionLog, style = MaterialTheme.typography.bodySmall)
             }
         }
-        NavDestination.Memory -> EmptyState("记忆", "记忆默认关闭；管理界面后续实现。")
+        NavDestination.Memory -> PersonalMemoryScreen(personalStore)
         NavDestination.Me -> {
             var hideMemory by remember {
                 mutableStateOf(lifeStore.isModuleHidden(NavDestination.Memory.id))
