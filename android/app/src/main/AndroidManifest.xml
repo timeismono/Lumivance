@@ -34,6 +34,12 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".hybrid.ApprovalActivity"
+            android:exported="false"
+            android:label="@string/approval_label"
+            android:theme="@android:style/Theme.Material.Light.Dialog.NoActionBar" />
+
         <!-- Visual parity lab host (experiment APK entry retained for A/B). -->
         <activity
             android:name=".visualparity.VisualParityActivity"

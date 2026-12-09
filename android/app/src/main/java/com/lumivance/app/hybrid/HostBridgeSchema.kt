@@ -23,21 +23,21 @@ object HostBridgeSchema {
                 val style = json.optString("style", "light")
                 style in setOf("light", "medium", "heavy")
             }
+            "queryProjection" -> json.optString("resource") in setOf("today")
             "capabilityIntent" -> {
                 val id = json.optString("capabilityId")
                 if (id.isBlank() || id.length > 96 || !CAPABILITY_ID.matches(id)) return false
+                if (!CapabilityCatalog.isAllowed(id)) return false
                 if (json.has("params") && json.opt("params") !is JSONObject) return false
-                if (json.has("params")) {
-                    val params = json.getJSONObject("params")
-                    val keys = params.keys()
-                    while (keys.hasNext()) {
-                        val k = keys.next()
-                        if (FORBIDDEN_PARAM_KEYS.any { k.contains(it, ignoreCase = true) }) {
-                            return false
-                        }
+                val params = json.optJSONObject("params") ?: JSONObject()
+                val keys = params.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    if (FORBIDDEN_PARAM_KEYS.any { k.contains(it, ignoreCase = true) }) {
+                        return false
                     }
                 }
-                true
+                CapabilityCatalog.validateParams(id, params)
             }
             else -> false
         }

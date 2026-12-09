@@ -13,6 +13,12 @@ class HostBridgeSchemaTest {
     }
 
     @Test
+    fun acceptsTodayProjection() {
+        assertTrue(HostBridgeSchema.validate("queryProjection", JSONObject().put("resource", "today")))
+        assertFalse(HostBridgeSchema.validate("queryProjection", JSONObject().put("resource", "all")))
+    }
+
+    @Test
     fun rejectsTraversalPageAndUnknownType() {
         assertFalse(HostBridgeSchema.validate("pageChanged", JSONObject().put("page", "../etc")))
         assertFalse(HostBridgeSchema.validate("eval", JSONObject()))
@@ -22,7 +28,7 @@ class HostBridgeSchemaTest {
     fun rejectsSecretBearingCapabilityParams() {
         val json = JSONObject()
             .put("capabilityId", "todo.create")
-            .put("params", JSONObject().put("api_key", "x"))
+            .put("params", JSONObject().put("api_key", "x").put("title", "a"))
         assertFalse(HostBridgeSchema.validate("capabilityIntent", json))
     }
 
@@ -32,5 +38,13 @@ class HostBridgeSchemaTest {
             .put("capabilityId", "todo.create")
             .put("params", JSONObject().put("title", "buy milk"))
         assertTrue(HostBridgeSchema.validate("capabilityIntent", json))
+    }
+
+    @Test
+    fun rejectsUnknownCapability() {
+        val json = JSONObject()
+            .put("capabilityId", "shell.exec")
+            .put("params", JSONObject())
+        assertFalse(HostBridgeSchema.validate("capabilityIntent", json))
     }
 }

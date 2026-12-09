@@ -31,17 +31,22 @@
 | `themeChanged` | → | 主题同步请求（无密钥） |
 | `requestHaptic` | → | 触觉（可拒绝） |
 | `openComposeLegacy` | → | 打开保留的 Compose 壳（调试/过渡） |
-| `capabilityIntent` | → | 声明式意图；v1 **只审计+返回需审批**，不自动执行 |
+| `queryProjection` | → | 只读投影（`resource=today` → 待办/日程摘要） |
+| `capabilityIntent` | → | 声明式意图；**一律**进原生审批，批准后由 [CapabilityExecutor] 写入 |
 
 拒绝一切未列出的 `type`（`type_not_allowed`）。
+
+### P2 允许的 capabilityId
+
+`todo.create` / `todo.update` / `todo.delete` / `schedule.create` / `schedule.delete`
 
 ## 4. 阶段
 
 | 阶段 | 内容 | 状态 |
 |---|---|---|
 | P0 | Visual Parity 实验 APK | DONE |
-| **P1** | 产品主入口切 Hybrid；HostBridge 契约+审计；Compose 保留为 Legacy | **本轮** |
-| P2 | Web ↔ 待办/日程等只读投影与受控写入（审批后） | 未开始 |
+| P1 | 产品主入口切 Hybrid；HostBridge 契约+审计；Compose 保留为 Legacy | DONE |
+| **P2** | Web ↔ 待办/日程只读投影与受控写入（审批后） | **本轮** |
 | P3 | 语音 / Identity 原生接线；不可信生成式 UI 隔离 WebView | 未开始 |
 | P4 | React/TS 工程化视觉包（仍本地打包） | 未开始 |
 

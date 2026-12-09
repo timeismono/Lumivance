@@ -3,4 +3,5 @@
     <string name="app_name">Lumivance</string>
     <string name="compose_legacy_label">Lumivance Compose</string>
     <string name="visual_parity_label">Lumivance Visual Parity</string>
+    <string name="approval_label">确认操作</string>
 </resources>
