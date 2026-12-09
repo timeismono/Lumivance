@@ -42,10 +42,18 @@ export class IdentityService {
     }
   }
 
-  async createGuest() {
+  async createGuest(meta: ClientMeta = {}) {
     if (isDatabaseConfigured()) {
-      const bundle = await this.dbRepo.createGuest();
-      await this.dbRepo.audit({ eventType: 'guest_created', userId: bundle.userId });
+      const bundle = await this.dbRepo.createGuest({
+        userAgent: meta.userAgent,
+        clientLabel: 'Android',
+      });
+      await this.dbRepo.audit({
+        eventType: 'guest_created',
+        userId: bundle.userId,
+        clientIp: meta.ip,
+        userAgent: meta.userAgent,
+      });
       return {
         userId: bundle.userId,
         spaceId: bundle.spaceId,
@@ -55,6 +63,7 @@ export class IdentityService {
         refreshToken: bundle.refreshToken,
         expiresAt: bundle.accessExpiresAt,
         refreshExpiresAt: bundle.refreshExpiresAt,
+        sessionId: bundle.sessionId,
         durable: true,
       };
     }
@@ -123,6 +132,13 @@ export class IdentityService {
       durableDatabase: isDatabaseConfigured(),
       publicLaunchHint: 'NO_GO_PUBLIC',
       paymentsEnabled: false as const,
+      identityCenter: true,
+      sessionManagement: true,
+      guestMigration: true,
+      cloudSync: false,
+      backup: false,
+      biometricUnlockLocal: true,
+      publicEmailDelivery: false,
     };
   }
 
@@ -273,12 +289,16 @@ export class IdentityService {
     const existing = await this.dbRepo.findEmailCredential(challenge.emailNormalized);
     if (existing) {
       if (!existing.verifiedAt) await this.dbRepo.markEmailVerified(existing.id);
-      const issued = await this.dbRepo.issueSession(existing.userId, 'registered');
+      const issued = await this.dbRepo.issueSession(existing.userId, 'registered', {
+        userAgent: meta.userAgent,
+        clientLabel: 'Android',
+      });
       await this.dbRepo.audit({
         eventType: 'otp_login',
         userId: existing.userId,
         emailNormalized: challenge.emailNormalized,
         clientIp: meta.ip,
+        userAgent: meta.userAgent,
       });
       return {
         ok: true,
@@ -303,12 +323,16 @@ export class IdentityService {
       challenge.emailNormalized,
       challenge.emailNormalized,
     );
-    const issued = await this.dbRepo.issueSession(created.userId, 'registered');
+    const issued = await this.dbRepo.issueSession(created.userId, 'registered', {
+      userAgent: meta.userAgent,
+      clientLabel: 'Android',
+    });
     await this.dbRepo.audit({
       eventType: 'otp_register',
       userId: created.userId,
       emailNormalized: challenge.emailNormalized,
       clientIp: meta.ip,
+      userAgent: meta.userAgent,
     });
     return {
       ok: true,
@@ -325,7 +349,7 @@ export class IdentityService {
     };
   }
 
-  async refresh(refreshToken: string) {
+  async refresh(refreshToken: string, meta: ClientMeta = {}) {
     this.requireDb();
     const token = (refreshToken || '').trim();
     if (!token) throw new BadRequestException({ code: 'REFRESH_INVALID' });
@@ -334,6 +358,8 @@ export class IdentityService {
     await this.dbRepo.audit({
       eventType: 'token_refresh',
       userId: bundle.userId,
+      clientIp: meta.ip,
+      userAgent: meta.userAgent,
     });
     return {
       ok: true,

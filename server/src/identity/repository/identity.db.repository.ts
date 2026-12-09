@@ -1,9 +1,10 @@
-import { and, desc, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, ne, sql } from 'drizzle-orm';
 import { getDb } from '../../db/client';
 import {
   authAudit,
   identityCredentials,
   memberships,
+  migrationJobs,
   otpChallenges,
   refreshTokens,
   sessions,
@@ -25,7 +26,10 @@ export type SessionBundle = {
 };
 
 export class IdentityDbRepository {
-  async createGuest(): Promise<SessionBundle> {
+  async createGuest(meta?: {
+    userAgent?: string;
+    clientLabel?: string;
+  }): Promise<SessionBundle> {
     const db = getDb();
     const accessToken = randomToken(24);
     const refreshToken = randomToken(32);
@@ -35,7 +39,7 @@ export class IdentityDbRepository {
     return db.transaction(async (tx) => {
       const [user] = await tx
         .insert(users)
-        .values({ kind: 'guest', status: 'active' })
+        .values({ kind: 'guest', status: 'active', displayName: '访客' })
         .returning();
       const [space] = await tx
         .insert(spaces)
@@ -53,6 +57,9 @@ export class IdentityDbRepository {
           tokenHash: hashToken(accessToken),
           kind: 'access',
           expiresAt: accessExp,
+          userAgent: meta?.userAgent?.slice(0, 400) || null,
+          clientLabel: meta?.clientLabel?.slice(0, 80) || 'Android',
+          lastSeenAt: new Date(),
         })
         .returning();
       await tx.insert(refreshTokens).values({
@@ -269,7 +276,11 @@ export class IdentityDbRepository {
       .where(eq(identityCredentials.id, credentialId));
   }
 
-  async issueSession(userId: string, kind: 'guest' | 'registered'): Promise<SessionBundle> {
+  async issueSession(
+    userId: string,
+    kind: 'guest' | 'registered',
+    meta?: { userAgent?: string; clientLabel?: string },
+  ): Promise<SessionBundle> {
     const db = getDb();
     const accessToken = randomToken(24);
     const refreshToken = randomToken(32);
@@ -292,6 +303,9 @@ export class IdentityDbRepository {
         tokenHash: hashToken(accessToken),
         kind: 'access',
         expiresAt: accessExp,
+        userAgent: meta?.userAgent?.slice(0, 400) || null,
+        clientLabel: meta?.clientLabel?.slice(0, 80) || null,
+        lastSeenAt: new Date(),
       })
       .returning();
     await db.insert(refreshTokens).values({
@@ -310,6 +324,224 @@ export class IdentityDbRepository {
       refreshExpiresAt: refreshExp.toISOString(),
       sessionId: session.id,
     };
+  }
+
+  async touchSession(sessionId: string) {
+    const db = getDb();
+    await db
+      .update(sessions)
+      .set({ lastSeenAt: new Date() })
+      .where(eq(sessions.id, sessionId));
+  }
+
+  async getProfile(userId: string) {
+    const db = getDb();
+    const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+    if (!user) return null;
+    const creds = await db
+      .select()
+      .from(identityCredentials)
+      .where(eq(identityCredentials.userId, userId));
+    const [space] = await db
+      .select()
+      .from(spaces)
+      .where(eq(spaces.ownerUserId, userId))
+      .limit(1);
+    return { user, credentials: creds, spaceId: space?.id ?? null };
+  }
+
+  async updateProfile(
+    userId: string,
+    patch: { displayName?: string; avatarEmoji?: string },
+  ) {
+    const db = getDb();
+    const set: Record<string, unknown> = { updatedAt: new Date() };
+    if (patch.displayName !== undefined) {
+      set.displayName = patch.displayName.slice(0, 64);
+    }
+    if (patch.avatarEmoji !== undefined) {
+      set.avatarEmoji = patch.avatarEmoji.slice(0, 16);
+    }
+    const [row] = await db
+      .update(users)
+      .set(set)
+      .where(eq(users.id, userId))
+      .returning();
+    return row;
+  }
+
+  async listSessions(userId: string) {
+    const db = getDb();
+    return db
+      .select({
+        id: sessions.id,
+        createdAt: sessions.createdAt,
+        expiresAt: sessions.expiresAt,
+        revokedAt: sessions.revokedAt,
+        userAgent: sessions.userAgent,
+        clientLabel: sessions.clientLabel,
+        lastSeenAt: sessions.lastSeenAt,
+      })
+      .from(sessions)
+      .where(eq(sessions.userId, userId))
+      .orderBy(desc(sessions.createdAt));
+  }
+
+  async revokeSessionById(userId: string, sessionId: string): Promise<boolean> {
+    const db = getDb();
+    const updated = await db
+      .update(sessions)
+      .set({ revokedAt: new Date() })
+      .where(
+        and(
+          eq(sessions.id, sessionId),
+          eq(sessions.userId, userId),
+          isNull(sessions.revokedAt),
+        ),
+      )
+      .returning({ id: sessions.id });
+    if (!updated[0]) return false;
+    await db
+      .update(refreshTokens)
+      .set({ revokedAt: new Date() })
+      .where(
+        and(eq(refreshTokens.sessionId, sessionId), isNull(refreshTokens.revokedAt)),
+      );
+    return true;
+  }
+
+  async revokeOtherSessions(userId: string, keepSessionId: string): Promise<number> {
+    const db = getDb();
+    const rows = await db
+      .select({ id: sessions.id })
+      .from(sessions)
+      .where(
+        and(
+          eq(sessions.userId, userId),
+          isNull(sessions.revokedAt),
+          ne(sessions.id, keepSessionId),
+        ),
+      );
+    let n = 0;
+    for (const r of rows) {
+      if (await this.revokeSessionById(userId, r.id)) n += 1;
+    }
+    return n;
+  }
+
+  async listAudit(userId: string, limit = 30) {
+    const db = getDb();
+    return db
+      .select({
+        id: authAudit.id,
+        eventType: authAudit.eventType,
+        detail: authAudit.detail,
+        createdAt: authAudit.createdAt,
+        clientIp: authAudit.clientIp,
+      })
+      .from(authAudit)
+      .where(eq(authAudit.userId, userId))
+      .orderBy(desc(authAudit.createdAt))
+      .limit(limit);
+  }
+
+  async findMigrationByIdempotency(key: string) {
+    const db = getDb();
+    const [row] = await db
+      .select()
+      .from(migrationJobs)
+      .where(eq(migrationJobs.idempotencyKey, key))
+      .limit(1);
+    return row ?? null;
+  }
+
+  async getMigration(id: string) {
+    const db = getDb();
+    const [row] = await db
+      .select()
+      .from(migrationJobs)
+      .where(eq(migrationJobs.id, id))
+      .limit(1);
+    return row ?? null;
+  }
+
+  async insertMigration(input: {
+    sourceUserId: string;
+    sourceSpaceId: string;
+    targetUserId: string;
+    targetSpaceId: string;
+    status: string;
+    categoriesJson: string;
+    conflictPolicyJson: string;
+    previewJson?: string;
+    idempotencyKey: string;
+    sourceDisposition?: string;
+  }) {
+    const db = getDb();
+    const [row] = await db
+      .insert(migrationJobs)
+      .values({
+        sourceUserId: input.sourceUserId,
+        sourceSpaceId: input.sourceSpaceId,
+        targetUserId: input.targetUserId,
+        targetSpaceId: input.targetSpaceId,
+        status: input.status,
+        categoriesJson: input.categoriesJson,
+        conflictPolicyJson: input.conflictPolicyJson,
+        previewJson: input.previewJson,
+        idempotencyKey: input.idempotencyKey,
+        sourceDisposition: input.sourceDisposition || 'retain',
+      })
+      .returning();
+    return row;
+  }
+
+  async updateMigration(
+    id: string,
+    patch: Partial<{
+      status: string;
+      categoriesJson: string;
+      conflictPolicyJson: string;
+      previewJson: string;
+      resultJson: string;
+      errorCode: string;
+      sourceDisposition: string;
+      completedAt: Date | null;
+    }>,
+  ) {
+    const db = getDb();
+    const [row] = await db
+      .update(migrationJobs)
+      .set({ ...patch, updatedAt: new Date() })
+      .where(eq(migrationJobs.id, id))
+      .returning();
+    return row;
+  }
+
+  async assertOwnsSpace(userId: string, spaceId: string) {
+    const db = getDb();
+    const rows = await db
+      .select()
+      .from(memberships)
+      .where(
+        and(
+          eq(memberships.userId, userId),
+          eq(memberships.spaceId, spaceId),
+          eq(memberships.role, 'owner'),
+        ),
+      )
+      .limit(1);
+    return !!rows[0];
+  }
+
+  async getSpace(spaceId: string) {
+    const db = getDb();
+    const [row] = await db
+      .select()
+      .from(spaces)
+      .where(eq(spaces.id, spaceId))
+      .limit(1);
+    return row ?? null;
   }
 
   async rotateRefresh(refreshToken: string): Promise<SessionBundle | null> {

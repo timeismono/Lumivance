@@ -21,7 +21,9 @@ export const users = pgTable('users', {
   kind: text('kind').notNull(), // guest | registered
   status: text('status').notNull().default('active'), // active | disabled
   displayName: text('display_name'),
+  avatarEmoji: text('avatar_emoji'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
 export const spaces = pgTable('spaces', {
@@ -52,9 +54,41 @@ export const sessions = pgTable(
     kind: text('kind').notNull().default('access'),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    userAgent: text('user_agent'),
+    clientLabel: text('client_label'),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).defaultNow(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
-  (t) => [index('sessions_token_hash_idx').on(t.tokenHash)],
+  (t) => [
+    index('sessions_token_hash_idx').on(t.tokenHash),
+    index('sessions_user_idx').on(t.userId),
+  ],
+);
+
+export const migrationJobs = pgTable(
+  'migration_jobs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    sourceUserId: uuid('source_user_id').notNull(),
+    sourceSpaceId: uuid('source_space_id').notNull(),
+    targetUserId: uuid('target_user_id').notNull(),
+    targetSpaceId: uuid('target_space_id').notNull(),
+    status: text('status').notNull().default('draft'),
+    categoriesJson: text('categories_json').notNull().default('[]'),
+    conflictPolicyJson: text('conflict_policy_json').notNull().default('{}'),
+    previewJson: text('preview_json'),
+    resultJson: text('result_json'),
+    idempotencyKey: text('idempotency_key').notNull(),
+    errorCode: text('error_code'),
+    sourceDisposition: text('source_disposition').notNull().default('retain'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex('migration_jobs_idempotency_uidx').on(t.idempotencyKey),
+    index('migration_jobs_target_idx').on(t.targetUserId, t.createdAt),
+  ],
 );
 
 export const identityCredentials = pgTable(

@@ -16,7 +16,7 @@ export const AuthPolicy = {
     passkey: false,
     googleOAuth: false,
     wechatOAuth: false,
-    biometricUnlock: false,
+    biometricUnlock: true, // local device unlock only — not server auth
     mfa: false,
   },
 } as const;

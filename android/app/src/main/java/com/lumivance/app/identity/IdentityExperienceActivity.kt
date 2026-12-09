@@ -11,10 +11,10 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.widget.FrameLayout
 import android.widget.Toast
-import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
+import androidx.fragment.app.FragmentActivity
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
 import androidx.webkit.WebViewCompat
@@ -29,7 +29,7 @@ import java.util.concurrent.Executors
  * Identity experience host: trusted local Web visuals + whitelist bridge.
  * Tokens never leave native [SecureSessionStore]; Web cannot read them.
  */
-class IdentityExperienceActivity : ComponentActivity() {
+class IdentityExperienceActivity : FragmentActivity() {
 
     private var webView: WebView? = null
     private lateinit var onboarding: OnboardingStore
@@ -77,7 +77,16 @@ class IdentityExperienceActivity : ComponentActivity() {
                         },
                         Toast.LENGTH_SHORT,
                     ).show()
-                    enterApp(source)
+                    // After auth, stay on identity center when forced; otherwise enter app.
+                    if (intent?.getBooleanExtra(EXTRA_FORCE_SHOW, false) == true &&
+                        intent?.getStringExtra(EXTRA_ROUTE) == "identity"
+                    ) {
+                        // keep Web UI for center
+                    } else if (intent?.getBooleanExtra(EXTRA_STAY_ON_IDENTITY, false) == true) {
+                        // keep
+                    } else {
+                        enterApp(source)
+                    }
                 }
             },
             onOpenLegal = { kind ->
@@ -85,7 +94,13 @@ class IdentityExperienceActivity : ComponentActivity() {
                     startActivity(LegalActivity.intent(this, kind))
                 }
             },
+            appContext = applicationContext,
         )
+        bridge.onBiometricUnlock = { cb ->
+            runOnUiThread {
+                LocalBiometricGate.prompt(this) { ok, msg -> cb(ok, msg) }
+            }
+        }
 
         val forceShow = intent?.getBooleanExtra(EXTRA_FORCE_SHOW, false) == true
         if (!forceShow && onboarding.onboardingCompleted && sessionStore.read() != null) {
@@ -261,5 +276,6 @@ class IdentityExperienceActivity : ComponentActivity() {
         const val EXTRA_THEME = "theme"
         const val EXTRA_REDUCE = "reduce"
         const val EXTRA_LARGE = "large"
+        const val EXTRA_STAY_ON_IDENTITY = "stayOnIdentity"
     }
 }

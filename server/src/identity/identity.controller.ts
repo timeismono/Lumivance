@@ -4,15 +4,22 @@ import {
   Get,
   Headers,
   Param,
+  Patch,
   Post,
+  Query,
   Req,
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { IdentityService } from './identity.service';
+import { IdentityCenterService } from './identity-center.service';
+import type { ConflictPolicy } from '../privacy/space-migrate';
 
 @Controller('v1/identity')
 export class IdentityController {
-  constructor(private readonly identityService: IdentityService) {}
+  constructor(
+    private readonly identityService: IdentityService,
+    private readonly center: IdentityCenterService,
+  ) {}
 
   @Get('capabilities')
   capabilities() {
@@ -20,8 +27,8 @@ export class IdentityController {
   }
 
   @Post('guest')
-  createGuest() {
-    return this.identityService.createGuest();
+  createGuest(@Req() req: Request) {
+    return this.identityService.createGuest(clientMeta(req));
   }
 
   @Get('me')
@@ -63,11 +70,95 @@ export class IdentityController {
   }
 
   @Post('token/refresh')
-  refresh(@Body() body: { refreshToken?: string }) {
-    return this.identityService.refresh(body?.refreshToken || '');
+  refresh(@Body() body: { refreshToken?: string }, @Req() req: Request) {
+    return this.identityService.refresh(body?.refreshToken || '', clientMeta(req));
   }
 
-  /** Negative-path probe for isolation tests. */
+  @Get('profile')
+  profile(@Headers('authorization') authorization?: string) {
+    return this.center.profile(authorization);
+  }
+
+  @Patch('profile')
+  updateProfile(
+    @Headers('authorization') authorization: string | undefined,
+    @Body() body: { displayName?: string; avatarEmoji?: string },
+  ) {
+    return this.center.updateProfile(authorization, body || {});
+  }
+
+  @Get('sessions')
+  listSessions(@Headers('authorization') authorization?: string) {
+    return this.center.listSessions(authorization);
+  }
+
+  @Post('sessions/:sessionId/revoke')
+  revokeSession(
+    @Headers('authorization') authorization: string | undefined,
+    @Param('sessionId') sessionId: string,
+  ) {
+    return this.center.revokeSession(authorization, sessionId);
+  }
+
+  @Post('sessions/revoke-others')
+  revokeOthers(@Headers('authorization') authorization?: string) {
+    return this.center.revokeOtherSessions(authorization);
+  }
+
+  @Get('security/events')
+  securityEvents(@Headers('authorization') authorization?: string) {
+    return this.center.securityEvents(authorization);
+  }
+
+  @Get('migration/catalog')
+  migrationCatalog() {
+    return this.center.migrationCatalog();
+  }
+
+  @Get('migration/scan')
+  migrationScan(
+    @Headers('authorization') authorization: string | undefined,
+    @Query('spaceId') spaceId?: string,
+  ) {
+    return this.center.scanGuestSpace(authorization, spaceId);
+  }
+
+  @Post('migration/preview')
+  migrationPreview(
+    @Headers('authorization') authorization: string | undefined,
+    @Body()
+    body: {
+      sourceSpaceId?: string;
+      categories?: string[];
+      idempotencyKey?: string;
+    },
+  ) {
+    return this.center.migrationPreview(authorization, body || {});
+  }
+
+  @Post('migration/execute')
+  migrationExecute(
+    @Headers('authorization') authorization: string | undefined,
+    @Body()
+    body: {
+      jobId?: string;
+      categories?: string[];
+      conflictPolicy?: ConflictPolicy;
+      sourceDisposition?: 'retain' | 'wipe_after_success';
+      confirmPhrase?: string;
+    },
+  ) {
+    return this.center.migrationExecute(authorization, body || {});
+  }
+
+  @Get('migration/:jobId')
+  migrationStatus(
+    @Headers('authorization') authorization: string | undefined,
+    @Param('jobId') jobId: string,
+  ) {
+    return this.center.migrationStatus(authorization, jobId);
+  }
+
   @Get('spaces/:spaceId/probe')
   async probe(
     @Param('spaceId') spaceId: string,

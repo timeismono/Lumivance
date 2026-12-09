@@ -18,6 +18,8 @@ class SecureSessionStore(context: Context) {
         val refreshExpiresAt: String?,
         val kind: String,
         val source: String, // server | local_offline
+        /** Prior guest space retained for I03 migration opt-in (never auto-merged). */
+        val previousGuestSpaceId: String? = null,
     )
 
     private val prefs = EncryptedSharedPreferences.create(
@@ -46,6 +48,7 @@ class SecureSessionStore(context: Context) {
             refreshExpiresAt = prefs.getString(KEY_REFRESH_EXPIRES, null),
             kind = prefs.getString(KEY_KIND, "guest") ?: "guest",
             source = prefs.getString(KEY_SOURCE, "server") ?: "server",
+            previousGuestSpaceId = prefs.getString(KEY_PREV_GUEST_SPACE, null),
         )
     }
 
@@ -60,6 +63,7 @@ class SecureSessionStore(context: Context) {
             .putString(KEY_REFRESH_EXPIRES, session.refreshExpiresAt)
             .putString(KEY_KIND, session.kind)
             .putString(KEY_SOURCE, session.source)
+            .putString(KEY_PREV_GUEST_SPACE, session.previousGuestSpaceId)
             .apply()
     }
 
@@ -78,6 +82,7 @@ class SecureSessionStore(context: Context) {
         private const val KEY_REFRESH_EXPIRES = "refreshExpiresAt"
         private const val KEY_KIND = "kind"
         private const val KEY_SOURCE = "source"
+        private const val KEY_PREV_GUEST_SPACE = "previousGuestSpaceId"
     }
 }
 

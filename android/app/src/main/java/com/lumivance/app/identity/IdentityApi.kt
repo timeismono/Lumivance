@@ -84,6 +84,72 @@ class IdentityApi(
         return parseSession(json)
     }
 
+    fun profile(accessToken: String): JSONObject =
+        request("GET", "/v1/identity/profile", accessToken, null)
+
+    fun updateProfile(accessToken: String, displayName: String?, avatarEmoji: String?): JSONObject {
+        val body = JSONObject()
+        if (displayName != null) body.put("displayName", displayName)
+        if (avatarEmoji != null) body.put("avatarEmoji", avatarEmoji)
+        return request("PATCH", "/v1/identity/profile", accessToken, body)
+    }
+
+    fun listSessions(accessToken: String): JSONObject =
+        request("GET", "/v1/identity/sessions", accessToken, null)
+
+    fun revokeSession(accessToken: String, sessionId: String): JSONObject =
+        request("POST", "/v1/identity/sessions/$sessionId/revoke", accessToken, JSONObject())
+
+    fun revokeOtherSessions(accessToken: String): JSONObject =
+        request("POST", "/v1/identity/sessions/revoke-others", accessToken, JSONObject())
+
+    fun securityEvents(accessToken: String): JSONObject =
+        request("GET", "/v1/identity/security/events", accessToken, null)
+
+    fun migrationCatalog(): JSONObject =
+        request("GET", "/v1/identity/migration/catalog", null, null)
+
+    fun migrationScan(accessToken: String, spaceId: String?): JSONObject {
+        val q = if (spaceId.isNullOrBlank()) "" else "?spaceId=$spaceId"
+        return request("GET", "/v1/identity/migration/scan$q", accessToken, null)
+    }
+
+    fun migrationPreview(
+        accessToken: String,
+        sourceSpaceId: String,
+        categories: org.json.JSONArray,
+        idempotencyKey: String,
+    ): JSONObject =
+        request(
+            "POST",
+            "/v1/identity/migration/preview",
+            accessToken,
+            JSONObject()
+                .put("sourceSpaceId", sourceSpaceId)
+                .put("categories", categories)
+                .put("idempotencyKey", idempotencyKey),
+        )
+
+    fun migrationExecute(
+        accessToken: String,
+        jobId: String,
+        categories: org.json.JSONArray,
+        conflictPolicy: String,
+        sourceDisposition: String,
+        confirmPhrase: String?,
+    ): JSONObject {
+        val body = JSONObject()
+            .put("jobId", jobId)
+            .put("categories", categories)
+            .put("conflictPolicy", conflictPolicy)
+            .put("sourceDisposition", sourceDisposition)
+        if (confirmPhrase != null) body.put("confirmPhrase", confirmPhrase)
+        return request("POST", "/v1/identity/migration/execute", accessToken, body)
+    }
+
+    fun migrationStatus(accessToken: String, jobId: String): JSONObject =
+        request("GET", "/v1/identity/migration/$jobId", accessToken, null)
+
     fun localOfflineGuest(): SessionBundle {
         val id = UUID.randomUUID().toString()
         val space = UUID.randomUUID().toString()

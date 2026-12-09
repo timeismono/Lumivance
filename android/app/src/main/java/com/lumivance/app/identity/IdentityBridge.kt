@@ -17,6 +17,7 @@ class IdentityBridge(
     private val onboarding: OnboardingStore,
     private val onEnterApp: (source: String) -> Unit,
     private val onOpenLegal: (kind: String) -> Unit,
+    private val appContext: android.content.Context? = null,
 ) {
     private val io = Executors.newSingleThreadExecutor()
 
@@ -81,7 +82,159 @@ class IdentityBridge(
             }
             "logout" -> io.execute { reply(runLogout()) }
             "authStatus" -> reply(authStatusJson())
+            "getProfile" -> io.execute { reply(runAuthedJson("getProfile") { api.profile(it) }) }
+            "updateProfile" -> {
+                val name = json.optString("displayName", "").ifBlank { null }
+                val emoji = json.optString("avatarEmoji", "").ifBlank { null }
+                if (name != null && name.length > 64) {
+                    reply(authError("invalid_name", "昵称过长"))
+                    return
+                }
+                io.execute {
+                    reply(
+                        runAuthedJson("updateProfile") {
+                            api.updateProfile(it, name, emoji)
+                        },
+                    )
+                }
+            }
+            "listSessions" -> io.execute { reply(runAuthedJson("listSessions") { api.listSessions(it) }) }
+            "revokeSession" -> {
+                val sid = json.optString("sessionId").trim()
+                if (!sid.matches(Regex("^[0-9a-fA-F-]{36}$"))) {
+                    reply(authError("invalid_session", "会话无效"))
+                    return
+                }
+                io.execute {
+                    reply(runAuthedJson("revokeSession") { api.revokeSession(it, sid) })
+                }
+            }
+            "revokeOtherSessions" ->
+                io.execute {
+                    reply(runAuthedJson("revokeOtherSessions") { api.revokeOtherSessions(it) })
+                }
+            "securityEvents" ->
+                io.execute { reply(runAuthedJson("securityEvents") { api.securityEvents(it) }) }
+            "migrationCatalog" ->
+                io.execute {
+                    reply(
+                        try {
+                            api.migrationCatalog().put("type", "migrationCatalog").put("ok", true).toString()
+                        } catch (e: Exception) {
+                            authError("network_error", e.message ?: "失败", "migrationCatalog")
+                        },
+                    )
+                }
+            "migrationScan" -> {
+                val spaceId = json.optString("spaceId").ifBlank { null }
+                io.execute {
+                    reply(runAuthedJson("migrationScan") { api.migrationScan(it, spaceId) })
+                }
+            }
+            "migrationPreview" -> {
+                val sourceSpaceId = json.optString("sourceSpaceId").trim()
+                val categories = json.optJSONArray("categories") ?: org.json.JSONArray()
+                val idem = json.optString("idempotencyKey").ifBlank {
+                    "android:${System.currentTimeMillis()}"
+                }
+                if (sourceSpaceId.isBlank()) {
+                    reply(authError("invalid_source", "缺少源空间"))
+                    return
+                }
+                io.execute {
+                    reply(
+                        runAuthedJson("migrationPreview") {
+                            api.migrationPreview(it, sourceSpaceId, categories, idem)
+                        },
+                    )
+                }
+            }
+            "migrationExecute" -> {
+                val jobId = json.optString("jobId").trim()
+                val categories = json.optJSONArray("categories") ?: org.json.JSONArray()
+                val policy = json.optString("conflictPolicy", "keep_both")
+                val disposition = json.optString("sourceDisposition", "retain")
+                val confirm = json.optString("confirmPhrase").ifBlank { null }
+                if (!jobId.matches(Regex("^[0-9a-fA-F-]{36}$"))) {
+                    reply(authError("invalid_job", "迁移任务无效"))
+                    return
+                }
+                if (policy !in setOf("keep_both", "skip", "keep_target", "replace_target")) {
+                    reply(authError("invalid_policy", "冲突策略无效"))
+                    return
+                }
+                io.execute {
+                    reply(
+                        runAuthedJson("migrationExecute") {
+                            api.migrationExecute(it, jobId, categories, policy, disposition, confirm)
+                        },
+                    )
+                }
+            }
+            "biometricStatus" -> {
+                val ctx = appContext
+                if (ctx == null) {
+                    reply(
+                        JSONObject()
+                            .put("type", "biometricStatus")
+                            .put("ok", true)
+                            .put("available", false)
+                            .put("serverAuthenticated", false)
+                            .put("message", "上下文不可用")
+                            .toString(),
+                    )
+                } else {
+                    reply(LocalBiometricGate.statusJson(ctx))
+                }
+            }
+            "biometricUnlock" -> {
+                onBiometricUnlock?.invoke { ok, msg ->
+                    reply(
+                        JSONObject()
+                            .put("type", "biometricUnlockResult")
+                            .put("ok", ok)
+                            .put("message", msg)
+                            .put("serverAuthenticated", false)
+                            .toString(),
+                    )
+                } ?: reply(
+                    JSONObject()
+                        .put("type", "biometricUnlockResult")
+                        .put("ok", false)
+                        .put("message", "当前界面未绑定生物识别提示")
+                        .put("serverAuthenticated", false)
+                        .toString(),
+                )
+            }
             else -> reply(error("type_not_allowed"))
+        }
+    }
+
+    var onBiometricUnlock: (((ok: Boolean, message: String) -> Unit) -> Unit)? = null
+
+    private fun runAuthedJson(type: String, block: (String) -> JSONObject): String {
+        val s = sessionStore.read()
+        if (s == null || s.accessToken.startsWith("local.")) {
+            return authError("auth_required", "需要登录后才能使用", type)
+        }
+        return try {
+            ensureSessionFresh()
+            val token = sessionStore.read()?.accessToken ?: s.accessToken
+            val json = block(token)
+            // Never attach tokens; strip if any leaked field names appear.
+            json.remove("accessToken")
+            json.remove("refreshToken")
+            json.remove("sessionToken")
+            json.put("type", type + "Result")
+            if (!json.has("ok")) json.put("ok", true)
+            audit("ok", type, null)
+            json.toString()
+        } catch (e: IdentityHttpException) {
+            audit("error", type, e.apiCode)
+            mapHttpAuthError(e, type + "Result")
+        } catch (e: Exception) {
+            audit("error", type, e.message)
+            authError("network_error", e.message ?: "请求失败", type + "Result")
         }
     }
 
@@ -187,9 +340,11 @@ class IdentityBridge(
         return try {
             val existing = sessionStore.read()
             val wasGuest = existing?.kind == "guest"
+            val prevGuestSpace =
+                if (wasGuest) existing?.spaceId else existing?.previousGuestSpaceId
             val bundle = api.verifyOtp(challengeId, code, consent)
             // I03 owns guest→account data migration. Do not auto-merge or delete local life data.
-            persistBundle(bundle, "server")
+            persistBundle(bundle, "server", previousGuestSpaceId = prevGuestSpace)
             onboarding.onboardingCompleted = true
             onboarding.welcomeSeen = true
             audit("ok", "emailOtpVerify", "new=${bundle.isNewUser}")
@@ -200,6 +355,7 @@ class IdentityBridge(
                 .put("isNewUser", bundle.isNewUser)
                 .put("kind", bundle.kind)
                 .put("guestPreserved", wasGuest)
+                .put("previousGuestSpaceId", prevGuestSpace)
                 .put(
                     "message",
                     if (bundle.isNewUser) "账户已创建，欢迎加入 Lumivance"
@@ -208,7 +364,7 @@ class IdentityBridge(
                 .put(
                     "notice",
                     if (wasGuest) {
-                        "当前访客空间数据不会自动合并到正式账户；完整迁移将在后续版本提供。"
+                        "访客空间未自动合并。可在身份中心选择迁移范围。"
                     } else {
                         JSONObject.NULL
                     },
@@ -244,7 +400,11 @@ class IdentityBridge(
         }
     }
 
-    private fun persistBundle(bundle: IdentityApi.SessionBundle, source: String) {
+    private fun persistBundle(
+        bundle: IdentityApi.SessionBundle,
+        source: String,
+        previousGuestSpaceId: String? = sessionStore.read()?.previousGuestSpaceId,
+    ) {
         sessionStore.write(
             SecureSessionStore.Session(
                 userId = bundle.userId,
@@ -255,6 +415,7 @@ class IdentityBridge(
                 refreshExpiresAt = bundle.refreshExpiresAt,
                 kind = bundle.kind,
                 source = source,
+                previousGuestSpaceId = previousGuestSpaceId,
             ),
         )
     }
@@ -267,7 +428,10 @@ class IdentityBridge(
             .put("kind", s?.kind)
             .put("source", s?.source)
             .put("hasRefresh", !s?.refreshToken.isNullOrBlank())
-            // Never include tokens / userId / spaceId for Web.
+            .put("hasPreviousGuestSpace", !s?.previousGuestSpaceId.isNullOrBlank())
+            // previousGuestSpaceId is a migration handle; server re-checks ownership.
+            .put("previousGuestSpaceId", s?.previousGuestSpaceId)
+            // Never include tokens.
             .toString()
     }
 
@@ -319,7 +483,7 @@ class IdentityBridge(
     }
 
     companion object {
-        const val BRIDGE_VERSION = "identity-2"
+        const val BRIDGE_VERSION = "identity-3"
         const val CHANNEL_NAME = "LumivanceIdentityHost"
         const val ASSET_HOST = "appassets.androidplatform.net"
         const val ORIGIN = "https://$ASSET_HOST"
@@ -336,6 +500,18 @@ class IdentityBridge(
             "emailOtpVerify",
             "logout",
             "authStatus",
+            "getProfile",
+            "updateProfile",
+            "listSessions",
+            "revokeSession",
+            "revokeOtherSessions",
+            "securityEvents",
+            "migrationCatalog",
+            "migrationScan",
+            "migrationPreview",
+            "migrationExecute",
+            "biometricStatus",
+            "biometricUnlock",
         )
     }
 }

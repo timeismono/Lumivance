@@ -141,6 +141,14 @@ class HybridActivity : ComponentActivity() {
                             .putExtra(
                                 com.lumivance.app.identity.IdentityExperienceActivity.EXTRA_FORCE_SHOW,
                                 true,
+                            )
+                            .putExtra(
+                                com.lumivance.app.identity.IdentityExperienceActivity.EXTRA_ROUTE,
+                                "identity",
+                            )
+                            .putExtra(
+                                com.lumivance.app.identity.IdentityExperienceActivity.EXTRA_STAY_ON_IDENTITY,
+                                true,
                             ),
                     )
                 }
