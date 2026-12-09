@@ -18,10 +18,16 @@
 ## 验证
 
 ```text
-adb shell am start -n com.lumivance.app/.hybrid.HybridActivity --ez seedTodo true
+adb shell am start -n com.lumivance.app/.hybrid.HybridActivity --ez seedTodo true --es seedTitle "P2本机投影验证"
 ```
 
-今日列表应显示「P2 本机投影验证」；点勾选/添加/删除会弹出原生「批准并执行」。
+MuMu 证据（`docs/ui3/evidence/hybrid-p2/`）：
+
+- `01b-today-list.png`：今日列表已替换为 **LocalLifeStore** 数据（含「P2本机投影验证」），并显示「添加本机待办 / bridge v2 · 已接 LocalLifeStore」
+- Bridge 日志：`ready` + 多次 `queryProjection` ok
+- `ApprovalActivity`：**exported=false**（仅由 `HybridActivity` 经 `ActivityResult` 拉起，防止外部直启）
+
+APK SHA-256：见同目录 `APK-SHA256.txt`
 
 ## 下一阶段（P3，未开始）
 
