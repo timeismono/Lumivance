@@ -1,0 +1,113 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Headers,
+  Param,
+  Post,
+} from '@nestjs/common';
+import { IdentityService } from '../identity/identity.service';
+import { AgentService } from './agent.service';
+
+@Controller('v1/agent')
+export class AgentController {
+  constructor(
+    private readonly identityService: IdentityService,
+    private readonly agentService: AgentService,
+  ) {}
+
+  @Get('policy')
+  policy() {
+    return this.agentService.policy();
+  }
+
+  @Post('preauth')
+  createPreauth(
+    @Headers('authorization') authorization: string | undefined,
+    @Body()
+    body: {
+      allowedCapabilities?: string[];
+      maxSteps?: number;
+      maxWrites?: number;
+      ttlMs?: number;
+    },
+  ) {
+    const me = this.identityService.me(authorization);
+    return this.agentService.createPreauth(me.spaceId, me.userId, body);
+  }
+
+  @Get('preauth')
+  listPreauth(@Headers('authorization') authorization?: string) {
+    const me = this.identityService.me(authorization);
+    return this.agentService.listPreauth(me.spaceId, me.userId);
+  }
+
+  @Delete('preauth/:id')
+  revokePreauth(
+    @Headers('authorization') authorization: string | undefined,
+    @Param('id') id: string,
+  ) {
+    const me = this.identityService.me(authorization);
+    return this.agentService.revokePreauth(me.spaceId, me.userId, id);
+  }
+
+  @Post('runs/morning-brief')
+  morningBrief(
+    @Headers('authorization') authorization: string | undefined,
+    @Body()
+    body: { preauthGrantId?: string; includeTodoWrite?: boolean },
+  ) {
+    const me = this.identityService.me(authorization);
+    return this.agentService.createMorningBrief(me.spaceId, me.userId, body);
+  }
+
+  @Post('runs')
+  createRun(
+    @Headers('authorization') authorization: string | undefined,
+    @Body()
+    body: {
+      title: string;
+      steps: Array<{ capabilityId: string; params?: Record<string, unknown> }>;
+      preauthGrantId?: string;
+      maxWrites?: number;
+    },
+  ) {
+    const me = this.identityService.me(authorization);
+    return this.agentService.createCustomRun(me.spaceId, me.userId, body);
+  }
+
+  @Get('runs')
+  listRuns(@Headers('authorization') authorization?: string) {
+    const me = this.identityService.me(authorization);
+    return this.agentService.listRuns(me.spaceId, me.userId);
+  }
+
+  @Get('runs/:id')
+  getRun(
+    @Headers('authorization') authorization: string | undefined,
+    @Param('id') id: string,
+  ) {
+    const me = this.identityService.me(authorization);
+    return this.agentService.getRun(me.spaceId, id);
+  }
+
+  @Post('runs/:id/tick')
+  tick(
+    @Headers('authorization') authorization: string | undefined,
+    @Param('id') id: string,
+    @Body() body: { approvalToken?: string; stepId?: string },
+  ) {
+    const me = this.identityService.me(authorization);
+    return this.agentService.tick(me.spaceId, me.userId, id, body);
+  }
+
+  @Post('runs/:id/cancel')
+  cancel(
+    @Headers('authorization') authorization: string | undefined,
+    @Param('id') id: string,
+  ) {
+    const me = this.identityService.me(authorization);
+    return this.agentService.cancel(me.spaceId, me.userId, id);
+  }
+}

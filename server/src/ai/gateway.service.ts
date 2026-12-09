@@ -71,11 +71,23 @@ export class GatewayService {
     params: Record<string, unknown>;
     approvalToken?: string;
     requestId?: string;
+    autonomy?: AutonomyLevel;
+    preauth?: {
+      grantId: string;
+      allowedCapabilities: string[];
+      expiresAt: string;
+      revoked?: boolean;
+    };
   }) {
     return this.capabilities.execute({
       ...input,
-      autonomy: this.getAutonomy(input.userId),
+      autonomy: input.autonomy ?? this.getAutonomy(input.userId),
     });
+  }
+
+  /** Expose gateway instance helpers for agent runtime. */
+  getCapability(id: string) {
+    return this.capabilities.getCapability(id);
   }
 
   listTodos(spaceId: string) {

@@ -29,6 +29,7 @@ import com.lumivance.app.data.LocalMemoryStore
 import com.lumivance.app.data.LocalModulesStore
 import com.lumivance.app.data.LocalPersonalStore
 import com.lumivance.app.data.LocalSensitiveStore
+import com.lumivance.app.ui.agent.AgentPanel
 import com.lumivance.app.ui.components.DemoBadge
 import com.lumivance.app.ui.components.EmptyState
 import com.lumivance.app.ui.components.ErrorState
@@ -183,6 +184,7 @@ private fun DestinationScreen(
                     },
                 )
                 Text(actionLog, style = MaterialTheme.typography.bodySmall)
+                AgentPanel(lifeStore)
                 StudioPanel(onLocalPreview = StudioLocalPreview::fromRequirement)
             }
         }
@@ -194,8 +196,9 @@ private fun DestinationScreen(
             ) {
                 Text("我的", style = MaterialTheme.typography.headlineSmall)
                 Text("模型设置（普通模式）", style = MaterialTheme.typography.titleMedium)
-                Text("智能推荐：开 · 主模型：MiniMax-M3.1-Flash · 自主：逐次审批")
-                Text("专业参数默认隐藏", style = MaterialTheme.typography.bodySmall)
+                Text("智能推荐：开 · 主模型：MiniMax-M3.1-Flash · 默认自主：逐次审批")
+                Text("可选有限预授权（P25）；高风险仍须显式审批", style = MaterialTheme.typography.bodySmall)
+                AgentPanel(lifeStore)
                 ExperienceSettings(experienceStore, onExperienceChanged)
                 SensitiveScreen(sensitiveStore)
                 EmptyState("账号与导出", "访客身份、导出与隐私入口后续完善。")

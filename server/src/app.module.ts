@@ -6,6 +6,7 @@ import { ChatModule } from './chat/chat.module';
 import { DevModule } from './dev/dev.module';
 import { ExportModule } from './export/export.module';
 import { IdentityModule } from './identity/identity.module';
+import { AgentModule } from './agent/agent.module';
 import { ExperienceModule } from './experience/experience.module';
 import { HomeModule } from './home/home.module';
 import { LifeModule } from './life/life.module';
@@ -34,6 +35,7 @@ import { UiSchemaModule } from './ui-schema/ui-schema.module';
     ExperienceModule,
     ModulesModule,
     StudioModule,
+    AgentModule,
   ],
   controllers: [AppController],
   providers: [AppService],

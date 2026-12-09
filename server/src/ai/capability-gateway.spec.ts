@@ -83,6 +83,39 @@ describe('CapabilityGateway', () => {
     expect(denied.ok).toBe(false);
   });
 
+  it('limited_preauth skips token for medium risk inside grant', () => {
+    const ok = gw.execute({
+      userId: 'u1',
+      spaceId: 's1',
+      capabilityId: 'todo.create',
+      params: { title: '预授权写入' },
+      autonomy: 'limited_preauth',
+      preauth: {
+        grantId: 'g1',
+        allowedCapabilities: ['todo.create'],
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      },
+    });
+    expect(ok.ok).toBe(true);
+  });
+
+  it('limited_preauth never skips high risk', () => {
+    const denied = gw.execute({
+      userId: 'u1',
+      spaceId: 's1',
+      capabilityId: 'module.publish',
+      params: { moduleId: 'personal.x' },
+      autonomy: 'limited_preauth',
+      preauth: {
+        grantId: 'g1',
+        allowedCapabilities: ['module.publish'],
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      },
+    });
+    expect(denied.ok).toBe(false);
+    if (!denied.ok) expect(denied.reason).toBe('approval_required');
+  });
+
   it('requires approval for finance expense create', () => {
     const denied = gw.execute({
       userId: 'u1',

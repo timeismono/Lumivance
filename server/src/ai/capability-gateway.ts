@@ -266,6 +266,13 @@ export class CapabilityGateway {
     autonomy: AutonomyLevel;
     approvalToken?: string;
     requestId?: string;
+    /** When set with limited_preauth, may skip per-call token for non-high risk. */
+    preauth?: {
+      grantId: string;
+      allowedCapabilities: string[];
+      expiresAt: string;
+      revoked?: boolean;
+    };
   }) {
     const capability = this.getCapability(input.capabilityId);
     if (!capability) {
@@ -302,29 +309,41 @@ export class CapabilityGateway {
         });
         return { ok: false as const, reason: 'autonomy_forbids_write' };
       }
-      if (!input.approvalToken) {
-        this.pushAudit({
-          ...input,
-          decision: 'denied',
-          reason: 'approval_required',
+
+      const preauthOk =
+        input.autonomy === 'limited_preauth' &&
+        !!input.preauth &&
+        !input.preauth.revoked &&
+        new Date(input.preauth.expiresAt).getTime() > Date.now() &&
+        input.preauth.allowedCapabilities.includes(input.capabilityId) &&
+        capability.risk !== 'high';
+
+      if (!preauthOk) {
+        if (!input.approvalToken) {
+          this.pushAudit({
+            ...input,
+            decision: 'denied',
+            reason: 'approval_required',
+          });
+          return { ok: false as const, reason: 'approval_required' };
+        }
+        const approved = this.consumeApproval({
+          token: input.approvalToken,
+          userId: input.userId,
+          spaceId: input.spaceId,
+          capabilityId: input.capabilityId,
+          params: input.params,
         });
-        return { ok: false as const, reason: 'approval_required' };
+        if (!approved.ok) {
+          this.pushAudit({
+            ...input,
+            decision: 'denied',
+            reason: approved.reason,
+          });
+          return approved;
+        }
       }
-      const approved = this.consumeApproval({
-        token: input.approvalToken,
-        userId: input.userId,
-        spaceId: input.spaceId,
-        capabilityId: input.capabilityId,
-        params: input.params,
-      });
-      if (!approved.ok) {
-        this.pushAudit({
-          ...input,
-          decision: 'denied',
-          reason: approved.reason,
-        });
-        return approved;
-      }
+      // preauthOk: skip per-call token; high risk already excluded above
     }
 
     if (input.capabilityId === 'todo.suggest') {
