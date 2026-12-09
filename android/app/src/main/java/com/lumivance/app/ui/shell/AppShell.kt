@@ -42,6 +42,7 @@ import com.lumivance.app.ui.generative.GenerativeUiRenderer
 import com.lumivance.app.ui.generative.UiPlanParser
 import com.lumivance.app.ui.life.LifeHomeScreen
 import com.lumivance.app.ui.personal.PersonalMemoryScreen
+import com.lumivance.app.ui.privacy.PrivacyPanel
 import com.lumivance.app.ui.sensitive.SensitiveScreen
 import com.lumivance.app.ui.studio.StudioLocalPreview
 import com.lumivance.app.ui.studio.StudioPanel
@@ -226,7 +227,8 @@ private fun DestinationScreen(
                 AgentPanel(lifeStore)
                 ExperienceSettings(experienceStore, onExperienceChanged)
                 SensitiveScreen(sensitiveStore)
-                EmptyState("账号与导出", "访客身份、导出与隐私入口后续完善。")
+                PrivacyPanel()
+                EmptyState("账号", "访客身份；正式账号与云同步属后续合规轮次。")
             }
         }
     }

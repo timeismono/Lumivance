@@ -1,23 +1,8 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Headers,
-  NotFoundException,
-  Post,
-} from '@nestjs/common';
+import { Body, Controller, Get, Headers, Post } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { CreateDevRecordDto } from './dto/create-dev-record.dto';
+import { assertDevRoutesEnabled } from './dev-guard';
 import { DevService } from './dev.service';
-
-function assertDevRoutesEnabled() {
-  if (process.env.ENABLE_DEV_ROUTES === 'false') {
-    throw new NotFoundException('Dev routes disabled');
-  }
-  if (process.env.NODE_ENV === 'production') {
-    throw new NotFoundException('Dev routes disabled in production');
-  }
-}
 
 @Controller('v1/dev')
 export class DevController {
