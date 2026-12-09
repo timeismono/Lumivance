@@ -15,6 +15,7 @@ import { LifeModule } from './life/life.module';
 import { MemoryModule } from './memory/memory.module';
 import { ModulesModule } from './modules/modules.module';
 import { PersonalModule } from './personal/personal.module';
+import { ReleaseModule } from './release/release.module';
 import { SensitiveModule } from './sensitive/sensitive.module';
 import { SecurityModule } from './security/security.module';
 import { StudioModule } from './studio/studio.module';
@@ -42,6 +43,7 @@ import { UiSchemaModule } from './ui-schema/ui-schema.module';
     ExtensionsModule,
     SecurityModule,
     BillingModule,
+    ReleaseModule,
   ],
   controllers: [AppController],
   providers: [AppService],

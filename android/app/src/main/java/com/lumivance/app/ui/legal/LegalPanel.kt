@@ -9,12 +9,12 @@ import androidx.compose.ui.unit.dp
 
 /** About / legal summary for distribution candidate (P29). */
 @Composable
-fun LegalPanel(versionName: String = "0.9.0-rc1") {
+fun LegalPanel(versionName: String = "1.0.0-candidate") {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("关于与合规", style = MaterialTheme.typography.titleMedium)
         Text("Lumivance · $versionName", style = MaterialTheme.typography.bodyMedium)
         Text(
-            "支付未启用。不出售用户数据。导出与删除不设会员墙。",
+            "发布门禁候选版：未公开商店上架。支付未启用。导出与删除不设会员墙。",
             style = MaterialTheme.typography.bodySmall,
         )
         Text(

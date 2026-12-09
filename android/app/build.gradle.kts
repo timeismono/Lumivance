@@ -12,8 +12,8 @@ android {
         applicationId = "com.lumivance.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 29
-        versionName = "0.9.0-rc1"
+        versionCode = 30
+        versionName = "1.0.0-candidate"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
