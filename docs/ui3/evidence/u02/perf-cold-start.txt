@@ -1,0 +1,7 @@
+device=V2344A (intended; MuMu adb 127.0.0.1:16384)
+android=12
+status=BLOCKED
+reason=emulator offline during U02 evidence capture (adb connect refused on common ports)
+baseline_i04_median_ms=3027
+note=Do NOT treat earlier failed-adb wall-clock samples (~1s) as real cold-start. Re-measure when device online using same method as I04.
+method_when_online=force-stop + am start HybridActivity + screencap wall clock

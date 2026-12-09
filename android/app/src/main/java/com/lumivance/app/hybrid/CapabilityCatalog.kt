@@ -8,6 +8,7 @@ enum class CapabilityId(val id: String) {
     TodoDelete("todo.delete"),
     ScheduleCreate("schedule.create"),
     ScheduleDelete("schedule.delete"),
+    DiaryCreate("diary.create"),
     ;
 
     companion object {
@@ -38,6 +39,12 @@ object CapabilityCatalog {
                 val title = params.optString("title").trim()
                 title.isNotEmpty() && title.length <= 200
             }
+            CapabilityId.DiaryCreate -> {
+                val title = params.optString("title").trim()
+                val body = params.optString("body").trim()
+                title.isNotEmpty() && title.length <= 120 &&
+                    body.isNotEmpty() && body.length <= 4000
+            }
             null -> false
         }
     }
@@ -53,6 +60,7 @@ object CapabilityCatalog {
             CapabilityId.TodoDelete -> "删除待办"
             CapabilityId.ScheduleCreate -> "创建日程：${params.optString("title")}"
             CapabilityId.ScheduleDelete -> "删除日程"
+            CapabilityId.DiaryCreate -> "写日记：${params.optString("title")}"
             null -> "未知能力"
         }
     }

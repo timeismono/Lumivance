@@ -1,11 +1,15 @@
 package com.lumivance.app.hybrid
 
 import com.lumivance.app.data.LocalLifeStore
+import com.lumivance.app.data.LocalPersonalStore
 import org.json.JSONObject
 import java.time.Instant
 import java.time.ZoneId
 
-class CapabilityExecutor(private val lifeStore: LocalLifeStore) {
+class CapabilityExecutor(
+    private val lifeStore: LocalLifeStore,
+    private val personalStore: LocalPersonalStore? = null,
+) {
     data class Result(
         val ok: Boolean,
         val message: String,
@@ -49,6 +53,15 @@ class CapabilityExecutor(private val lifeStore: LocalLifeStore) {
             CapabilityId.ScheduleDelete -> {
                 val ok = lifeStore.deleteSchedule(params.getString("id"))
                 if (ok) Result(true, "deleted") else Result(false, "not_found")
+            }
+            CapabilityId.DiaryCreate -> {
+                val store = personalStore
+                    ?: return Result(false, "personal_store_unavailable")
+                val row = store.addDiary(
+                    params.getString("title").trim(),
+                    params.getString("body").trim(),
+                )
+                Result(true, "created", row.id)
             }
             null -> Result(false, "capability_not_allowed")
         }

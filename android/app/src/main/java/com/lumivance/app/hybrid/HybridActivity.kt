@@ -22,22 +22,35 @@ import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.lumivance.app.BuildConfig
 import com.lumivance.app.MainActivity
+import com.lumivance.app.data.LocalExperienceStore
+import com.lumivance.app.data.LocalHomeStore
 import com.lumivance.app.data.LocalLifeStore
+import com.lumivance.app.data.LocalMemoryStore
+import com.lumivance.app.data.LocalModulesStore
+import com.lumivance.app.data.LocalPersonalStore
+import com.lumivance.app.data.LocalSensitiveStore
+import com.lumivance.app.identity.LocalLockStore
+import com.lumivance.app.identity.OnboardingStore
+import com.lumivance.app.identity.SecureSessionStore
 import org.json.JSONObject
 
 /**
- * Product hybrid shell: trusted local Web UI + [HostBridge] (P3 voice / identity / sandbox).
+ * Product hybrid shell: trusted Living Light Web UI + [HostBridge] (U02 App Shell).
  */
 class HybridActivity : ComponentActivity() {
 
     private var webView: WebView? = null
     private lateinit var bridge: HostBridge
     private lateinit var lifeStore: LocalLifeStore
+    private lateinit var personalStore: LocalPersonalStore
     private lateinit var pendingStore: PendingCapabilityStore
     private lateinit var executor: CapabilityExecutor
     private lateinit var voice: VoiceSessionController
+    private lateinit var localLock: LocalLockStore
     private var pendingVoiceAfterPermission = false
 
     private val approvalLauncher =
@@ -59,6 +72,8 @@ class HybridActivity : ComponentActivity() {
                         .put("entityId", exec.entityId),
                 )
                 pushHostEvent(JSONObject().put("type", "projectionDirty").put("resource", "today"))
+                pushHostEvent(JSONObject().put("type", "projectionDirty").put("resource", "life"))
+                pushHostEvent(JSONObject().put("type", "projectionDirty").put("resource", "memory"))
             } else {
                 pendingStore.remove(requestId)
                 pushHostEvent(
@@ -95,14 +110,16 @@ class HybridActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        WindowCompat.setDecorFitsSystemWindows(window, true)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         if (BuildConfig.DEBUG) {
             WebView.setWebContentsDebuggingEnabled(true)
         }
 
         lifeStore = LocalLifeStore(applicationContext)
+        personalStore = LocalPersonalStore(applicationContext)
         pendingStore = PendingCapabilityStore(applicationContext)
-        executor = CapabilityExecutor(lifeStore)
+        executor = CapabilityExecutor(lifeStore, personalStore)
+        localLock = LocalLockStore(applicationContext)
         voice = VoiceSessionController(applicationContext) { evt ->
             runOnUiThread { pushHostEvent(evt) }
         }
@@ -118,6 +135,15 @@ class HybridActivity : ComponentActivity() {
             lifeStore = lifeStore,
             pendingStore = pendingStore,
             voice = voice,
+            personalStore = personalStore,
+            memoryStore = LocalMemoryStore(applicationContext),
+            homeStore = LocalHomeStore(applicationContext),
+            sensitiveStore = LocalSensitiveStore(applicationContext),
+            modulesStore = LocalModulesStore(applicationContext),
+            experienceStore = LocalExperienceStore(applicationContext),
+            sessionStore = SecureSessionStore(applicationContext),
+            onboardingStore = OnboardingStore(applicationContext),
+            localLockStore = localLock,
             onOpenComposeLegacy = {
                 startActivity(Intent(this, MainActivity::class.java))
             },
@@ -158,6 +184,12 @@ class HybridActivity : ComponentActivity() {
                     startActivity(GenerativeSandboxActivity.intent(this, planJson))
                 }
             },
+            onUiCacheCleared = {
+                runOnUiThread {
+                    pushHostEvent(JSONObject().put("type", "uiCacheCleared"))
+                    pushAllProjections()
+                }
+            },
         )
 
         val root = FrameLayout(this)
@@ -181,6 +213,11 @@ class HybridActivity : ComponentActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT,
             ),
         )
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
 
         wv.settings.apply {
             javaScriptEnabled = true
@@ -212,8 +249,8 @@ class HybridActivity : ComponentActivity() {
 
             override fun onPageFinished(view: WebView, url: String) {
                 injectOverlay(view)
-                view.postDelayed({ pushProjection(view) }, 150)
-                view.postDelayed({ pushProjection(view) }, 600)
+                view.postDelayed({ pushAllProjections(view) }, 150)
+                view.postDelayed({ pushAllProjections(view) }, 700)
             }
         }
 
@@ -344,32 +381,46 @@ class HybridActivity : ComponentActivity() {
                     }
                 }
             }
-            replyProxy.postMessage(bridge.handle(raw))
+            bridge.handle(raw) { response ->
+                runOnUiThread { replyProxy.postMessage(response) }
+            }
         }
     }
 
     private fun injectOverlay(view: WebView) {
         val overlay = runCatching {
+            assets.open("living/living-shell.js").bufferedReader().use { it.readText() }
+        }.getOrNull() ?: runCatching {
             assets.open("visualparity/hybrid-overlay.js").bufferedReader().use { it.readText() }
         }.getOrNull() ?: return
         val wrapped = "(function(){\n$overlay\n})();"
         view.evaluateJavascript(wrapped, null)
     }
 
-    private fun pushProjection(view: WebView? = webView) {
+    private fun pushAllProjections(view: WebView? = webView) {
         val target = view ?: return
-        val proj = LifeProjection.today(lifeStore)
-        val payload = JSONObject.quote(proj.toString())
-        target.evaluateJavascript(
-            """
-            try {
-              var p = JSON.parse($payload);
-              window.__lumiPendingProjection = p;
-              if (window.__lumivanceOnHostEvent) window.__lumivanceOnHostEvent(p);
-            } catch (e) {}
-            """.trimIndent(),
-            null,
-        )
+        listOf("today", "life", "memory", "me", "experience").forEach { resource ->
+            val raw = JSONObject()
+                .put("type", "queryProjection")
+                .put("resource", resource)
+                .toString()
+            bridge.handle(raw) { response ->
+                runOnUiThread {
+                    val payload = JSONObject.quote(response)
+                    target.evaluateJavascript(
+                        """
+                        try {
+                          var p = JSON.parse($payload);
+                          window.__lumiPendingProjection = window.__lumiPendingProjection || {};
+                          if (p && p.resource) window.__lumiPendingProjection[p.resource] = p;
+                          if (window.__lumivanceOnHostEvent) window.__lumivanceOnHostEvent(p);
+                        } catch (e) {}
+                        """.trimIndent(),
+                        null,
+                    )
+                }
+            }
+        }
     }
 
     private fun pushHostEvent(evt: JSONObject) {

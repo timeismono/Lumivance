@@ -12,11 +12,12 @@ object HostBridgeSchema {
     )
     private val VOICE_ACTIONS = setOf("start", "stop", "pause", "resume", "toggle", "query")
     private val SANDBOX_COMPONENT_TYPES = setOf("title", "text", "list", "note")
+    private val PROJECTION_RESOURCES = setOf("today", "life", "memory", "me", "experience")
 
     fun validate(type: String, json: JSONObject): Boolean {
         if (type !in HostBridge.ALLOWED_TYPES) return false
         return when (type) {
-            "ping", "ready", "openComposeLegacy", "openIdentity" -> true
+            "ping", "ready", "openComposeLegacy", "openIdentity", "authSnapshot", "clearUiCache" -> true
             "pageChanged" -> {
                 val page = json.optString("page")
                 page.isNotBlank() && page.length <= 64 && PAGE_ID.matches(page)
@@ -26,7 +27,7 @@ object HostBridgeSchema {
                 val style = json.optString("style", "light")
                 style in setOf("light", "medium", "heavy")
             }
-            "queryProjection" -> json.optString("resource") in setOf("today")
+            "queryProjection" -> json.optString("resource") in PROJECTION_RESOURCES
             "capabilityIntent" -> {
                 val id = json.optString("capabilityId")
                 if (id.isBlank() || id.length > 96 || !CAPABILITY_ID.matches(id)) return false
@@ -47,6 +48,14 @@ object HostBridgeSchema {
                 if (!json.has("plan")) return true
                 val plan = json.optJSONObject("plan") ?: return false
                 validateSandboxPlan(plan)
+            }
+            "setExperienceFlag" -> {
+                json.optString("key") in setOf("reduceMotion", "highContrast", "lowPowerVisuals") &&
+                    json.has("value")
+            }
+            "assistantSend" -> {
+                val text = json.optString("text").trim()
+                text.isNotEmpty() && text.length <= 4000
             }
             else -> false
         }
