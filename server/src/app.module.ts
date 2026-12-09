@@ -7,6 +7,7 @@ import { DevModule } from './dev/dev.module';
 import { ExportModule } from './export/export.module';
 import { IdentityModule } from './identity/identity.module';
 import { AgentModule } from './agent/agent.module';
+import { BillingModule } from './billing/billing.module';
 import { ExperienceModule } from './experience/experience.module';
 import { ExtensionsModule } from './extensions/extensions.module';
 import { HomeModule } from './home/home.module';
@@ -40,6 +41,7 @@ import { UiSchemaModule } from './ui-schema/ui-schema.module';
     AgentModule,
     ExtensionsModule,
     SecurityModule,
+    BillingModule,
   ],
   controllers: [AppController],
   providers: [AppService],

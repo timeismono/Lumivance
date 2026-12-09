@@ -40,6 +40,7 @@ import com.lumivance.app.ui.components.OfflineBanner
 import com.lumivance.app.ui.experience.ExperienceSettings
 import com.lumivance.app.ui.generative.GenerativeUiRenderer
 import com.lumivance.app.ui.generative.UiPlanParser
+import com.lumivance.app.ui.legal.LegalPanel
 import com.lumivance.app.ui.life.LifeHomeScreen
 import com.lumivance.app.ui.personal.PersonalMemoryScreen
 import com.lumivance.app.ui.privacy.PrivacyPanel
@@ -228,7 +229,8 @@ private fun DestinationScreen(
                 ExperienceSettings(experienceStore, onExperienceChanged)
                 SensitiveScreen(sensitiveStore)
                 PrivacyPanel()
-                EmptyState("账号", "访客身份；正式账号与云同步属后续合规轮次。")
+                LegalPanel()
+                EmptyState("账号", "访客身份；正式账号与云同步在渠道确认后推进。")
             }
         }
     }
