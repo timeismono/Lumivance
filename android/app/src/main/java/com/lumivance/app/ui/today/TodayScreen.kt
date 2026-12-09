@@ -21,20 +21,34 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.lumivance.app.data.LocalHomeStore
 import com.lumivance.app.data.LocalLifeStore
+import com.lumivance.app.data.LocalMemoryStore
+import com.lumivance.app.data.LocalPersonalStore
+import com.lumivance.app.data.LocalSuggest
 import com.lumivance.app.ui.components.EmptyState
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun TodayScreen(store: LocalLifeStore) {
+fun TodayScreen(
+    store: LocalLifeStore,
+    homeStore: LocalHomeStore? = null,
+    memoryStore: LocalMemoryStore? = null,
+    personalStore: LocalPersonalStore? = null,
+) {
     var tick by remember { mutableStateOf(0) }
     val dayKey = remember {
         Instant.now().atZone(ZoneId.systemDefault()).toLocalDate().toString()
     }
     val todos = remember(tick) { store.todayTodos(dayKey) }
     val schedules = remember(tick) { store.todaySchedules(dayKey) }
+    val suggestions = remember(tick) {
+        if (homeStore != null && memoryStore != null && personalStore != null) {
+            LocalSuggest.forToday(store, homeStore, memoryStore, personalStore)
+        } else emptyList()
+    }
     var draft by remember { mutableStateOf("") }
     var scheduleDraft by remember { mutableStateOf("") }
 
@@ -49,6 +63,14 @@ fun TodayScreen(store: LocalLifeStore) {
             "本地权威数据 · $dayKey（重启保留；默认同步关闭）",
             style = MaterialTheme.typography.bodySmall,
         )
+
+        if (suggestions.isNotEmpty()) {
+            Text("跨模块建议（仅提示，不自动执行）", style = MaterialTheme.typography.titleMedium)
+            suggestions.forEach { s ->
+                Text("· ${s.title}", style = MaterialTheme.typography.bodyMedium)
+                Text(s.reason, style = MaterialTheme.typography.bodySmall)
+            }
+        }
 
         Text("今日待办", style = MaterialTheme.typography.titleMedium)
         Row(

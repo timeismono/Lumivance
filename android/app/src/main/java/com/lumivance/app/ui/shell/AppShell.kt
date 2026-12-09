@@ -126,7 +126,12 @@ private fun DestinationScreen(
     onVisibilityChanged: () -> Unit,
 ) {
     when (destination) {
-        NavDestination.Today -> TodayScreen(lifeStore)
+        NavDestination.Today -> TodayScreen(
+            store = lifeStore,
+            homeStore = homeStore,
+            memoryStore = memoryStore,
+            personalStore = personalStore,
+        )
         NavDestination.Life -> LifeHomeScreen(homeStore)
         NavDestination.Assistant -> {
             var actionLog by remember { mutableStateOf("尚未触发动作") }

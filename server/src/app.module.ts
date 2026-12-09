@@ -11,6 +11,7 @@ import { LifeModule } from './life/life.module';
 import { MemoryModule } from './memory/memory.module';
 import { PersonalModule } from './personal/personal.module';
 import { SensitiveModule } from './sensitive/sensitive.module';
+import { SuggestModule } from './suggest/suggest.module';
 import { UiSchemaModule } from './ui-schema/ui-schema.module';
 
 @Module({
@@ -26,6 +27,7 @@ import { UiSchemaModule } from './ui-schema/ui-schema.module';
     SensitiveModule,
     PersonalModule,
     MemoryModule,
+    SuggestModule,
   ],
   controllers: [AppController],
   providers: [AppService],
