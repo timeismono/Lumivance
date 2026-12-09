@@ -154,12 +154,25 @@ async function main() {
   // Migration
   const catalog = await req('GET', '/v1/identity/migration/catalog');
   assert(catalog.json.categories?.length > 0, 'catalog');
+  // Cross-account without guest proof must fail (I04 ownership)
+  const denyPreview = await req('POST', '/v1/identity/migration/preview', {
+    token: reg2.accessToken,
+    body: {
+      sourceSpaceId: gSpace,
+      categories: ['life', 'personal'],
+      idempotencyKey: `e2e-deny:${gSpace}:${Date.now()}`,
+    },
+  });
+  assert(denyPreview.status >= 400, 'preview without proof denied');
+  L('migration preview without proof denied ok');
+
   const preview = await req('POST', '/v1/identity/migration/preview', {
     token: reg2.accessToken,
     body: {
       sourceSpaceId: gSpace,
       categories: ['life', 'personal'],
       idempotencyKey: `e2e:${gSpace}:${Date.now()}`,
+      sourceGuestAccessToken: gTok,
     },
   });
   assert(preview.status < 300, 'preview ' + preview.text);

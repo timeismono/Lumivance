@@ -1,0 +1,21 @@
+[2026-12-09T13:45:55.626Z] I04 regression base=http://127.0.0.1:3000
+[2026-12-09T13:45:55.838Z] PASS A0-capabilities-gate — payments/public email/NO_GO_PUBLIC
+[2026-12-09T13:45:55.986Z] PASS A1-register-new — user=2b6788e3-a146-4be7-8d21-91ff2b0332c5
+[2026-12-09T13:45:56.032Z] PASS A2-login-existing — existing account
+[2026-12-09T13:45:56.085Z] PASS A3-otp-wrong-and-replay — bad=400 good=201 replay=400
+[2026-12-09T13:45:56.122Z] PASS A4-recovery — recovery otp verify
+[2026-12-09T13:45:56.148Z] PASS A5-refresh-rotate-replay — rotated; old rejected
+[2026-12-09T13:45:56.163Z] PASS A6-logout-revoke — session revoked after logout
+[2026-12-09T13:45:56.221Z] PASS B1-guest-enter-save — space=1cc89a7b-68d4-4f54-89d8-ce113def59dc
+[2026-12-09T13:45:56.277Z] FAIL B2-cross-account-migrate-denied — cross migrate allowed
+[2026-12-09T13:45:57.055Z] PASS B3-i03-migration-suite — nested I03_E2E_PASS
+[2026-12-09T13:45:57.055Z] NOT_IMPLEMENTED B4-cloud-sync — cloud backup/sync not in Identity 3.1
+[2026-12-09T13:45:57.062Z] PASS C1-session-alive — me ok after re-login
+[2026-12-09T13:45:57.062Z] BLOCKED C2-android-cold-start-lock — requires device biometric interaction; covered manually in I04 evidence
+[2026-12-09T13:45:57.062Z] BLOCKED C3-keystore-exception — requires instrumented Keystore fault injection on device
+[2026-12-09T13:45:57.077Z] PASS D1-unauth-me — status=401
+[2026-12-09T13:45:57.077Z] PASS D2-cross-space — status=403
+[2026-12-09T13:45:57.096Z] PASS D3-script-email — normalized/no raw script echo
+[2026-12-09T13:46:02.011Z] PASS D4-release-guard-unit — jest release-guard
+[2026-12-09T13:46:02.011Z] BLOCKED D5-bridge-malicious-message — Android instrumented test required; ALLOWED whitelist verified in source audit
+[2026-12-09T13:46:02.011Z] SUMMARY PASS=14 FAIL=1 BLOCKED=3 NOT_IMPLEMENTED=1

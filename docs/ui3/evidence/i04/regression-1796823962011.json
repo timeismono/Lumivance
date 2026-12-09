@@ -1,0 +1,106 @@
+{
+  "base": "http://127.0.0.1:3000",
+  "results": [
+    {
+      "id": "A0-capabilities-gate",
+      "status": "PASS",
+      "detail": "payments/public email/NO_GO_PUBLIC"
+    },
+    {
+      "id": "A1-register-new",
+      "status": "PASS",
+      "detail": "user=2b6788e3-a146-4be7-8d21-91ff2b0332c5"
+    },
+    {
+      "id": "A2-login-existing",
+      "status": "PASS",
+      "detail": "existing account"
+    },
+    {
+      "id": "A3-otp-wrong-and-replay",
+      "status": "PASS",
+      "detail": "bad=400 good=201 replay=400"
+    },
+    {
+      "id": "A4-recovery",
+      "status": "PASS",
+      "detail": "recovery otp verify"
+    },
+    {
+      "id": "A5-refresh-rotate-replay",
+      "status": "PASS",
+      "detail": "rotated; old rejected"
+    },
+    {
+      "id": "A6-logout-revoke",
+      "status": "PASS",
+      "detail": "session revoked after logout"
+    },
+    {
+      "id": "B1-guest-enter-save",
+      "status": "PASS",
+      "detail": "space=1cc89a7b-68d4-4f54-89d8-ce113def59dc"
+    },
+    {
+      "id": "B2-cross-account-migrate-denied",
+      "status": "FAIL",
+      "detail": "cross migrate allowed"
+    },
+    {
+      "id": "B3-i03-migration-suite",
+      "status": "PASS",
+      "detail": "nested I03_E2E_PASS"
+    },
+    {
+      "id": "B4-cloud-sync",
+      "status": "NOT_IMPLEMENTED",
+      "detail": "cloud backup/sync not in Identity 3.1"
+    },
+    {
+      "id": "C1-session-alive",
+      "status": "PASS",
+      "detail": "me ok after re-login"
+    },
+    {
+      "id": "C2-android-cold-start-lock",
+      "status": "BLOCKED",
+      "detail": "requires device biometric interaction; covered manually in I04 evidence"
+    },
+    {
+      "id": "C3-keystore-exception",
+      "status": "BLOCKED",
+      "detail": "requires instrumented Keystore fault injection on device"
+    },
+    {
+      "id": "D1-unauth-me",
+      "status": "PASS",
+      "detail": "status=401"
+    },
+    {
+      "id": "D2-cross-space",
+      "status": "PASS",
+      "detail": "status=403"
+    },
+    {
+      "id": "D3-script-email",
+      "status": "PASS",
+      "detail": "normalized/no raw script echo"
+    },
+    {
+      "id": "D4-release-guard-unit",
+      "status": "PASS",
+      "detail": "jest release-guard"
+    },
+    {
+      "id": "D5-bridge-malicious-message",
+      "status": "BLOCKED",
+      "detail": "Android instrumented test required; ALLOWED whitelist verified in source audit"
+    }
+  ],
+  "counts": {
+    "PASS": 14,
+    "FAIL": 1,
+    "BLOCKED": 3,
+    "NOT_IMPLEMENTED": 1
+  }
+}

@@ -119,6 +119,7 @@ class IdentityApi(
         sourceSpaceId: String,
         categories: org.json.JSONArray,
         idempotencyKey: String,
+        sourceGuestAccessToken: String,
     ): JSONObject =
         request(
             "POST",
@@ -127,7 +128,8 @@ class IdentityApi(
             JSONObject()
                 .put("sourceSpaceId", sourceSpaceId)
                 .put("categories", categories)
-                .put("idempotencyKey", idempotencyKey),
+                .put("idempotencyKey", idempotencyKey)
+                .put("sourceGuestAccessToken", sourceGuestAccessToken),
         )
 
     fun migrationExecute(

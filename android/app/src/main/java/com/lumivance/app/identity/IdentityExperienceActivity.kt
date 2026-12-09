@@ -34,8 +34,12 @@ class IdentityExperienceActivity : FragmentActivity() {
     private var webView: WebView? = null
     private lateinit var onboarding: OnboardingStore
     private lateinit var sessionStore: SecureSessionStore
+    private lateinit var localLock: LocalLockStore
     private lateinit var bridge: IdentityBridge
     private var keepSplash = true
+    private var pendingEnterSource: String? = null
+    /** Avoid re-locking while finishing into Hybrid after a successful unlock. */
+    private var suppressRelockOnStop = false
     private val bootstrapIo = Executors.newSingleThreadExecutor()
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -51,14 +55,22 @@ class IdentityExperienceActivity : FragmentActivity() {
 
         onboarding = OnboardingStore(applicationContext)
         sessionStore = SecureSessionStore(applicationContext)
+        localLock = LocalLockStore(applicationContext)
 
         if (BuildConfig.DEBUG && intent?.getBooleanExtra(EXTRA_RESET_ONBOARDING, false) == true) {
             onboarding.resetForDebug()
             sessionStore.clear()
+            localLock.enabled = false
+            localLock.markLocked()
         }
 
         val apiBase = intent?.getStringExtra(EXTRA_API_BASE)?.ifBlank { null }
             ?: BuildConfig.IDENTITY_API_BASE
+        if (!BuildConfig.DEBUG && apiBase.startsWith("http://")) {
+            Toast.makeText(this, "正式构建禁止明文 HTTP 身份接口", Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
         val api = IdentityApi(apiBase)
 
         bridge = IdentityBridge(
@@ -85,7 +97,7 @@ class IdentityExperienceActivity : FragmentActivity() {
                     } else if (intent?.getBooleanExtra(EXTRA_STAY_ON_IDENTITY, false) == true) {
                         // keep
                     } else {
-                        enterApp(source)
+                        maybeEnterApp(source)
                     }
                 }
             },
@@ -98,8 +110,32 @@ class IdentityExperienceActivity : FragmentActivity() {
         )
         bridge.onBiometricUnlock = { cb ->
             runOnUiThread {
-                LocalBiometricGate.prompt(this) { ok, msg -> cb(ok, msg) }
+                LocalBiometricGate.prompt(this) { ok, msg ->
+                    if (ok) {
+                        localLock.markUnlocked()
+                        val pending = pendingEnterSource
+                        val lockRoute =
+                            intent?.getStringExtra(EXTRA_ROUTE) == "lock"
+                        if (pending != null) {
+                            pendingEnterSource = null
+                            enterApp(pending)
+                        } else if (lockRoute) {
+                            // Returned from Hybrid/shell lock gate — resume app shell.
+                            enterApp("local_unlock")
+                        }
+                    }
+                    cb(ok, msg)
+                }
             }
+        }
+        bridge.localLockStore = localLock
+        bridge.identityStateProvider = {
+            IdentitySessionState.fromStores(
+                onboarding,
+                sessionStore.read(),
+                localLock.requiresPrompt(),
+                networkOnline = null,
+            )
         }
 
         val forceShow = intent?.getBooleanExtra(EXTRA_FORCE_SHOW, false) == true
@@ -109,7 +145,7 @@ class IdentityExperienceActivity : FragmentActivity() {
                 runOnUiThread {
                     keepSplash = false
                     if (ok && sessionStore.read() != null) {
-                        enterApp("skip")
+                        maybeEnterApp("skip")
                     } else {
                         // Session revoked/expired — show identity UI again.
                         mountWebUi()
@@ -120,6 +156,30 @@ class IdentityExperienceActivity : FragmentActivity() {
         }
 
         mountWebUi()
+        // If lock required while showing identity UI, force lock route.
+        if (localLock.requiresPrompt()) {
+            webView?.postDelayed({
+                webView?.evaluateJavascript(
+                    "try{if(typeof window.__identityGo==='function')window.__identityGo('lock');}catch(e){}",
+                    null,
+                )
+            }, 400)
+        }
+    }
+
+    private fun maybeEnterApp(source: String) {
+        if (localLock.requiresPrompt()) {
+            pendingEnterSource = source
+            mountWebUi()
+            webView?.postDelayed({
+                webView?.evaluateJavascript(
+                    "try{if(typeof window.__identityGo==='function')window.__identityGo('lock');}catch(e){}",
+                    null,
+                )
+            }, 500)
+            return
+        }
+        enterApp(source)
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -139,8 +199,8 @@ class IdentityExperienceActivity : FragmentActivity() {
 
         val wv = WebView(this).also { webView = it }
         wv.setBackgroundColor(0xFF102A30.toInt())
-        // MuMu / low tile-memory WebView: software layer improves first-paint reliability.
-        wv.setLayerType(android.view.View.LAYER_TYPE_SOFTWARE, null)
+        // Prefer hardware; SOFTWARE on some MuMu builds yields blank first paint.
+        wv.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
         root.addView(
             wv,
             FrameLayout.LayoutParams(
@@ -251,11 +311,20 @@ class IdentityExperienceActivity : FragmentActivity() {
     }
 
     private fun enterApp(source: String) {
+        suppressRelockOnStop = true
         val i = Intent(this, HybridActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .putExtra(HybridActivity.EXTRA_FROM_IDENTITY, source)
         startActivity(i)
         finish()
+    }
+
+    override fun onStop() {
+        if (::localLock.isInitialized && localLock.enabled && !suppressRelockOnStop) {
+            // Re-lock when leaving foreground so resume cannot skip biometric.
+            localLock.markLocked()
+        }
+        super.onStop()
     }
 
     override fun onDestroy() {

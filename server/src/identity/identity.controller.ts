@@ -131,6 +131,7 @@ export class IdentityController {
       sourceSpaceId?: string;
       categories?: string[];
       idempotencyKey?: string;
+      sourceGuestAccessToken?: string;
     },
   ) {
     return this.center.migrationPreview(authorization, body || {});

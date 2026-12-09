@@ -239,6 +239,36 @@ class HybridActivity : ComponentActivity() {
         handleOpenExtra(intent)
     }
 
+    override fun onStop() {
+        // Local lock re-engages when leaving foreground; biometric ≠ server auth.
+        val lock = com.lumivance.app.identity.LocalLockStore(applicationContext)
+        if (lock.enabled) lock.markLocked()
+        super.onStop()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val lock = com.lumivance.app.identity.LocalLockStore(applicationContext)
+        if (lock.requiresPrompt()) {
+            startActivity(
+                Intent(this, com.lumivance.app.identity.IdentityExperienceActivity::class.java)
+                    .putExtra(
+                        com.lumivance.app.identity.IdentityExperienceActivity.EXTRA_FORCE_SHOW,
+                        true,
+                    )
+                    .putExtra(
+                        com.lumivance.app.identity.IdentityExperienceActivity.EXTRA_ROUTE,
+                        "lock",
+                    )
+                    .putExtra(
+                        com.lumivance.app.identity.IdentityExperienceActivity.EXTRA_STAY_ON_IDENTITY,
+                        true,
+                    ),
+            )
+            finish()
+        }
+    }
+
     private fun handleOpenExtra(intent: Intent?) {
         when (intent?.getStringExtra(EXTRA_OPEN)) {
             "identity" -> startActivity(

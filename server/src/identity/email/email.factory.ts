@@ -1,10 +1,11 @@
 import type { EmailProvider } from './email.provider';
 import { FileCaptureEmailProvider } from './file-capture.email.provider';
 import { SmtpEmailProvider } from './smtp.email.provider';
+import { isFileCaptureAllowed, resolveReleaseMode } from '../release-guard';
 
 /**
- * EMAIL_PROVIDER=file|smtp (default: file for safety without Mailpit).
- * SMTP_* for Mailpit: host 127.0.0.1 port 1025.
+ * EMAIL_PROVIDER=file|smtp
+ * Production: file/mailpit forbidden (see release-guard).
  */
 export function createEmailProvider(): EmailProvider {
   const mode = (process.env.EMAIL_PROVIDER || 'file').toLowerCase();
@@ -16,6 +17,11 @@ export function createEmailProvider(): EmailProvider {
       user: process.env.SMTP_USER || undefined,
       pass: process.env.SMTP_PASS || undefined,
     });
+  }
+  if (!isFileCaptureAllowed()) {
+    throw new Error(
+      `EMAIL_PROVIDER=${mode} not allowed in ${resolveReleaseMode()} — configure SMTP/provider`,
+    );
   }
   return new FileCaptureEmailProvider();
 }

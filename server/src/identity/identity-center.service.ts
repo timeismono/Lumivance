@@ -198,6 +198,8 @@ export class IdentityCenterService {
       sourceSpaceId?: string;
       categories?: string[];
       idempotencyKey?: string;
+      /** Active guest access token proving control of sourceSpaceId (I04). */
+      sourceGuestAccessToken?: string;
     },
   ) {
     const session = await this.requireSession(authorization);
@@ -212,8 +214,7 @@ export class IdentityCenterService {
       throw new BadRequestException({ code: 'SOURCE_SPACE_REQUIRED' });
     }
     // Source must be owned by a guest user that this caller explicitly names —
-    // for I03 we require the client to present the guest space id previously held
-    // locally, and we verify it exists and is a personal space not equal to target.
+    // and the caller must prove control via a still-valid guest access token (I04).
     if (sourceSpaceId === session.spaceId) {
       throw new BadRequestException({ code: 'SOURCE_EQUALS_TARGET' });
     }
@@ -231,6 +232,26 @@ export class IdentityCenterService {
       throw new BadRequestException({
         code: 'SOURCE_ALREADY_OWNED',
         message: 'Source space already belongs to this account',
+      });
+    }
+
+    const proof = (body.sourceGuestAccessToken || '').trim();
+    if (!proof) {
+      throw new ForbiddenException({
+        code: 'SOURCE_PROOF_REQUIRED',
+        message: 'Guest access token required to prove source space ownership',
+      });
+    }
+    const guestSession = await this.dbRepo.resolveAccessToken(proof);
+    if (
+      !guestSession ||
+      guestSession.kind !== 'guest' ||
+      guestSession.spaceId !== sourceSpaceId ||
+      guestSession.userId !== sourceSpace.ownerUserId
+    ) {
+      throw new ForbiddenException({
+        code: 'SOURCE_OWNERSHIP_DENIED',
+        message: 'Source guest token does not control the named space',
       });
     }
 
@@ -427,9 +448,16 @@ export class IdentityCenterService {
   async scanGuestSpace(authorization: string | undefined, spaceId?: string) {
     const session = await this.requireSession(authorization);
     const sid = (spaceId || session.spaceId).trim();
-    // Guests may only scan their own space; registered may scan a named source for preview prep
+    // Guests may only scan their own space.
     if (session.kind === 'guest' && sid !== session.spaceId) {
       throw new ForbiddenException({ code: 'FORBIDDEN' });
+    }
+    // Registered may only scan own space here; foreign guest scan requires migration preview + proof.
+    if (session.kind === 'registered' && sid !== session.spaceId) {
+      throw new ForbiddenException({
+        code: 'SOURCE_PROOF_REQUIRED',
+        message: 'Use migration/preview with sourceGuestAccessToken to inspect foreign guest data',
+      });
     }
     if (session.kind === 'registered' && sid === session.spaceId) {
       return {

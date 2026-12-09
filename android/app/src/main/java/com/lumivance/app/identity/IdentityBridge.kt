@@ -20,6 +20,8 @@ class IdentityBridge(
     private val appContext: android.content.Context? = null,
 ) {
     private val io = Executors.newSingleThreadExecutor()
+    var localLockStore: LocalLockStore? = null
+    var identityStateProvider: (() -> IdentitySessionState)? = null
 
     fun handle(raw: String, reply: (String) -> Unit) {
         val json = runCatching { JSONObject(raw) }.getOrNull()
@@ -141,10 +143,17 @@ class IdentityBridge(
                     reply(authError("invalid_source", "缺少源空间"))
                     return
                 }
+                val proof =
+                    json.optString("sourceGuestAccessToken").ifBlank { null }
+                        ?: sessionStore.read()?.previousGuestAccessToken
+                if (proof.isNullOrBlank()) {
+                    reply(authError("source_proof_required", "缺少访客源凭证，无法证明空间所有权"))
+                    return
+                }
                 io.execute {
                     reply(
                         runAuthedJson("migrationPreview") {
-                            api.migrationPreview(it, sourceSpaceId, categories, idem)
+                            api.migrationPreview(it, sourceSpaceId, categories, idem, proof)
                         },
                     )
                 }
@@ -189,6 +198,7 @@ class IdentityBridge(
             }
             "biometricUnlock" -> {
                 onBiometricUnlock?.invoke { ok, msg ->
+                    if (ok) localLockStore?.markUnlocked()
                     reply(
                         JSONObject()
                             .put("type", "biometricUnlockResult")
@@ -203,6 +213,38 @@ class IdentityBridge(
                         .put("ok", false)
                         .put("message", "当前界面未绑定生物识别提示")
                         .put("serverAuthenticated", false)
+                        .toString(),
+                )
+            }
+            "setLocalLock" -> {
+                val enabled = json.optBoolean("enabled", false)
+                localLockStore?.enabled = enabled
+                if (!enabled) localLockStore?.markUnlocked()
+                else localLockStore?.markLocked()
+                audit("ok", "setLocalLock", "enabled=$enabled")
+                reply(
+                    JSONObject()
+                        .put("type", "setLocalLockResult")
+                        .put("ok", true)
+                        .put("enabled", enabled)
+                        .put("serverAuthenticated", false)
+                        .toString(),
+                )
+            }
+            "identityState" -> {
+                val st = identityStateProvider?.invoke()
+                reply(
+                    JSONObject()
+                        .put("type", "identityState")
+                        .put("ok", true)
+                        .put("onboardingDone", st?.onboardingDone == true)
+                        .put("auth", st?.auth?.name ?: "NONE")
+                        .put("localLock", st?.localLock?.name ?: "OFF")
+                        .put("network", st?.network?.name ?: "UNKNOWN")
+                        .put("migration", st?.migration?.name ?: "IDLE")
+                        .put("service", st?.service?.name ?: "OK")
+                        .put("suggestedRoute", st?.suggestedRoute())
+                        .put("canAccessAppShell", st?.canAccessAppShell() == true)
                         .toString(),
                 )
             }
@@ -342,9 +384,16 @@ class IdentityBridge(
             val wasGuest = existing?.kind == "guest"
             val prevGuestSpace =
                 if (wasGuest) existing?.spaceId else existing?.previousGuestSpaceId
+            val prevGuestAccess =
+                if (wasGuest) existing?.accessToken else existing?.previousGuestAccessToken
             val bundle = api.verifyOtp(challengeId, code, consent)
             // I03 owns guest→account data migration. Do not auto-merge or delete local life data.
-            persistBundle(bundle, "server", previousGuestSpaceId = prevGuestSpace)
+            persistBundle(
+                bundle,
+                "server",
+                previousGuestSpaceId = prevGuestSpace,
+                previousGuestAccessToken = prevGuestAccess,
+            )
             onboarding.onboardingCompleted = true
             onboarding.welcomeSeen = true
             audit("ok", "emailOtpVerify", "new=${bundle.isNewUser}")
@@ -404,6 +453,7 @@ class IdentityBridge(
         bundle: IdentityApi.SessionBundle,
         source: String,
         previousGuestSpaceId: String? = sessionStore.read()?.previousGuestSpaceId,
+        previousGuestAccessToken: String? = sessionStore.read()?.previousGuestAccessToken,
     ) {
         sessionStore.write(
             SecureSessionStore.Session(
@@ -416,6 +466,7 @@ class IdentityBridge(
                 kind = bundle.kind,
                 source = source,
                 previousGuestSpaceId = previousGuestSpaceId,
+                previousGuestAccessToken = previousGuestAccessToken,
             ),
         )
     }
@@ -512,6 +563,8 @@ class IdentityBridge(
             "migrationExecute",
             "biometricStatus",
             "biometricUnlock",
+            "setLocalLock",
+            "identityState",
         )
     }
 }

@@ -1,0 +1,8 @@
+device=V2344A
+android=12
+api_reported=via getprop
+method=force-stop + am start + screencap wall clock
+cold_start_wall_ms=3027
+cold_start_wall_ms=4004
+cold_start_wall_ms=1761
+note=wall clock includes adb IPC; not forged FPS
