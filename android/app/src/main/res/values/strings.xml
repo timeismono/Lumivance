@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Lumivance</string>
+    <string name="compose_legacy_label">Lumivance Compose</string>
     <string name="visual_parity_label">Lumivance Visual Parity</string>
 </resources>

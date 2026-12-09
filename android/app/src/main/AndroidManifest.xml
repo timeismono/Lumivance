@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- WebViewAssetLoader uses a virtual https host; no remote main UI is loaded. -->
+    <!-- WebViewAssetLoader virtual https host; main UI is packaged assets only. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
@@ -9,16 +9,32 @@
         android:supportsRtl="true"
         android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
+
+        <!-- P1 product entry: Hybrid Web UI + HostBridge -->
         <activity
-            android:name=".MainActivity"
-            android:exported="true">
+            android:name=".hybrid.HybridActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 
-        <!-- UI 3.2 Visual Parity lab — independent host; does not replace product UI. -->
+        <!-- Retained Compose shell (U01 business / legacy). Not deleted. -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="@string/compose_legacy_label">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Visual parity lab host (experiment APK entry retained for A/B). -->
         <activity
             android:name=".visualparity.VisualParityActivity"
             android:exported="true"
