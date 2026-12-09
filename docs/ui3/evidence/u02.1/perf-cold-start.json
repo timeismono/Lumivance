@@ -1,0 +1,62 @@
+[
+  {
+    "n": 1,
+    "TotalTimeMs": 2451,
+    "WaitTimeMs": 2458
+  },
+  {
+    "n": 2,
+    "TotalTimeMs": 2818,
+    "WaitTimeMs": 2838
+  },
+  {
+    "n": 3,
+    "TotalTimeMs": 1459,
+    "WaitTimeMs": 1474
+  },
+  {
+    "n": 4,
+    "TotalTimeMs": 2304,
+    "WaitTimeMs": 2316
+  },
+  {
+    "n": 5,
+    "TotalTimeMs": 1604,
+    "WaitTimeMs": 1614
+  },
+  {
+    "n": 6,
+    "TotalTimeMs": 2217,
+    "WaitTimeMs": 2228
+  },
+  {
+    "n": 7,
+    "TotalTimeMs": 1574,
+    "WaitTimeMs": 1580
+  },
+  {
+    "n": 8,
+    "TotalTimeMs": 2125,
+    "WaitTimeMs": 2139
+  },
+  {
+    "n": 9,
+    "TotalTimeMs": 1720,
+    "WaitTimeMs": 1726
+  },
+  {
+    "n": 10,
+    "TotalTimeMs": 1983,
+    "WaitTimeMs": 1990
+  },
+  {
+    "n": 11,
+    "TotalTimeMs": 1421,
+    "WaitTimeMs": 1424
+  },
+  {
+    "n": 12,
+    "TotalTimeMs": 2327,
+    "WaitTimeMs": 2333
+  }
+]

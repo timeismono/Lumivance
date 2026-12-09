@@ -1,0 +1,22 @@
+[
+  {
+    "page": "life",
+    "tapToSettleMs": 1018
+  },
+  {
+    "page": "assistant",
+    "tapToSettleMs": 930
+  },
+  {
+    "page": "memory",
+    "tapToSettleMs": 984
+  },
+  {
+    "page": "me",
+    "tapToSettleMs": 923
+  },
+  {
+    "page": "today",
+    "tapToSettleMs": 921
+  }
+]

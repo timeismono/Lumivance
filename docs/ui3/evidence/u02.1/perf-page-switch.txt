@@ -1,0 +1,10 @@
+
+page      tapToSettleMs
+----      -------------
+life               1018
+assistant           930
+memory              984
+me                  923
+today               921
+
+

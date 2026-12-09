@@ -70,15 +70,56 @@
 
   function applyExperienceFlags() {
     var ex = proj.experience || (proj.me && proj.me.experience) || {};
+    var large = !!(ex.largeText || (typeof state !== "undefined" && state.large));
     document.body.classList.toggle("u02-reduce", !!ex.reduceMotion);
-    document.body.classList.toggle("u02-large", false);
-    if (ex.highContrast) document.documentElement.dataset.contrast = "1";
-    else delete document.documentElement.dataset.contrast;
+    document.body.classList.toggle("u02-large", large);
+    if (ex.highContrast) {
+      document.documentElement.dataset.contrast = "1";
+      if (typeof state !== "undefined") state.theme = "contrast";
+    } else {
+      delete document.documentElement.dataset.contrast;
+    }
     if (typeof state !== "undefined") {
       if (ex.reduceMotion) state.motion = false;
-      if (ex.themeMode === "DARK") state.theme = "dark";
-      if (ex.themeMode === "LIGHT") state.theme = "light";
+      if (ex.themeMode === "DARK" && !ex.highContrast) state.theme = "dark";
+      if (ex.themeMode === "LIGHT" && !ex.highContrast) state.theme = "light";
+      if (large) state.large = true;
     }
+  }
+
+  function promptSheet(title, placeholder, cb) {
+    var existing = document.getElementById("u02prompt");
+    if (existing) existing.remove();
+    var wrap = document.createElement("div");
+    wrap.id = "u02prompt";
+    wrap.className = "modal";
+    wrap.innerHTML =
+      '<div class="sheet" role="dialog" aria-modal="true">' +
+      "<h2>" +
+      esc(title || "输入") +
+      "</h2>" +
+      '<input class="input" id="u02promptInput" type="text" placeholder="' +
+      esc(placeholder || "") +
+      '" autocomplete="off" />' +
+      '<div class="actions">' +
+      '<button class="secondary" data-u02-prompt="cancel">取消</button>' +
+      '<button class="primary" data-u02-prompt="ok">确定</button>' +
+      "</div></div>";
+    document.body.appendChild(wrap);
+    var input = document.getElementById("u02promptInput");
+    var finish = function (val) {
+      wrap.remove();
+      cb(val);
+    };
+    wrap.addEventListener("click", function (ev) {
+      var t = ev.target.getAttribute("data-u02-prompt");
+      if (t === "cancel") finish(null);
+      else if (t === "ok") finish((input && input.value ? String(input.value).trim() : "") || null);
+      else if (ev.target === wrap) finish(null);
+    });
+    setTimeout(function () {
+      if (input) input.focus();
+    }, 50);
   }
 
   function requestAll() {
@@ -551,14 +592,15 @@
             },
           );
         } else if (act === "todo-add") {
-          var title = window.prompt("新待办标题");
-          if (!title) return;
-          post(
-            { type: "capabilityIntent", capabilityId: "todo.create", params: { title: title } },
-            function () {
-              toast("已提交审批：创建待办");
-            },
-          );
+          promptSheet("新待办标题", "例如：整理书桌", function (title) {
+            if (!title) return;
+            post(
+              { type: "capabilityIntent", capabilityId: "todo.create", params: { title: title } },
+              function () {
+                toast("已提交审批：创建待办");
+              },
+            );
+          });
         } else if (act === "life-filter") {
           lifeFilter = el.getAttribute("data-filter") || "全部";
           safeRender(false);
@@ -570,19 +612,22 @@
           memoryTab = el.getAttribute("data-tab") || "日记";
           safeRender(false);
         } else if (act === "diary-new") {
-          var t = window.prompt("日记标题");
-          var b = t ? window.prompt("日记内容") : null;
-          if (!t || !b) return;
-          post(
-            {
-              type: "capabilityIntent",
-              capabilityId: "diary.create",
-              params: { title: t, body: b },
-            },
-            function () {
-              toast("已提交审批：写日记");
-            },
-          );
+          promptSheet("日记标题", "给这段时光起个名字", function (t) {
+            if (!t) return;
+            promptSheet("日记内容", "写一点想留下的话", function (b) {
+              if (!b) return;
+              post(
+                {
+                  type: "capabilityIntent",
+                  capabilityId: "diary.create",
+                  params: { title: t, body: b },
+                },
+                function () {
+                  toast("已提交审批：写日记");
+                },
+              );
+            });
+          });
         } else if (act === "open-identity") {
           post({ type: "openIdentity" });
         } else if (act === "open-identity-devices") {

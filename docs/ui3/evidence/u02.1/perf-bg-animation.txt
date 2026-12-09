@@ -1,0 +1,1 @@
+living-shell.js pauses orb canvas on document.visibilityState=hidden (verified in source). Home key sent; MuMu cannot prove GPU pause without systrace — marked OBSERVED_VIA_CODE.

@@ -1,0 +1,1 @@
+median_skip2=1720ms mean=1873.4ms min=1421 max=2327 i04_ref_median=3027ms note=MuMu≠real phone

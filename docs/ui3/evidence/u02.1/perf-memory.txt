@@ -1,0 +1,17 @@
+=== after cold launch ===
+  Native Heap    36620    36584        0        0    37444    57356     5809    47031
+           Java Heap:    29004                          43584
+         Native Heap:    36584                          37444
+            Graphics:        0                              0
+       Private Other:    13608
+              System:    40804
+           TOTAL PSS:   194216            TOTAL RSS:   286244      TOTAL SWAP (KB):        0
+
+=== after 10 page switches ===
+  Native Heap    35484    35448        0        0    36304    57356     5967    46948
+           Java Heap:    18576                          33260
+         Native Heap:    35448                          36304
+            Graphics:        0                              0
+       Private Other:    15592
+              System:    39105
+           TOTAL PSS:   182741            TOTAL RSS:   272584      TOTAL SWAP (KB):        0

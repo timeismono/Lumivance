@@ -1,0 +1,23 @@
+model=V2344A
+android=12
+sdk=32
+abi=x86_64
+Physical size: 1080x1920
+Physical density: 280
+Override density: 420
+meminfo=MemTotal:        4034432 kB; MemFree:         2766092 kB; MemAvailable:    3048420 kB; Buffers:             616 kB; Cached:           317356 kB
+cpu=processor	: 0; model name	: Intel(R) Core(TM) 5 220H; processor	: 1; model name	: Intel(R) Core(TM) 5 220H; processor	: 2; model name	: Intel(R) Core(TM) 5 220H; processor	: 3; model name	: Intel(R) Core(TM) 5 220H
+
+webview:
+Current WebView Update Service state
+  Multiprocess enabled: true
+  Current WebView package (name, version): (com.android.webview, 110.0.5481.154.1)
+  Minimum targetSdkVersion: 31
+  Minimum WebView version code: -1
+  Number of relros started: 2
+  Number of relros finished: 2
+  WebView package dirty: false
+  Any WebView package installed: true
+  Preferred WebView package (name, version): (com.android.webview, 110.0.5481.154.1)
+  WebView packages:
+    Valid package com.android.webview (versionName: 110.0.5481.154.1, versionCode: 548115537, targetSdkVersion: 33) is  installed/enabled for all users

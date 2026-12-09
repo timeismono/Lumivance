@@ -235,7 +235,39 @@ class HybridActivity : ComponentActivity() {
             @Suppress("DEPRECATION")
             allowUniversalAccessFromFileURLs = false
         }
-        wv.webChromeClient = WebChromeClient()
+        wv.webChromeClient = object : WebChromeClient() {
+            override fun onJsPrompt(
+                view: WebView?,
+                url: String?,
+                message: String?,
+                defaultValue: String?,
+                result: android.webkit.JsPromptResult?,
+            ): Boolean {
+                // Prefer in-app sheet; if legacy prompt fires, cancel without exposing asset host URL.
+                result?.cancel()
+                return true
+            }
+
+            override fun onJsAlert(
+                view: WebView?,
+                url: String?,
+                message: String?,
+                result: android.webkit.JsResult?,
+            ): Boolean {
+                result?.confirm()
+                return true
+            }
+
+            override fun onJsConfirm(
+                view: WebView?,
+                url: String?,
+                message: String?,
+                result: android.webkit.JsResult?,
+            ): Boolean {
+                result?.cancel()
+                return true
+            }
+        }
         wv.webViewClient = object : WebViewClientCompat() {
             override fun shouldInterceptRequest(
                 view: WebView,
@@ -307,7 +339,7 @@ class HybridActivity : ComponentActivity() {
     }
 
     private fun handleOpenExtra(intent: Intent?) {
-        when (intent?.getStringExtra(EXTRA_OPEN)) {
+        when (val open = intent?.getStringExtra(EXTRA_OPEN)) {
             "identity" -> startActivity(
                 Intent(this, com.lumivance.app.identity.IdentityExperienceActivity::class.java)
                     .putExtra(com.lumivance.app.identity.IdentityExperienceActivity.EXTRA_FORCE_SHOW, true),
@@ -322,6 +354,58 @@ class HybridActivity : ComponentActivity() {
                     ensureMicThenStart()
                 }, 1200)
             }
+            "today", "life", "assistant", "memory", "profile", "appearance", "about", "privacy" -> {
+                val page = open
+                webView?.postDelayed({
+                    webView?.evaluateJavascript(
+                        "try{if(typeof goTo==='function')goTo(${JSONObject.quote(page)});}catch(e){}",
+                        null,
+                    )
+                }, 900)
+            }
+            else -> {
+                val page = intent?.getStringExtra(EXTRA_PAGE)
+                if (!page.isNullOrBlank()) {
+                    webView?.postDelayed({
+                        webView?.evaluateJavascript(
+                            "try{if(typeof goTo==='function')goTo(${JSONObject.quote(page)});}catch(e){}",
+                            null,
+                        )
+                    }, 900)
+                }
+            }
+        }
+        val theme = intent?.getStringExtra(EXTRA_THEME)
+        if (!theme.isNullOrBlank()) {
+            webView?.postDelayed({
+                webView?.evaluateJavascript(
+                    """
+                    try{
+                      if(typeof state!=='undefined'){
+                        state.theme=${JSONObject.quote(theme)};
+                        if(typeof render==='function')render(false);
+                      }
+                    }catch(e){}
+                    """.trimIndent(),
+                    null,
+                )
+            }, 1100)
+        }
+        if (intent?.getBooleanExtra(EXTRA_LARGE, false) == true) {
+            webView?.postDelayed({
+                webView?.evaluateJavascript(
+                    "try{if(typeof state!=='undefined'){state.large=true;document.body.classList.add('u02-large');if(typeof render==='function')render(false);}}catch(e){}",
+                    null,
+                )
+            }, 1100)
+        }
+        if (intent?.getBooleanExtra(EXTRA_REDUCE_MOTION, false) == true) {
+            webView?.postDelayed({
+                webView?.evaluateJavascript(
+                    "try{if(typeof state!=='undefined'){state.motion=false;document.body.classList.add('u02-reduce');if(typeof render==='function')render(false);}}catch(e){}",
+                    null,
+                )
+            }, 1100)
         }
     }
 
@@ -445,9 +529,13 @@ class HybridActivity : ComponentActivity() {
     }
 
     companion object {
+        const val EXTRA_OPEN = "open"
+        const val EXTRA_PAGE = "page"
+        const val EXTRA_THEME = "theme"
+        const val EXTRA_LARGE = "large"
+        const val EXTRA_REDUCE_MOTION = "reduceMotion"
         const val EXTRA_SEED_TODO = "seedTodo"
         const val EXTRA_SEED_TITLE = "seedTitle"
-        const val EXTRA_OPEN = "open"
         const val EXTRA_FROM_IDENTITY = "fromIdentity"
     }
 }
