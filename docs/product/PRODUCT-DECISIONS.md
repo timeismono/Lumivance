@@ -21,7 +21,7 @@
 | PD-09 | 私人创造宣传 | **P24 已达成**：可宣传「经审批可发布私人功能」；未审批/仅 Test 仍不得称已上线 | ACCEPTED-DEFAULT | P23–P30 |
 | PD-10 | 包名 | 工程暂用 `com.lumivance.app`；上架前法律核验 | OPEN | P04/P29 |
 | PD-11 | 分发渠道 | 待用户确认大陆厂商商店 / Play 等 | OPEN | P29 |
-| PD-12 | 品牌终稿 | P05 出候选 token；P27 收敛 | OPEN | P05/P27 |
+| PD-12 | 品牌终稿 | **Beta 锁定**暖象牙 + 鼠尾草绿 / 浅暖棕 token 与字阶（见 DESIGN-SYSTEM）；上架前字体授权与商标仍属 PD-10 | ACCEPTED-DEFAULT | P05/P27 |
 
 ---
 

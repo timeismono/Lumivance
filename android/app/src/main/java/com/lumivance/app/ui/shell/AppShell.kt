@@ -21,8 +21,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.lumivance.app.data.LocalExperienceStore
+import com.lumivance.app.ui.a11y.minTouchTarget
 import com.lumivance.app.data.LocalHomeStore
 import com.lumivance.app.data.LocalLifeStore
 import com.lumivance.app.data.LocalMemoryStore
@@ -73,14 +76,26 @@ fun AppShell(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Lumivance") },
+                title = {
+                    Text(
+                        "Lumivance",
+                        modifier = Modifier.semantics {
+                            contentDescription = "Lumivance，Beta 试用"
+                        },
+                    )
+                },
                 actions = {
-                    TextButton(onClick = {
-                        experienceStore.resetToDefaults()
-                        current = NavDestination.Today.name
-                        navTick++
-                        onExperienceChanged()
-                    }) {
+                    TextButton(
+                        onClick = {
+                            experienceStore.resetToDefaults()
+                            current = NavDestination.Today.name
+                            navTick++
+                            onExperienceChanged()
+                        },
+                        modifier = Modifier
+                            .minTouchTarget()
+                            .semantics { contentDescription = "恢复默认体验" },
+                    ) {
                         Text("恢复默认")
                     }
                 },
@@ -89,11 +104,21 @@ fun AppShell(
         bottomBar = {
             NavigationBar {
                 visibleNav.forEach { item ->
+                    val selected = destination == item
                     NavigationBarItem(
-                        selected = destination == item,
+                        selected = selected,
                         onClick = { current = item.name },
-                        icon = { Text(item.label.take(1)) },
+                        icon = {
+                            Text(
+                                item.label.take(1),
+                                modifier = Modifier.semantics {
+                                    contentDescription =
+                                        if (selected) "当前：${item.label}" else item.label
+                                },
+                            )
+                        },
                         label = { Text(item.label) },
+                        modifier = Modifier.minTouchTarget(),
                     )
                 }
             }

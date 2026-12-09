@@ -33,7 +33,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             var themeTick by remember { mutableStateOf(0) }
             val themeMode = remember(themeTick) { experienceStore.themeMode() }
-            LumivanceTheme(themeMode = themeMode) {
+            val highContrast = remember(themeTick) { experienceStore.highContrast() }
+            LumivanceTheme(themeMode = themeMode, highContrast = highContrast) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     AppShell(
                         lifeStore = lifeStore,

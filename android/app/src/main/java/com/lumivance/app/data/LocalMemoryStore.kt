@@ -40,7 +40,12 @@ class LocalMemoryStore(context: Context) {
     fun create(content: String, purpose: String = "general"): Memory? {
         if (!isEnabled()) return null
         val row = Memory(UUID.randomUUID().toString(), content.trim(), purpose.trim(), "confirmed")
-        save(listOf(toJson(row)) + rawItems())
+        val existing = rawItems()
+        val merged = mutableListOf(toJson(row))
+        for (i in 0 until existing.length()) {
+            merged.add(existing.getJSONObject(i))
+        }
+        save(merged)
         return row
     }
 

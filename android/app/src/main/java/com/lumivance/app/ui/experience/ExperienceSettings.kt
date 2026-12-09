@@ -28,11 +28,12 @@ fun ExperienceSettings(
     var tick by remember { mutableStateOf(0) }
     val theme = remember(tick) { store.themeMode() }
     val density = remember(tick) { store.density() }
+    val highContrast = remember(tick) { store.highContrast() }
     val order = remember(tick) { store.navOrder() }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("个性化（E1/E2）", style = MaterialTheme.typography.titleMedium)
-        Text("隐藏入口不删数据；「我的」不可隐藏。", style = MaterialTheme.typography.bodySmall)
+        Text("隐藏入口不删数据；「我的」不可隐藏。跟随系统字体缩放。", style = MaterialTheme.typography.bodySmall)
 
         Text("主题", style = MaterialTheme.typography.titleSmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -70,6 +71,22 @@ fun ExperienceSettings(
                     }) { Text(label) }
                 }
             }
+        }
+
+        Text("可访问性", style = MaterialTheme.typography.titleSmall)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Checkbox(
+                checked = highContrast,
+                onCheckedChange = {
+                    store.setHighContrast(it)
+                    tick++
+                    onChanged()
+                },
+            )
+            Text("高对比度文字与背景")
         }
 
         Text("导航顺序 / 可见性", style = MaterialTheme.typography.titleSmall)

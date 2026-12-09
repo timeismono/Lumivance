@@ -14,6 +14,7 @@ secrets/
 *.iml
 .DS_Store
 Thumbs.db
+android/local.properties
 
 # Build / caches (future)
 **/build/

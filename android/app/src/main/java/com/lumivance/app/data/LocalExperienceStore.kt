@@ -39,6 +39,12 @@ class LocalExperienceStore(context: Context) {
             .apply()
     }
 
+    fun highContrast(): Boolean = prefs.getBoolean(KEY_HIGH_CONTRAST, false)
+
+    fun setHighContrast(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_HIGH_CONTRAST, enabled).apply()
+    }
+
     fun navOrder(): List<String> {
         val raw = prefs.getString(KEY_NAV_ORDER, null)
         if (raw.isNullOrBlank()) return DEFAULT_NAV.toList()
@@ -124,6 +130,7 @@ class LocalExperienceStore(context: Context) {
         val DEFAULT_HOME = listOf("greeting", "suggestions", "todos", "schedules")
         private const val KEY_THEME = "themeMode"
         private const val KEY_DENSITY = "density"
+        private const val KEY_HIGH_CONTRAST = "highContrast"
         private const val KEY_NAV_ORDER = "navOrder"
         private const val KEY_HIDDEN = "hiddenNav"
         private const val KEY_HOME = "homeSections"
