@@ -33,12 +33,22 @@
 | `openComposeLegacy` | → | 打开保留的 Compose 壳（调试/过渡） |
 | `queryProjection` | → | 只读投影（`resource=today` → 待办/日程摘要） |
 | `capabilityIntent` | → | 声明式意图；**一律**进原生审批，批准后由 [CapabilityExecutor] 写入 |
+| `voiceSession` | → | 语音会话 `action=start\|stop\|pause\|resume\|toggle\|query`；宿主推送 `voiceState` |
+| `openIdentity` | → | 打开原生 `IdentityGateActivity`（不接演示码 / 真实认证） |
+| `openGenerativeSandbox` | → | 打开**无 HostBridge** 的隔离 WebView 渲染声明式 plan |
 
-拒绝一切未列出的 `type`（`type_not_allowed`）。
+拒绝一切未列出的 `type`（`type_not_allowed`）。宿主 → Web 事件：`projection` / `projectionDirty` / `capabilityResult` / `voiceState`。
 
 ### P2 允许的 capabilityId
 
 `todo.create` / `todo.update` / `todo.delete` / `schedule.create` / `schedule.delete`
+
+### P3 隔离不变量（生成式 UI）
+
+1. `GenerativeSandboxActivity` **不**注册 `WebMessageListener` / `JavascriptInterface`。  
+2. 仅加载 `assets/sandbox/`；外链导航拒绝。  
+3. plan 组件白名单：`title` / `text` / `list` / `note`；禁止嵌套 `action` / `capabilityId`。  
+4. Identity 门：**禁止**把原型固定验证码接入生产路径。
 
 ## 4. 阶段
 
@@ -46,8 +56,8 @@
 |---|---|---|
 | P0 | Visual Parity 实验 APK | DONE |
 | P1 | 产品主入口切 Hybrid；HostBridge 契约+审计；Compose 保留为 Legacy | DONE |
-| **P2** | Web ↔ 待办/日程只读投影与受控写入（审批后） | **本轮** |
-| P3 | 语音 / Identity 原生接线；不可信生成式 UI 隔离 WebView | 未开始 |
+| P2 | Web ↔ 待办/日程只读投影与受控写入（审批后） | DONE |
+| **P3** | 语音 / Identity 原生接线；不可信生成式 UI 隔离 WebView | **本轮** |
 | P4 | React/TS 工程化视觉包（仍本地打包） | 未开始 |
 
 ## 5. 明确不做（本轮）

@@ -1,5 +1,6 @@
 package com.lumivance.app.hybrid
 
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -46,5 +47,58 @@ class HostBridgeSchemaTest {
             .put("capabilityId", "shell.exec")
             .put("params", JSONObject())
         assertFalse(HostBridgeSchema.validate("capabilityIntent", json))
+    }
+
+    @Test
+    fun acceptsVoiceActions() {
+        assertTrue(HostBridgeSchema.validate("voiceSession", JSONObject().put("action", "toggle")))
+        assertFalse(HostBridgeSchema.validate("voiceSession", JSONObject().put("action", "exec")))
+    }
+
+    @Test
+    fun acceptsOpenIdentity() {
+        assertTrue(HostBridgeSchema.validate("openIdentity", JSONObject()))
+    }
+
+    @Test
+    fun acceptsSafeSandboxPlan() {
+        val plan = JSONObject()
+            .put("schemaVersion", "0.1.0")
+            .put("planId", "x")
+            .put(
+                "components",
+                JSONArray().put(
+                    JSONObject()
+                        .put("type", "title")
+                        .put("props", JSONObject().put("text", "hi")),
+                ),
+            )
+        assertTrue(
+            HostBridgeSchema.validate(
+                "openGenerativeSandbox",
+                JSONObject().put("plan", plan),
+            ),
+        )
+    }
+
+    @Test
+    fun rejectsSandboxPlanWithAction() {
+        val plan = JSONObject()
+            .put("schemaVersion", "0.1.0")
+            .put(
+                "components",
+                JSONArray().put(
+                    JSONObject()
+                        .put("type", "title")
+                        .put("action", JSONObject().put("capabilityId", "todo.create"))
+                        .put("props", JSONObject().put("text", "hi")),
+                ),
+            )
+        assertFalse(
+            HostBridgeSchema.validate(
+                "openGenerativeSandbox",
+                JSONObject().put("plan", plan),
+            ),
+        )
     }
 }

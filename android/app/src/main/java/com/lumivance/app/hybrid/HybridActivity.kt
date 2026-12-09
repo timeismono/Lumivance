@@ -1,8 +1,10 @@
 package com.lumivance.app.hybrid
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.ViewGroup
 import android.webkit.WebChromeClient
@@ -14,6 +16,7 @@ import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
@@ -25,7 +28,7 @@ import com.lumivance.app.data.LocalLifeStore
 import org.json.JSONObject
 
 /**
- * Product hybrid shell: trusted local Web UI + [HostBridge] (P2 projection + approval).
+ * Product hybrid shell: trusted local Web UI + [HostBridge] (P3 voice / identity / sandbox).
  */
 class HybridActivity : ComponentActivity() {
 
@@ -34,6 +37,8 @@ class HybridActivity : ComponentActivity() {
     private lateinit var lifeStore: LocalLifeStore
     private lateinit var pendingStore: PendingCapabilityStore
     private lateinit var executor: CapabilityExecutor
+    private lateinit var voice: VoiceSessionController
+    private var pendingVoiceAfterPermission = false
 
     private val approvalLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -67,6 +72,26 @@ class HybridActivity : ComponentActivity() {
             }
         }
 
+    private val micPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted && pendingVoiceAfterPermission) {
+                pendingVoiceAfterPermission = false
+                pushHostEvent(voice.handle("start"))
+            } else if (!granted) {
+                pendingVoiceAfterPermission = false
+                pushHostEvent(
+                    JSONObject()
+                        .put("type", "voiceState")
+                        .put("state", "idle")
+                        .put("reason", "permission_denied")
+                        .put("asr", false)
+                        .put("tts", false)
+                        .put("stub", true)
+                        .put("caption", "需要麦克风权限才能开始语音会话"),
+                )
+            }
+        }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -78,6 +103,9 @@ class HybridActivity : ComponentActivity() {
         lifeStore = LocalLifeStore(applicationContext)
         pendingStore = PendingCapabilityStore(applicationContext)
         executor = CapabilityExecutor(lifeStore)
+        voice = VoiceSessionController(applicationContext) { evt ->
+            runOnUiThread { pushHostEvent(evt) }
+        }
         if (BuildConfig.DEBUG && intent?.getBooleanExtra(EXTRA_SEED_TODO, false) == true) {
             val title = intent.getStringExtra(EXTRA_SEED_TITLE)?.ifBlank { null } ?: "P2 本机投影验证"
             if (lifeStore.todayTodos().none { it.title == title }) {
@@ -89,6 +117,7 @@ class HybridActivity : ComponentActivity() {
             appContext = applicationContext,
             lifeStore = lifeStore,
             pendingStore = pendingStore,
+            voice = voice,
             onOpenComposeLegacy = {
                 startActivity(Intent(this, MainActivity::class.java))
             },
@@ -103,6 +132,16 @@ class HybridActivity : ComponentActivity() {
                             paramsPreview = pending.paramsJson.take(280),
                         ),
                     )
+                }
+            },
+            onOpenIdentity = {
+                runOnUiThread {
+                    startActivity(IdentityGateActivity.intent(this))
+                }
+            },
+            onOpenGenerativeSandbox = { planJson ->
+                runOnUiThread {
+                    startActivity(GenerativeSandboxActivity.intent(this, planJson))
                 }
             },
         )
@@ -159,7 +198,6 @@ class HybridActivity : ComponentActivity() {
 
             override fun onPageFinished(view: WebView, url: String) {
                 injectOverlay(view)
-                // Push projection from native (and stash if overlay not ready yet).
                 view.postDelayed({ pushProjection(view) }, 150)
                 view.postDelayed({ pushProjection(view) }, 600)
             }
@@ -178,6 +216,42 @@ class HybridActivity : ComponentActivity() {
         )
 
         wv.loadUrl(HostBridge.ENTRY_URL)
+        handleOpenExtra(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleOpenExtra(intent)
+    }
+
+    private fun handleOpenExtra(intent: Intent?) {
+        when (intent?.getStringExtra(EXTRA_OPEN)) {
+            "identity" -> startActivity(IdentityGateActivity.intent(this))
+            "sandbox" -> startActivity(GenerativeSandboxActivity.intent(this))
+            "voice" -> {
+                webView?.postDelayed({
+                    webView?.evaluateJavascript(
+                        "try{if(typeof goTo==='function')goTo('voice');}catch(e){}",
+                        null,
+                    )
+                    ensureMicThenStart()
+                }, 1200)
+            }
+        }
+    }
+
+    private fun ensureMicThenStart() {
+        val granted = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.RECORD_AUDIO,
+        ) == PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            pushHostEvent(voice.handle("start"))
+        } else {
+            pendingVoiceAfterPermission = true
+            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
     }
 
     private fun installMessageChannel(wv: WebView) {
@@ -196,12 +270,38 @@ class HybridActivity : ComponentActivity() {
                 return@addWebMessageListener
             }
             val raw = message.data ?: return@addWebMessageListener
+            // Intercept voice start to request permission from Activity context.
+            val json = runCatching { JSONObject(raw) }.getOrNull()
+            if (json?.optString("type") == "voiceSession") {
+                val action = json.optString("action")
+                if (action == "start" || action == "toggle" || action == "resume") {
+                    val granted = ContextCompat.checkSelfPermission(
+                        this,
+                        Manifest.permission.RECORD_AUDIO,
+                    ) == PackageManager.PERMISSION_GRANTED
+                    if (!granted) {
+                        pendingVoiceAfterPermission = true
+                        micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                        replyProxy.postMessage(
+                            JSONObject()
+                                .put("type", "voiceState")
+                                .put("state", "idle")
+                                .put("reason", "permission_needed")
+                                .put("asr", false)
+                                .put("tts", false)
+                                .put("stub", true)
+                                .put("caption", "正在请求麦克风权限…")
+                                .toString(),
+                        )
+                        return@addWebMessageListener
+                    }
+                }
+            }
             replyProxy.postMessage(bridge.handle(raw))
         }
     }
 
     private fun injectOverlay(view: WebView) {
-        // Load packaged overlay via AssetLoader URL fetch inside page — use evaluate of asset text.
         val overlay = runCatching {
             assets.open("visualparity/hybrid-overlay.js").bufferedReader().use { it.readText() }
         }.getOrNull() ?: return
@@ -230,13 +330,14 @@ class HybridActivity : ComponentActivity() {
         val payload = JSONObject.quote(evt.toString())
         w.post {
             w.evaluateJavascript(
-                "try{window.__lumivanceOnHostEvent && window.__lumivanceOnHostEvent($payload)}catch(e){}",
+                "try{window.__lumivanceOnHostEvent && window.__lumivanceOnHostEvent(JSON.parse($payload))}catch(e){}",
                 null,
             )
         }
     }
 
     override fun onDestroy() {
+        if (::voice.isInitialized) voice.release()
         webView?.apply {
             stopLoading()
             destroy()
@@ -248,5 +349,6 @@ class HybridActivity : ComponentActivity() {
     companion object {
         const val EXTRA_SEED_TODO = "seedTodo"
         const val EXTRA_SEED_TITLE = "seedTitle"
+        const val EXTRA_OPEN = "open"
     }
 }

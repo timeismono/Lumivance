@@ -29,6 +29,6 @@ MuMu 证据（`docs/ui3/evidence/hybrid-p2/`）：
 
 APK SHA-256：见同目录 `APK-SHA256.txt`
 
-## 下一阶段（P3，未开始）
+## 下一阶段
 
-语音 / Identity 原生接线；生成式 UI 隔离 WebView。
+P3 已完成：见 `UI3-HYBRID-P3-REPORT.md`。

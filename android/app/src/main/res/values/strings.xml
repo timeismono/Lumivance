@@ -4,4 +4,6 @@
     <string name="compose_legacy_label">Lumivance Compose</string>
     <string name="visual_parity_label">Lumivance Visual Parity</string>
     <string name="approval_label">确认操作</string>
+    <string name="identity_gate_label">身份入口</string>
+    <string name="sandbox_label">生成式 UI 沙箱</string>
 </resources>

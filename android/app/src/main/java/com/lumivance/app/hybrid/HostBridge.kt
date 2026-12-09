@@ -9,14 +9,17 @@ import java.io.File
 import java.time.Instant
 
 /**
- * Controlled host message router for the trusted local Web UI (P2).
+ * Controlled host message router for the trusted local Web UI (P3).
  */
 class HostBridge(
     private val appContext: Context,
     private val lifeStore: LocalLifeStore,
     private val pendingStore: PendingCapabilityStore,
+    private val voice: VoiceSessionController,
     private val onOpenComposeLegacy: () -> Unit = {},
     private val onRequestApproval: (PendingCapabilityStore.Pending) -> Unit = {},
+    private val onOpenIdentity: () -> Unit = {},
+    private val onOpenGenerativeSandbox: (String?) -> Unit = {},
 ) {
     fun handle(raw: String): String {
         val json = runCatching { JSONObject(raw) }.getOrNull()
@@ -72,6 +75,22 @@ class HostBridge(
                 }
             }
             "capabilityIntent" -> handleCapabilityIntent(json)
+            "voiceSession" -> {
+                val action = json.getString("action")
+                audit("ok", type, action)
+                voice.handle(action).toString()
+            }
+            "openIdentity" -> {
+                audit("ok", type, null)
+                onOpenIdentity()
+                JSONObject().put("type", "ack").put("opened", "identity_gate").toString()
+            }
+            "openGenerativeSandbox" -> {
+                val plan = json.optJSONObject("plan")
+                audit("ok", type, plan?.optString("planId")?.ifBlank { null })
+                onOpenGenerativeSandbox(plan?.toString())
+                JSONObject().put("type", "ack").put("opened", "generative_sandbox").toString()
+            }
             else -> error("type_not_allowed")
         }
     }
@@ -87,7 +106,6 @@ class HostBridge(
             audit("reject", "capabilityIntent", "params_invalid:$capabilityId")
             return error("params_invalid")
         }
-        // All writes require native approval in P2 (ignore client requiresApproval=false).
         val pending = pendingStore.enqueue(capabilityId, params)
         audit(
             "intent",
@@ -135,7 +153,7 @@ class HostBridge(
     }
 
     companion object {
-        const val BRIDGE_VERSION = "2"
+        const val BRIDGE_VERSION = "3"
         const val CHANNEL_NAME = "LumivanceHost"
         const val ASSET_HOST = "appassets.androidplatform.net"
         const val ORIGIN = "https://$ASSET_HOST"
@@ -152,6 +170,9 @@ class HostBridge(
             "openComposeLegacy",
             "queryProjection",
             "capabilityIntent",
+            "voiceSession",
+            "openIdentity",
+            "openGenerativeSandbox",
         )
     }
 }

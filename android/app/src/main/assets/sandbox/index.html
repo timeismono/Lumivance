@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Lumivance Sandbox</title>
+  <style>
+    :root { color: #202925; background: #e9ede8; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
+    body { margin: 0; padding: 20px 18px 40px; }
+    .eyebrow { font-size: 10px; letter-spacing: 2px; font-weight: 700; color: #73827b; text-transform: uppercase; }
+    h1 { font-size: 24px; letter-spacing: -0.6px; margin: 8px 0 12px; }
+    p { font-size: 14px; line-height: 1.65; color: #68766f; }
+    ul { padding-left: 18px; margin: 10px 0; }
+    li { margin: 6px 0; font-size: 14px; }
+    .card { background: #f7f7f2; border-radius: 16px; padding: 16px; margin-top: 14px; }
+    .warn { font-size: 12px; color: #335e50; margin-top: 18px; }
+    button { display: none; }
+  </style>
+</head>
+<body>
+  <div class="eyebrow">GENERATIVE UI / SANDBOX</div>
+  <div id="root"><p>等待宿主注入声明式 plan…</p></div>
+  <div class="warn">本上下文无 LumivanceHost。脚本无法申请麦克风、读写 LocalLifeStore 或打开审批。</div>
+  <script>
+    (function () {
+      function esc(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+      var ALLOWED = { title: 1, text: 1, list: 1, note: 1 };
+      window.__renderSandboxPlan = function (plan) {
+        var root = document.getElementById("root");
+        if (!root || !plan || !plan.components) {
+          root.innerHTML = "<p>无效 plan</p>";
+          return;
+        }
+        var html = '<div class="card">';
+        html += '<div class="eyebrow">plan ' + esc(plan.planId || "") + " · schema " + esc(plan.schemaVersion || "") + "</div>";
+        for (var i = 0; i < plan.components.length; i++) {
+          var c = plan.components[i] || {};
+          if (!ALLOWED[c.type]) continue;
+          var props = c.props || {};
+          if (c.type === "title") html += "<h1>" + esc(props.text || "") + "</h1>";
+          else if (c.type === "text" || c.type === "note") html += "<p>" + esc(props.text || "") + "</p>";
+          else if (c.type === "list") {
+            var items = props.items || [];
+            html += "<ul>";
+            for (var j = 0; j < items.length; j++) html += "<li>" + esc(items[j]) + "</li>";
+            html += "</ul>";
+          }
+        }
+        html += "</div>";
+        root.innerHTML = html;
+      };
+    })();
+  </script>
+</body>
+</html>
