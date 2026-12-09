@@ -1,0 +1,2 @@
+expired status=400 code=OTP_EXPIRED
+concurrent statuses=201,400 codes=ok,OTP_CONSUMED

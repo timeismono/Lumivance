@@ -1,0 +1,18 @@
+[2026-12-09T09:51:19.958Z] I02 E2E base=http://127.0.0.1:3000
+[2026-12-09T09:51:20.248Z] capabilities 200 {"guest":true,"emailOtp":true,"password":false,"phoneOtp":false,"passkey":false,"googleOAuth":false,"wechatOAuth":false,"biometricUnlock":false,"mfa":false,"emailProvider":"file-capture","durableDatabase":true,"publicLaunchHint":"NO_GO_PUBLIC","paymentsEnabled":false}
+[2026-12-09T09:51:20.941Z] guest ok user=1c256de1-6f7f-4d48-a6e6-5fb27a465d23 kind=guest
+[2026-12-09T09:51:21.653Z] mail captured for i02.new.1796809879957@example.com code=****** (masked) file=2026-12-09T09-51-21-637Z_216da8cc-80ea-49d2-aa9e-b4b097d36e61.json
+[2026-12-09T09:51:21.748Z] register ok user=c996284a-ea39-48e2-8c8e-60f5d4430611
+[2026-12-09T09:51:21.788Z] mail captured for i02.new.1796809879957@example.com code=****** (masked) file=2026-12-09T09-51-21-774Z_6f7e1e86-e524-4d7f-abea-1a76e5849769.json
+[2026-12-09T09:51:21.816Z] login ok user=c996284a-ea39-48e2-8c8e-60f5d4430611
+[2026-12-09T09:51:21.866Z] wrong code rejected status=400 code=OTP_INVALID
+[2026-12-09T09:51:21.909Z] correct after wrong ok new=true
+[2026-12-09T09:51:21.933Z] reuse rejected OTP_CONSUMED
+[2026-12-09T09:51:21.981Z] resend cooldown RESEND_COOLDOWN
+[2026-12-09T09:51:22.041Z] refresh rotate + replay detection ok
+[2026-12-09T09:51:22.063Z] logout ok
+[2026-12-09T09:51:22.105Z] mail captured for i02.iso1.1796809882063@example.com code=****** (masked) file=2026-12-09T09-51-22-083Z_7f98bfeb-3576-44bf-b648-e22e55f67665.json
+[2026-12-09T09:51:22.192Z] mail captured for i02.iso2.1796809882150@example.com code=****** (masked) file=2026-12-09T09-51-22-171Z_82c16bab-7277-4643-802d-43a32b3a44f0.json
+[2026-12-09T09:51:22.230Z] isolation probe status=403
+[2026-12-09T09:51:22.232Z] unauthorized ok
+[2026-12-09T09:51:22.296Z] consent required ok
