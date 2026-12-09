@@ -1,0 +1,170 @@
+[2026-12-10T02:21:33.1825518+08:00] === U02.1 automation start ===
+[2026-12-10T02:21:33.5918027+08:00]     versionCode=32 minSdk=26 targetSdk=35
+[2026-12-10T02:21:33.5975706+08:00]     versionName=1.0.0-candidate
+[2026-12-10T02:21:33.6067357+08:00] ping host api
+[2026-12-10T02:21:33.8504340+08:00] {"guest":true,"emailOtp":true,"password":false,"phoneOtp":false,"passkey":false,"googleOAuth":false,"wechatOAuth":false,"biometricUnlock":true,"mfa":false,"emailProvider":"file-capture","durableDatabase":true,"publicLaunchHint":"NO_GO_PUBLIC","paymentsEnabled":false,"identityCenter":true,"sessionManagement":true,"guestMigration":true,"cloudSync":false,"backup":false,"biometricUnlockLocal":true,"publicEmailDelivery":false}
+[2026-12-10T02:21:44.5427614+08:00] shot 01-welcome bytes=0
+[2026-12-10T02:21:44.8868394+08:00] tap 540,1498 (0.5,0.78) size=1080x1920
+[2026-12-10T02:21:47.5250807+08:00] shot 02-welcome-after-tap bytes=0
+[2026-12-10T02:21:53.6039375+08:00] shot 03-guest bytes=0
+[2026-12-10T02:22:00.7576950+08:00] shot 04-guest-enter bytes=0
+[2026-12-10T02:22:06.8728052+08:00] shot 05-email bytes=0
+[2026-12-10T02:22:12.0813266+08:00] shot 06-methods bytes=0
+[2026-12-10T02:22:22.2603733+08:00] shot 10-today bytes=0
+[2026-12-10T02:22:22.6510616+08:00] tap 324,1786 (0.3,0.93) size=1080x1920
+[2026-12-10T02:22:26.2938732+08:00] shot 11-life bytes=0
+[2026-12-10T02:22:26.6361035+08:00] tap 540,1786 (0.5,0.93) size=1080x1920
+[2026-12-10T02:22:30.2104489+08:00] shot 12-assistant bytes=0
+[2026-12-10T02:22:30.5739010+08:00] tap 756,1786 (0.7,0.93) size=1080x1920
+[2026-12-10T02:22:34.1792282+08:00] shot 13-memory bytes=0
+[2026-12-10T02:22:34.5696141+08:00] tap 972,1786 (0.9,0.93) size=1080x1920
+[2026-12-10T02:22:38.2336910+08:00] shot 14-me bytes=0
+[2026-12-10T02:22:38.5488815+08:00] tap 540,806 (0.5,0.42) size=1080x1920
+[2026-12-10T02:22:43.1499367+08:00] shot 15-identity-center-attempt bytes=0
+[2026-12-10T02:22:51.1510794+08:00] tap 972,1786 (0.9,0.93) size=1080x1920
+[2026-12-10T02:22:53.5557135+08:00] tap 540,1056 (0.5,0.55) size=1080x1920
+[2026-12-10T02:22:57.2674839+08:00] shot 16-appearance-or-me bytes=0
+[2026-12-10T02:22:59.5119541+08:00] shot 17-after-back bytes=0
+[2026-12-10T02:23:01.9861804+08:00] shot 18-after-scroll bytes=0
+[2026-12-10T02:23:08.7911888+08:00] tap 540,1786 (0.5,0.93) size=1080x1920
+[2026-12-10T02:23:12.2242836+08:00] tap 540,1690 (0.5,0.88) size=1080x1920
+[2026-12-10T02:23:14.9318639+08:00] shot 19-assistant-keyboard bytes=0
+[2026-12-10T02:23:16.7469535+08:00] shot 20-assistant-typed bytes=0
+[2026-12-10T02:23:24.0030796+08:00] shot 21-identity-dark bytes=0
+[2026-12-10T02:23:29.9385433+08:00] shot 22-identity-contrast bytes=0
+[2026-12-10T02:23:35.8961507+08:00] shot 23-identity-large bytes=0
+[2026-12-10T02:23:41.9169200+08:00] shot 24-identity-reduce bytes=0
+[2026-12-10T02:23:50.0134097+08:00] shot 25-hybrid-final bytes=0
+[2026-12-10T02:23:59.4630469+08:00] tap 108,1786 (0.1,0.93) size=1080x1920
+[2026-12-10T02:24:00.7095013+08:00] tap 324,1786 (0.3,0.93) size=1080x1920
+[2026-12-10T02:24:01.9749758+08:00] tap 540,1786 (0.5,0.93) size=1080x1920
+[2026-12-10T02:24:03.2120101+08:00] tap 756,1786 (0.7,0.93) size=1080x1920
+[2026-12-10T02:24:04.4425258+08:00] tap 972,1786 (0.9,0.93) size=1080x1920
+[2026-12-10T02:24:10.7919825+08:00] flow bytes=7893788
+[2026-12-10T02:24:10.7948794+08:00] === automation done ===
+[2026-12-10T02:24:10.8152444+08:00] 
+[2026-12-10T02:24:41.0617291+08:00] === U02.1 automation start ===
+[2026-12-10T02:24:41.3962702+08:00]     versionCode=32 minSdk=26 targetSdk=35
+[2026-12-10T02:24:41.4005532+08:00]     versionName=1.0.0-candidate
+[2026-12-10T02:24:41.4071255+08:00] ping host api
+[2026-12-10T02:24:41.5440432+08:00] {"guest":true,"emailOtp":true,"password":false,"phoneOtp":false,"passkey":false,"googleOAuth":false,"wechatOAuth":false,"biometricUnlock":true,"mfa":false,"emailProvider":"file-capture","durableDatabase":true,"publicLaunchHint":"NO_GO_PUBLIC","paymentsEnabled":false,"identityCenter":true,"sessionManagement":true,"guestMigration":true,"cloudSync":false,"backup":false,"biometricUnlockLocal":true,"publicEmailDelivery":false}
+[2026-12-10T02:24:51.6586762+08:00] shot 01-welcome bytes=0
+[2026-12-10T02:24:52.0388104+08:00] tap 540,1498 (0.5,0.78) size=1080x1920
+[2026-12-10T02:24:54.6895087+08:00] shot 02-welcome-after-tap bytes=0
+[2026-12-10T02:25:00.8111669+08:00] shot 03-guest bytes=0
+[2026-12-10T02:25:08.1700786+08:00] shot 04-guest-enter bytes=0
+[2026-12-10T02:25:14.1040977+08:00] shot 05-email bytes=0
+[2026-12-10T02:25:19.1175977+08:00] shot 06-methods bytes=0
+[2026-12-10T02:25:29.2330217+08:00] shot 10-today bytes=0
+[2026-12-10T02:25:29.6632924+08:00] tap 324,1786 (0.3,0.93) size=1080x1920
+[2026-12-10T02:25:33.4634622+08:00] shot 11-life bytes=0
+[2026-12-10T02:25:33.8484198+08:00] tap 540,1786 (0.5,0.93) size=1080x1920
+[2026-12-10T02:25:37.5328451+08:00] shot 12-assistant bytes=0
+[2026-12-10T02:25:37.9209820+08:00] tap 756,1786 (0.7,0.93) size=1080x1920
+[2026-12-10T02:25:41.6015611+08:00] shot 13-memory bytes=0
+[2026-12-10T02:25:42.0157846+08:00] tap 972,1786 (0.9,0.93) size=1080x1920
+[2026-12-10T02:25:46.1081572+08:00] shot 14-me bytes=0
+[2026-12-10T02:25:46.5525793+08:00] tap 540,806 (0.5,0.42) size=1080x1920
+[2026-12-10T02:25:51.5807852+08:00] shot 15-identity-center-attempt bytes=0
+[2026-12-10T02:25:59.8214239+08:00] tap 972,1786 (0.9,0.93) size=1080x1920
+[2026-12-10T02:26:02.3681772+08:00] tap 540,1056 (0.5,0.55) size=1080x1920
+[2026-12-10T02:26:06.5315012+08:00] shot 16-appearance-or-me bytes=0
+[2026-12-10T02:26:08.8573070+08:00] shot 17-after-back bytes=0
+[2026-12-10T02:26:11.3300855+08:00] shot 18-after-scroll bytes=0
+[2026-12-10T02:26:18.1857188+08:00] tap 540,1786 (0.5,0.93) size=1080x1920
+[2026-12-10T02:26:21.5608495+08:00] tap 540,1690 (0.5,0.88) size=1080x1920
+[2026-12-10T02:26:24.6826879+08:00] shot 19-assistant-keyboard bytes=0
+[2026-12-10T02:26:27.3060819+08:00] shot 20-assistant-typed bytes=0
+[2026-12-10T02:26:34.5561418+08:00] shot 21-identity-dark bytes=0
+[2026-12-10T02:26:41.2488688+08:00] shot 22-identity-contrast bytes=0
+[2026-12-10T02:26:47.3475545+08:00] shot 23-identity-large bytes=0
+[2026-12-10T02:26:53.3655830+08:00] shot 24-identity-reduce bytes=0
+[2026-12-10T02:27:01.5752452+08:00] shot 25-hybrid-final bytes=0
+[2026-12-10T02:27:11.3623664+08:00] tap 108,1786 (0.1,0.93) size=1080x1920
+[2026-12-10T02:27:12.7271357+08:00] tap 324,1786 (0.3,0.93) size=1080x1920
+[2026-12-10T02:27:14.0461386+08:00] tap 540,1786 (0.5,0.93) size=1080x1920
+[2026-12-10T02:27:15.3236085+08:00] tap 756,1786 (0.7,0.93) size=1080x1920
+[2026-12-10T02:27:16.5815128+08:00] tap 972,1786 (0.9,0.93) size=1080x1920
+[2026-12-10T02:27:23.0437912+08:00] flow bytes=13876575
+[2026-12-10T02:27:23.0482849+08:00] === automation done ===
+[2026-12-10T02:27:23.1886127+08:00] 
+Name       Length
+----       ------
+_probe.png 185142
+
+
+
+[2026-12-10T02:27:45.5475035+08:00] === U02.1 automation start ===
+[2026-12-10T02:27:45.9610124+08:00]     versionCode=32 minSdk=26 targetSdk=35
+[2026-12-10T02:27:45.9646973+08:00]     versionName=1.0.0-candidate
+[2026-12-10T02:27:45.9702303+08:00] ping host api
+[2026-12-10T02:27:46.2061603+08:00] {"guest":true,"emailOtp":true,"password":false,"phoneOtp":false,"passkey":false,"googleOAuth":false,"wechatOAuth":false,"biometricUnlock":true,"mfa":false,"emailProvider":"file-capture","durableDatabase":true,"publicLaunchHint":"NO_GO_PUBLIC","paymentsEnabled":false,"identityCenter":true,"sessionManagement":true,"guestMigration":true,"cloudSync":false,"backup":false,"biometricUnlockLocal":true,"publicEmailDelivery":false}
+[2026-12-10T02:27:57.6592523+08:00] shot 01-welcome bytes=1389502
+[2026-12-10T02:27:58.1917939+08:00] tap 540,1498 (0.5,0.78) size=1080x1920
+[2026-12-10T02:28:00.9749229+08:00] shot 02-welcome-after-tap bytes=314504
+[2026-12-10T02:28:07.2302009+08:00] shot 03-guest bytes=331428
+[2026-12-10T02:28:14.5261033+08:00] shot 04-guest-enter bytes=331428
+[2026-12-10T02:28:20.8391360+08:00] shot 05-email bytes=274759
+[2026-12-10T02:28:26.1266673+08:00] shot 06-methods bytes=314767
+[2026-12-10T02:28:36.6186344+08:00] shot 10-today bytes=574858
+[2026-12-10T02:28:37.0515374+08:00] tap 324,1786 (0.3,0.93) size=1080x1920
+[2026-12-10T02:28:40.8914459+08:00] shot 11-life bytes=245043
+[2026-12-10T02:28:41.3202232+08:00] tap 540,1786 (0.5,0.93) size=1080x1920
+[2026-12-10T02:28:45.5280773+08:00] shot 12-assistant bytes=586810
+[2026-12-10T02:28:45.9207870+08:00] tap 756,1786 (0.7,0.93) size=1080x1920
+[2026-12-10T02:28:49.9562849+08:00] shot 13-memory bytes=248422
+[2026-12-10T02:28:50.2824407+08:00] tap 972,1786 (0.9,0.93) size=1080x1920
+[2026-12-10T02:28:54.4619913+08:00] shot 14-me bytes=586491
+[2026-12-10T02:28:54.8830954+08:00] tap 540,806 (0.5,0.42) size=1080x1920
+[2026-12-10T02:28:59.8405775+08:00] shot 15-identity-center-attempt bytes=575790
+[2026-12-10T02:29:07.9497644+08:00] tap 972,1786 (0.9,0.93) size=1080x1920
+[2026-12-10T02:29:10.3491462+08:00] tap 540,1056 (0.5,0.55) size=1080x1920
+[2026-12-10T02:29:14.2885670+08:00] shot 16-appearance-or-me bytes=243979
+[2026-12-10T02:29:16.3509539+08:00] shot 17-after-back bytes=239553
+[2026-12-10T02:29:18.8822444+08:00] shot 18-after-scroll bytes=586661
+[2026-12-10T02:29:25.8049291+08:00] tap 540,1786 (0.5,0.93) size=1080x1920
+[2026-12-10T02:29:29.1987113+08:00] tap 540,1690 (0.5,0.88) size=1080x1920
+[2026-12-10T02:29:32.2854095+08:00] shot 19-assistant-keyboard bytes=580330
+[2026-12-10T02:29:34.7003683+08:00] shot 20-assistant-typed bytes=581271
+[2026-12-10T02:29:42.6177255+08:00] shot 21-identity-dark bytes=1395979
+[2026-12-10T02:29:49.3330627+08:00] shot 22-identity-contrast bytes=1400129
+[2026-12-10T02:29:56.7389895+08:00] shot 23-identity-large bytes=1398028
+[2026-12-10T02:30:03.3561310+08:00] shot 24-identity-reduce bytes=1199676
+[2026-12-10T02:30:11.8324588+08:00] shot 25-hybrid-final bytes=579116
+[2026-12-10T02:30:21.3390778+08:00] tap 108,1786 (0.1,0.93) size=1080x1920
+[2026-12-10T02:30:22.6221867+08:00] tap 324,1786 (0.3,0.93) size=1080x1920
+[2026-12-10T02:30:23.8649406+08:00] tap 540,1786 (0.5,0.93) size=1080x1920
+[2026-12-10T02:30:25.2052850+08:00] tap 756,1786 (0.7,0.93) size=1080x1920
+[2026-12-10T02:30:26.5108799+08:00] tap 972,1786 (0.9,0.93) size=1080x1920
+[2026-12-10T02:30:33.0184181+08:00] flow bytes=14312146
+[2026-12-10T02:30:33.0272258+08:00] === automation done ===
+[2026-12-10T02:30:33.0478079+08:00] 
+Name                            Length
+----                            ------
+01-welcome-exec.png             232265
+01-welcome.png                 1389502
+02-welcome-after-tap.png        314504
+03-guest.png                    331428
+04-guest-enter.png              331428
+05-email.png                    274759
+06-methods.png                  314767
+10-today.png                    574858
+11-life.png                     245043
+12-assistant.png                586810
+13-memory.png                   248422
+14-me.png                       586491
+15-identity-center-attempt.png  575790
+16-appearance-or-me.png         243979
+17-after-back.png               239553
+18-after-scroll.png             586661
+19-assistant-keyboard.png       580330
+20-assistant-typed.png          581271
+21-identity-dark.png           1395979
+22-identity-contrast.png       1400129
+23-identity-large.png          1398028
+24-identity-reduce.png         1199676
+25-hybrid-final.png             579116
+_probe.png                      185142
+
+
+

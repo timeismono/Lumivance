@@ -1,0 +1,75 @@
+[2026-12-10T02:24:41.0617291+08:00] === U02.1 automation start ===
+12
+[2026-12-10T02:24:41.3962702+08:00]     versionCode=32 minSdk=26 targetSdk=35
+[2026-12-10T02:24:41.4005532+08:00]     versionName=1.0.0-candidate
+[2026-12-10T02:24:41.4071255+08:00] ping host api
+[2026-12-10T02:24:41.5440432+08:00] {"guest":true,"emailOtp":true,"password":false,"phoneOtp":false,"passkey":false,"googleOAuth":false,"wechatOAuth":false,"biometricUnlock":true,"mfa":false,"emailProvider":"file-capture","durableDatabase":true,"publicLaunchHint":"NO_GO_PUBLIC","paymentsEnabled":false,"identityCenter":true,"sessionManagement":true,"guestMigration":true,"cloudSync":false,"backup":false,"biometricUnlockLocal":true,"publicEmailDelivery":false}
+adb: error: failed to stat remote object '/sdcard/Download/u021-01-welcome.png': No such file or directory
+[2026-12-10T02:24:51.6586762+08:00] shot 01-welcome bytes=0
+[2026-12-10T02:24:52.0388104+08:00] tap 540,1498 (0.5,0.78) size=1080x1920
+adb: error: failed to stat remote object '/sdcard/Download/u021-02-welcome-after-tap.png': No such file or directory
+[2026-12-10T02:24:54.6895087+08:00] shot 02-welcome-after-tap bytes=0
+adb: error: failed to stat remote object '/sdcard/Download/u021-03-guest.png': No such file or directory
+[2026-12-10T02:25:00.8111669+08:00] shot 03-guest bytes=0
+adb: error: failed to stat remote object '/sdcard/Download/u021-04-guest-enter.png': No such file or directory
+[2026-12-10T02:25:08.1700786+08:00] shot 04-guest-enter bytes=0
+adb: error: failed to stat remote object '/sdcard/Download/u021-05-email.png': No such file or directory
+[2026-12-10T02:25:14.1040977+08:00] shot 05-email bytes=0
+adb: error: failed to stat remote object '/sdcard/Download/u021-06-methods.png': No such file or directory
+[2026-12-10T02:25:19.1175977+08:00] shot 06-methods bytes=0
+adb: error: failed to stat remote object '/sdcard/Download/u021-10-today.png': No such file or directory
+[2026-12-10T02:25:29.2330217+08:00] shot 10-today bytes=0
+[2026-12-10T02:25:29.6632924+08:00] tap 324,1786 (0.3,0.93) size=1080x1920
+adb: error: failed to stat remote object '/sdcard/Download/u021-11-life.png': No such file or directory
+[2026-12-10T02:25:33.4634622+08:00] shot 11-life bytes=0
+[2026-12-10T02:25:33.8484198+08:00] tap 540,1786 (0.5,0.93) size=1080x1920
+adb: error: failed to stat remote object '/sdcard/Download/u021-12-assistant.png': No such file or directory
+[2026-12-10T02:25:37.5328451+08:00] shot 12-assistant bytes=0
+[2026-12-10T02:25:37.9209820+08:00] tap 756,1786 (0.7,0.93) size=1080x1920
+adb: error: failed to stat remote object '/sdcard/Download/u021-13-memory.png': No such file or directory
+[2026-12-10T02:25:41.6015611+08:00] shot 13-memory bytes=0
+[2026-12-10T02:25:42.0157846+08:00] tap 972,1786 (0.9,0.93) size=1080x1920
+adb: error: failed to stat remote object '/sdcard/Download/u021-14-me.png': No such file or directory
+[2026-12-10T02:25:46.1081572+08:00] shot 14-me bytes=0
+[2026-12-10T02:25:46.5525793+08:00] tap 540,806 (0.5,0.42) size=1080x1920
+adb: error: failed to stat remote object '/sdcard/Download/u021-15-identity-center-attempt.png': No such file or directory
+[2026-12-10T02:25:51.5807852+08:00] shot 15-identity-center-attempt bytes=0
+[2026-12-10T02:25:59.8214239+08:00] tap 972,1786 (0.9,0.93) size=1080x1920
+[2026-12-10T02:26:02.3681772+08:00] tap 540,1056 (0.5,0.55) size=1080x1920
+adb: error: failed to stat remote object '/sdcard/Download/u021-16-appearance-or-me.png': No such file or directory
+[2026-12-10T02:26:06.5315012+08:00] shot 16-appearance-or-me bytes=0
+adb: error: failed to stat remote object '/sdcard/Download/u021-17-after-back.png': No such file or directory
+[2026-12-10T02:26:08.8573070+08:00] shot 17-after-back bytes=0
+adb: error: failed to stat remote object '/sdcard/Download/u021-18-after-scroll.png': No such file or directory
+[2026-12-10T02:26:11.3300855+08:00] shot 18-after-scroll bytes=0
+[2026-12-10T02:26:18.1857188+08:00] tap 540,1786 (0.5,0.93) size=1080x1920
+[2026-12-10T02:26:21.5608495+08:00] tap 540,1690 (0.5,0.88) size=1080x1920
+adb: error: failed to stat remote object '/sdcard/Download/u021-19-assistant-keyboard.png': No such file or directory
+[2026-12-10T02:26:24.6826879+08:00] shot 19-assistant-keyboard bytes=0
+adb: error: failed to stat remote object '/sdcard/Download/u021-20-assistant-typed.png': No such file or directory
+[2026-12-10T02:26:27.3060819+08:00] shot 20-assistant-typed bytes=0
+adb: error: failed to stat remote object '/sdcard/Download/u021-21-identity-dark.png': No such file or directory
+[2026-12-10T02:26:34.5561418+08:00] shot 21-identity-dark bytes=0
+adb: error: failed to stat remote object '/sdcard/Download/u021-22-identity-contrast.png': No such file or directory
+[2026-12-10T02:26:41.2488688+08:00] shot 22-identity-contrast bytes=0
+adb: error: failed to stat remote object '/sdcard/Download/u021-23-identity-large.png': No such file or directory
+[2026-12-10T02:26:47.3475545+08:00] shot 23-identity-large bytes=0
+adb: error: failed to stat remote object '/sdcard/Download/u021-24-identity-reduce.png': No such file or directory
+[2026-12-10T02:26:53.3655830+08:00] shot 24-identity-reduce bytes=0
+adb: error: failed to stat remote object '/sdcard/Download/u021-25-hybrid-final.png': No such file or directory
+[2026-12-10T02:27:01.5752452+08:00] shot 25-hybrid-final bytes=0
+[2026-12-10T02:27:11.3623664+08:00] tap 108,1786 (0.1,0.93) size=1080x1920
+[2026-12-10T02:27:12.7271357+08:00] tap 324,1786 (0.3,0.93) size=1080x1920
+[2026-12-10T02:27:14.0461386+08:00] tap 540,1786 (0.5,0.93) size=1080x1920
+[2026-12-10T02:27:15.3236085+08:00] tap 756,1786 (0.7,0.93) size=1080x1920
+[2026-12-10T02:27:16.5815128+08:00] tap 972,1786 (0.9,0.93) size=1080x1920
+/sdcard/u021-flow.mp4: 1 file pulled, 0 skipped. 46.3 MB/s (13876575 bytes in 0.286s)
+[2026-12-10T02:27:23.0437912+08:00] flow bytes=13876575
+[2026-12-10T02:27:23.0482849+08:00] === automation done ===
+[2026-12-10T02:27:23.1886127+08:00] 
+Name       Length
+----       ------
+_probe.png 185142
+
+
+

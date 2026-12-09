@@ -1,0 +1,18 @@
+MuMu ADB restore log — U02.1
+timestamp=2026-12-10T02:24:39.4978741+08:00
+device=127.0.0.1:16384 device product:PD2344 model:V2344A
+preferred_adb=D:\Program Files\Netease\MuMu Player 12\shell\adb.exe
+also_found=
+- D:\Program Files\Netease\MuMu Player 12\nx_device\12.0\shell\adb.exe
+- D:\Program Files\Netease\MuMu Player 12\nx_main\adb.exe
+- D:\Android\Sdk\platform-tools\adb.exe
+conflict_note=Multiple ADB binaries present; U02.1 uses MuMu Player 12\shell\adb.exe exclusively. PATH SDK adb may race server; prefer MuMu adb kill-server/start-server when reconnecting.
+screencap_note=/sdcard/ root write denied for screencap; using /sdcard/Download/
+
+--- restore complete 2026-12-10T02:44:59.6154314+08:00 ---
+devices:
+List of devices attached
+127.0.0.1:16384        device product:PD2344 model:V2344A device:PD2344 transport_id:3
+
+install: overwrite Lumivance-u02.1-debug.apk SHA256=8CF36BEE4A172062D25D58F0B02817003C3FBB4114212B6127B56CF6FA0C55BF
+postgres: restarted via C:\pgsql\bin\pg_ctl
