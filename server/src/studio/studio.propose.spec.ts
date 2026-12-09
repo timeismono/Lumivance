@@ -15,4 +15,11 @@ describe('proposeFromRequirement', () => {
     expect(result.ok).toBe(false);
     expect(result.reason).toBe('forbidden_capability_request');
   });
+
+  it('rejects external agent market / wasm style requests (P26)', () => {
+    const market = proposeFromRequirement('接入外部 Agent 市场插件');
+    expect(market.ok).toBe(false);
+    const wasm = proposeFromRequirement('用 wasm 沙箱跑用户脚本');
+    expect(wasm.ok).toBe(false);
+  });
 });

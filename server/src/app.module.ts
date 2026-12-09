@@ -8,6 +8,7 @@ import { ExportModule } from './export/export.module';
 import { IdentityModule } from './identity/identity.module';
 import { AgentModule } from './agent/agent.module';
 import { ExperienceModule } from './experience/experience.module';
+import { ExtensionsModule } from './extensions/extensions.module';
 import { HomeModule } from './home/home.module';
 import { LifeModule } from './life/life.module';
 import { MemoryModule } from './memory/memory.module';
@@ -36,6 +37,7 @@ import { UiSchemaModule } from './ui-schema/ui-schema.module';
     ModulesModule,
     StudioModule,
     AgentModule,
+    ExtensionsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

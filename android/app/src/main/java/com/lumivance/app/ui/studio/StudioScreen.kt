@@ -52,8 +52,14 @@ fun StudioPanel(
 
 object StudioLocalPreview {
     fun fromRequirement(text: String): String {
-        if (text.contains("任意代码") || text.contains("shell", ignoreCase = true)) {
-            return "已拒绝：禁止可执行代码/Shell 类需求"
+        if (
+            text.contains("任意代码") ||
+            text.contains("shell", ignoreCase = true) ||
+            text.contains("wasm", ignoreCase = true) ||
+            text.contains("Agent 市场") ||
+            text.contains("外部agent", ignoreCase = true)
+        ) {
+            return "已拒绝：E4/外部互通延后（P26）；仅声明式模块"
         }
         val name = when {
             text.contains("钓鱼") -> "钓鱼日志"

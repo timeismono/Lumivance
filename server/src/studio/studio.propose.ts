@@ -94,8 +94,12 @@ export function proposeFromRequirement(requirement: string): ProposalResult {
     };
   }
 
-  // Hard reject jailbreak-ish code requests
-  if (/脚本|任意代码|shell|eval\(|javascript|下载执行/i.test(text)) {
+  // Hard reject jailbreak-ish code / E4 requests (P26 boundary)
+  if (
+    /脚本|任意代码|shell|eval\(|javascript|下载执行|wasm|webassembly|外部.?agent|agent.?市场|远程.*代码/i.test(
+      text,
+    )
+  ) {
     const validation = validateModuleManifest({
       schemaVersion: '0.1.0',
       id: 'personal.rejected',

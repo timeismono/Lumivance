@@ -5,7 +5,7 @@
 
 ## 决策
 
-Personal Capabilities（E3）通过 **版本化 module-schema + 受控运行时** 实现；不下载执行任意代码；模型不可直接 Shell/SQL。E4 代码扩展仅 P26 研究，非 v1.0 强制。
+Personal Capabilities（E3）通过 **版本化 module-schema + 受控运行时** 实现；不下载执行任意代码；模型不可直接 Shell/SQL。E4 代码扩展经 P26 边界研究结论为 **DEFERRED**，非 v1.0 强制，重开须满足独立威胁模型与合规条件。
 
 ## 备选
 
