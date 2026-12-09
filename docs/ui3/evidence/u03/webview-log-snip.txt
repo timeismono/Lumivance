@@ -1,0 +1,23 @@
+
+12-10 02:58:49.278  1302  1319 I ActivityTaskManager: Displayed com.lumivance.app/.hybrid.HybridActivity: +1s162ms
+12-10 02:58:49.290 26763 26914 E chromium: [ERROR:ssl_client_socket_impl.cc(985)] handshake failed; returned -1, SSL error code 1, net_error -100
+12-10 02:58:49.433  1302  3300 W InputManager-JNI: Input channel object 'a20c5dc Splash Screen com.lumivance.app (client)' was disposed without first being removed with the input manager!
+12-10 02:58:49.473 26763 26763 I LumivanceHostBridge: {"ts":"2026-12-09T18:58:49.468Z","result":"ok","type":"queryProjection","detail":"today"}
+12-10 02:58:49.525 26763 26763 I LumivanceHostBridge: {"ts":"2026-12-09T18:58:49.524Z","result":"ok","type":"queryProjection","detail":"life"}
+12-10 02:58:49.539 26763 26763 I LumivanceHostBridge: {"ts":"2026-12-09T18:58:49.539Z","result":"ok","type":"queryProjection","detail":"memory"}
+12-10 02:58:49.547 26763 26763 I LumivanceHostBridge: {"ts":"2026-12-09T18:58:49.547Z","result":"ok","type":"queryProjection","detail":"me"}
+12-10 02:58:49.562 26763 26763 I LumivanceHostBridge: {"ts":"2026-12-09T18:58:49.562Z","result":"ok","type":"queryProjection","detail":"experience"}
+12-10 02:58:49.571 26763 26763 I LumivanceHostBridge: {"ts":"2026-12-09T18:58:49.571Z","result":"ok","type":"ready","detail":"today"}
+12-10 02:58:49.579 26763 26914 E chromium: [ERROR:ssl_client_socket_impl.cc(985)] handshake failed; returned -1, SSL error code 1, net_error -100
+12-10 02:58:49.677 26763 26914 E chromium: [ERROR:ssl_client_socket_impl.cc(985)] handshake failed; returned -1, SSL error code 1, net_error -100
+12-10 02:58:49.726 26763 26763 I LumivanceHostBridge: {"ts":"2026-12-09T18:58:49.726Z","result":"ok","type":"queryProjection","detail":"today"}
+12-10 02:58:49.737 26763 26763 I LumivanceHostBridge: {"ts":"2026-12-09T18:58:49.737Z","result":"ok","type":"queryProjection","detail":"life"}
+12-10 02:58:49.751 26763 26763 I LumivanceHostBridge: {"ts":"2026-12-09T18:58:49.751Z","result":"ok","type":"queryProjection","detail":"memory"}
+12-10 02:58:49.761 26763 26763 I LumivanceHostBridge: {"ts":"2026-12-09T18:58:49.761Z","result":"ok","type":"queryProjection","detail":"me"}
+12-10 02:58:49.767 26763 26763 I LumivanceHostBridge: {"ts":"2026-12-09T18:58:49.767Z","result":"ok","type":"queryProjection","detail":"experience"}
+12-10 02:58:50.160 26763 26763 I LumivanceHostBridge: {"ts":"2026-12-09T18:58:50.160Z","result":"ok","type":"queryProjection","detail":"today"}
+12-10 02:58:50.165 26763 26763 I LumivanceHostBridge: {"ts":"2026-12-09T18:58:50.165Z","result":"ok","type":"queryProjection","detail":"life"}
+12-10 02:58:50.173 26763 26763 I LumivanceHostBridge: {"ts":"2026-12-09T18:58:50.172Z","result":"ok","type":"queryProjection","detail":"memory"}
+12-10 02:58:50.178 26763 26763 I LumivanceHostBridge: {"ts":"2026-12-09T18:58:50.178Z","result":"ok","type":"queryProjection","detail":"me"}
+
+

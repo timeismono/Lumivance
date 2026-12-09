@@ -73,6 +73,11 @@
     var large = !!(ex.largeText || (typeof state !== "undefined" && state.large));
     document.body.classList.toggle("u02-reduce", !!ex.reduceMotion);
     document.body.classList.toggle("u02-large", large);
+    if (window.LumiEngine && ex.reduceMotion) {
+      try {
+        LumiEngine.setConfig({ reduceMotion: true }, false);
+      } catch (e) {}
+    }
     if (ex.highContrast) {
       document.documentElement.dataset.contrast = "1";
       if (typeof state !== "undefined") state.theme = "contrast";
@@ -643,9 +648,46 @@
           post({ type: "voiceSession", action: "query" }, function (res) {
             toast((res && res.caption) || (res && res.state) || "语音能力由原生层管理（U04）");
           });
+        } else if (act === "lumi-preset") {
+          if (window.LumiEngine) LumiEngine.applyPreset(el.getAttribute("data-preset"));
+          toast("已应用预设（本地预览）");
+          safeRender(false);
+        } else if (act === "lumi-sim-state") {
+          var st = el.getAttribute("data-state") || "IDLE";
+          if (window.LumiEngine) {
+            if (["LISTENING", "SPEAKING", "THINKING", "PAUSED", "IDLE", "OFFLINE"].indexOf(st) >= 0) {
+              LumiEngine.simVoice(st, st === "LISTENING" || st === "SPEAKING" ? 0.55 : null);
+            } else {
+              LumiEngine.simTask(st);
+            }
+          }
+          toast("SIMULATION · " + st);
+        } else if (act === "lumi-quality") {
+          if (window.LumiEngine) LumiEngine.setConfig({ quality: el.getAttribute("data-q") }, true);
+          toast("质量 · " + el.getAttribute("data-q"));
+          safeRender(false);
+        } else if (act === "lumi-reset") {
+          if (window.LumiEngine) LumiEngine.resetDefaults();
+          toast("已恢复默认视觉参数");
+          safeRender(false);
+        } else if (act === "lumi-audio") {
+          /* handled via input listener */
         }
       });
     });
+    var audio = document.getElementById("lumiAudio");
+    if (audio && !audio.__u02) {
+      audio.__u02 = true;
+      audio.addEventListener("input", function () {
+        var v = Number(audio.value || 0) / 100;
+        var out = document.getElementById("lumiAudioOut");
+        if (out) out.textContent = Math.round(v * 100) + "%";
+        if (window.LumiEngine) {
+          LumiEngine.setConfig({ _simAudio: v }, false);
+          LumiEngine.simVoice("LISTENING", v);
+        }
+      });
+    }
     var ta = document.getElementById("chatbox");
     if (ta && !ta.__u02) {
       ta.__u02 = true;
@@ -725,16 +767,120 @@
     };
   }
 
+  function visualLabPage() {
+    var cfg = (window.LumiEngine && LumiEngine.getConfig()) || {};
+    var caps = (window.LumiEngine && LumiEngine.caps()) || {};
+    var presets = (window.LumiPresets && LumiPresets.ids) || [];
+    return (
+      '<div class="lumi-lab">' +
+      '<div class="lumi-sim-badge">PREVIEW / SIMULATION · 不发真实 AI · 不开麦克风</div>' +
+      '<div class="eyebrow">LUMI VISUAL LAB</div><h1>视觉实验室。</h1>' +
+      '<div class="muted">WebGL2=' +
+      (caps.webgl2 ? "yes" : "no") +
+      " · FPS≈" +
+      (caps.fps || "—") +
+      " · quality=" +
+      esc(cfg.quality || "") +
+      "</div>" +
+      '<div style="height:180px;margin:12px 0;position:relative" class="block">' +
+      '<div class="orbbutton" style="width:160px;height:160px;margin:auto;position:relative">' +
+      '<canvas class="orbcanvas" width="220" height="220"></canvas></div></div>' +
+      '<div class="block energy" data-lumi-energy="decor" data-lumi-sim="1" style="min-height:90px;margin:10px 0;padding:16px"><strong>Electric Border</strong><div class="muted">装饰预览 · 非业务执行态</div></div>' +
+      section("视觉预设") +
+      '<div class="lab-grid">' +
+      presets
+        .map(function (id) {
+          return (
+            '<button class="secondary" data-u02="lumi-preset" data-preset="' +
+            esc(id) +
+            '">' +
+            esc((LumiPresets.all[id] && LumiPresets.all[id].label) || id) +
+            "</button>"
+          );
+        })
+        .join("") +
+      "</div>" +
+      section("AI 状态（模拟）") +
+      '<div class="lab-grid">' +
+      ["IDLE", "LISTENING", "THINKING", "SPEAKING", "EXECUTING", "AWAITING_APPROVAL", "SUCCESS", "ERROR", "PAUSED", "OFFLINE"]
+        .map(function (st) {
+          return '<button class="secondary" data-u02="lumi-sim-state" data-state="' + st + '">' + st + "</button>";
+        })
+        .join("") +
+      "</div>" +
+      '<div class="controlrow"><label>模拟音频强度</label><span id="lumiAudioOut">' +
+      Math.round((cfg._simAudio || 0) * 100) +
+      "%</span></div>" +
+      '<input class="range" id="lumiAudio" type="range" min="0" max="100" value="' +
+      Math.round((cfg._simAudio || 0) * 100) +
+      '" data-u02="lumi-audio" />' +
+      section("质量等级") +
+      '<div class="segments">' +
+      ["Ultra", "High", "Balanced", "Eco", "Static"]
+        .map(function (q) {
+          return (
+            '<button class="' +
+            (cfg.quality === q ? "selected" : "") +
+            '" data-u02="lumi-quality" data-q="' +
+            q +
+            '">' +
+            q +
+            "</button>"
+          );
+        })
+        .join("") +
+      "</div>" +
+      '<div style="display:flex;gap:8px;margin-top:14px">' +
+      '<button class="secondary" data-u02="lumi-reset">恢复默认</button>' +
+      '<button class="primary" data-go="appearance">外观设置</button></div>' +
+      '<p class="note">真实麦克风与 AI 请求不在本页触发。业务态边框仅在真实任务事件时点亮。</p></div>'
+    );
+  }
+
+  function installVisualLab() {
+    if (typeof pages === "undefined" || typeof renderers === "undefined") return;
+    if (!pages.some(function (p) {
+      return p[0] === "visualLab";
+    })) {
+      pages.push([
+        "visualLab",
+        "视觉实验室",
+        "spark",
+        "Strands · Electric Border · Aurora",
+        "开发/外观预览入口；明确 SIMULATION。",
+      ]);
+    }
+    renderers.visualLab = visualLabPage;
+    // Me → lab entry via settings patch
+    var origProfile = renderers.profile;
+    if (origProfile && !origProfile.__lumiPatched) {
+      renderers.profile = function () {
+        var html = origProfile();
+        return (
+          html +
+          '<div style="margin-top:12px"><button class="secondary" style="width:100%" data-go="visualLab">打开 Lumi Visual Lab</button></div>'
+        );
+      };
+      renderers.profile.__lumiPatched = true;
+    }
+  }
+
   function boot() {
     if (!installRenderers()) {
       setTimeout(boot, 50);
       return;
     }
+    installVisualLab();
     patchNav();
     applyExperienceFlags();
     requestAll();
     post({ type: "ready", page: (window.state && state.page) || "today" });
     safeRender(false);
+    if (window.LumiEngine && typeof LumiEngine.bootstrap === "function") {
+      try {
+        LumiEngine.bootstrap();
+      } catch (e) {}
+    }
     // Pause expensive orb when tab hidden
     document.addEventListener("visibilitychange", function () {
       if (document.hidden && typeof cancelAnimationFrame === "function") {

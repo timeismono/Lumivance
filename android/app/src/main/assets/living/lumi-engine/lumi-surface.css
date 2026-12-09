@@ -1,0 +1,88 @@
+/* Lumi Aurora + Glass — density-controlled surfaces */
+#phone.lumi-aurora-on .hero,
+#phone.lumi-aurora-on .assistant-hero {
+  isolation: isolate;
+}
+#phone.lumi-aurora-on .hero::after,
+#phone.lumi-aurora-on .assistant-hero::after {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  z-index: 0;
+  pointer-events: none;
+  opacity: calc(var(--lumi-aurora, 0.35) * 0.85);
+  background:
+    radial-gradient(ellipse at 20% 30%, rgba(108, 170, 146, 0.35), transparent 55%),
+    radial-gradient(ellipse at 80% 20%, rgba(117, 194, 211, 0.28), transparent 50%),
+    radial-gradient(ellipse at 50% 90%, rgba(155, 145, 203, 0.22), transparent 55%);
+  filter: blur(18px);
+  animation: lumiAuroraDrift 22s linear infinite;
+}
+#phone[data-theme="dark"].lumi-aurora-on .hero::after,
+#phone[data-theme="dark"].lumi-aurora-on .assistant-hero::after {
+  background:
+    radial-gradient(ellipse at 20% 30%, rgba(94, 200, 216, 0.28), transparent 55%),
+    radial-gradient(ellipse at 75% 25%, rgba(181, 23, 158, 0.18), transparent 50%),
+    radial-gradient(ellipse at 40% 90%, rgba(53, 105, 250, 0.22), transparent 55%);
+}
+#phone[data-motion="off"] .hero::after,
+#phone[data-motion="off"] .assistant-hero::after,
+body.u02-reduce .hero::after,
+body.u02-reduce .assistant-hero::after {
+  animation: none !important;
+}
+@keyframes lumiAuroraDrift {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+#phone.lumi-glass-on .nav {
+  background: color-mix(in srgb, var(--nav) calc(var(--lumi-glass, 0.7) * 100%), transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 -5px 22px var(--shadow);
+}
+#phone.lumi-glass-on .hero .primary,
+#phone.lumi-glass-on .block.energy {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+#phone[data-theme="contrast"].lumi-glass-on .nav,
+#phone[data-lumi-quality="Eco"].lumi-glass-on .nav,
+#phone[data-lumi-quality="Static"].lumi-glass-on .nav {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.lumi-orb-host,
+.lumi-energy-wrap {
+  pointer-events: none;
+}
+.orbbutton {
+  position: relative;
+}
+.lumi-sim-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--gold, #927446);
+  border: 1px dashed var(--line);
+  border-radius: 999px;
+  padding: 4px 8px;
+  margin: 8px 0;
+}
+.lumi-lab .controlrow {
+  margin: 8px 0;
+}
+.lumi-lab .lab-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.lumi-lab .lab-grid button {
+  min-height: 40px;
+}

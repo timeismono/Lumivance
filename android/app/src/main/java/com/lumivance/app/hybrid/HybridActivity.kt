@@ -354,7 +354,7 @@ class HybridActivity : ComponentActivity() {
                     ensureMicThenStart()
                 }, 1200)
             }
-            "today", "life", "assistant", "memory", "profile", "appearance", "about", "privacy" -> {
+            "today", "life", "assistant", "memory", "profile", "appearance", "about", "privacy", "visualLab" -> {
                 val page = open
                 webView?.postDelayed({
                     webView?.evaluateJavascript(
@@ -471,12 +471,37 @@ class HybridActivity : ComponentActivity() {
         }
     }
 
+    private fun assetText(path: String): String? =
+        runCatching { assets.open(path).bufferedReader().use { it.readText() } }.getOrNull()
+
     private fun injectOverlay(view: WebView) {
-        val overlay = runCatching {
-            assets.open("living/living-shell.js").bufferedReader().use { it.readText() }
-        }.getOrNull() ?: runCatching {
-            assets.open("visualparity/hybrid-overlay.js").bufferedReader().use { it.readText() }
-        }.getOrNull() ?: return
+        // U03 Lumi Visual Engine — local assets only (no CDN).
+        val css = listOf(
+            "living/lumi-engine/strands.css",
+            "living/lumi-engine/electric-border.css",
+            "living/lumi-engine/lumi-surface.css",
+        ).mapNotNull { assetText(it) }.joinToString("\n")
+        if (css.isNotBlank()) {
+            val cssJson = JSONObject.quote(css)
+            view.evaluateJavascript(
+                """
+                try{
+                  var s=document.getElementById('lumi-engine-css');
+                  if(!s){s=document.createElement('style');s.id='lumi-engine-css';document.head.appendChild(s);}
+                  s.textContent=$cssJson;
+                }catch(e){}
+                """.trimIndent(),
+                null,
+            )
+        }
+        // Single bundle avoids evaluateJavascript race between dependent modules.
+        val engine = assetText("living/lumi-engine/lumi-bundle.js")
+        if (engine != null) {
+            view.evaluateJavascript(engine, null)
+        }
+        val overlay = assetText("living/living-shell.js")
+            ?: assetText("visualparity/hybrid-overlay.js")
+            ?: return
         val wrapped = "(function(){\n$overlay\n})();"
         view.evaluateJavascript(wrapped, null)
     }
