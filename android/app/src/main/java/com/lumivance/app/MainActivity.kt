@@ -14,6 +14,7 @@ import com.lumivance.app.data.LocalExperienceStore
 import com.lumivance.app.data.LocalHomeStore
 import com.lumivance.app.data.LocalLifeStore
 import com.lumivance.app.data.LocalMemoryStore
+import com.lumivance.app.data.LocalModulesStore
 import com.lumivance.app.data.LocalPersonalStore
 import com.lumivance.app.data.LocalSensitiveStore
 import com.lumivance.app.ui.shell.AppShell
@@ -28,6 +29,7 @@ class MainActivity : ComponentActivity() {
         val personalStore = LocalPersonalStore(applicationContext)
         val memoryStore = LocalMemoryStore(applicationContext)
         val experienceStore = LocalExperienceStore(applicationContext)
+        val modulesStore = LocalModulesStore(applicationContext)
         setContent {
             var themeTick by remember { mutableStateOf(0) }
             val themeMode = remember(themeTick) { experienceStore.themeMode() }
@@ -40,6 +42,7 @@ class MainActivity : ComponentActivity() {
                         personalStore = personalStore,
                         memoryStore = memoryStore,
                         experienceStore = experienceStore,
+                        modulesStore = modulesStore,
                         onExperienceChanged = { themeTick++ },
                     )
                 }

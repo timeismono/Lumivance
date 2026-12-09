@@ -10,10 +10,8 @@
 | P03–P09 | PARTIAL |
 | P10–P12 | PASS |
 | P13 | PARTIAL |
-| P14 | PASS |
-| P15 | PARTIAL（Room/真机待 SDK） |
-| P16–P21 | PASS |
-| 下一目标 | P22 私人模块 Schema 与扩展运行时 |
+| P14–P22 | PASS（P15 Room 仍 PARTIAL） |
+| 下一目标 | P23 对话创造：需求→候选模块 |
 
 ## 仓库
 

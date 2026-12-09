@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import * as lifeStore from '../life/life.store';
 import * as memoryStore from '../memory/memory.store';
+import * as modulesStore from '../modules/modules.store';
 import * as personalStore from '../personal/personal.store';
 import * as sensitiveStore from '../sensitive/sensitive.store';
 
@@ -11,6 +12,7 @@ export class ExportService {
     const sensitive = sensitiveStore.counts(spaceId);
     const personal = personalStore.counts(spaceId);
     const memory = memoryStore.counts(spaceId);
+    const modules = modulesStore.counts(spaceId);
     return {
       format: 'lumivance-export/0.1',
       userId,
@@ -26,7 +28,8 @@ export class ExportService {
         interests: personal.interests,
         memories: memory.active,
         memoriesRevoked: memory.revoked,
-        modules: 0,
+        modules: modules.modules,
+        moduleRecords: modules.records,
       },
       notes: [
         'Preview counts only — no raw finance/health/diary/memory bodies',

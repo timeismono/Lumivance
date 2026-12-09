@@ -26,6 +26,7 @@ import com.lumivance.app.data.LocalExperienceStore
 import com.lumivance.app.data.LocalHomeStore
 import com.lumivance.app.data.LocalLifeStore
 import com.lumivance.app.data.LocalMemoryStore
+import com.lumivance.app.data.LocalModulesStore
 import com.lumivance.app.data.LocalPersonalStore
 import com.lumivance.app.data.LocalSensitiveStore
 import com.lumivance.app.ui.components.DemoBadge
@@ -49,6 +50,7 @@ fun AppShell(
     personalStore: LocalPersonalStore,
     memoryStore: LocalMemoryStore,
     experienceStore: LocalExperienceStore,
+    modulesStore: LocalModulesStore,
     offline: Boolean = false,
     showErrorDemo: Boolean = false,
     onExperienceChanged: () -> Unit = {},
@@ -122,6 +124,7 @@ fun AppShell(
                         personalStore = personalStore,
                         memoryStore = memoryStore,
                         experienceStore = experienceStore,
+                        modulesStore = modulesStore,
                         onExperienceChanged = {
                             navTick++
                             onExperienceChanged()
@@ -142,6 +145,7 @@ private fun DestinationScreen(
     personalStore: LocalPersonalStore,
     memoryStore: LocalMemoryStore,
     experienceStore: LocalExperienceStore,
+    modulesStore: LocalModulesStore,
     onExperienceChanged: () -> Unit,
 ) {
     when (destination) {
@@ -151,7 +155,7 @@ private fun DestinationScreen(
             memoryStore = memoryStore,
             personalStore = personalStore,
         )
-        NavDestination.Life -> LifeHomeScreen(homeStore)
+        NavDestination.Life -> LifeHomeScreen(homeStore, modulesStore)
         NavDestination.Assistant -> {
             var actionLog by remember { mutableStateOf("尚未触发动作") }
             val plan = remember { UiPlanParser.demoWeekendBudget() }

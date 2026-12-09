@@ -1,5 +1,11 @@
 # @lumivance/module-schema
 
-P04 stub. Full manifest validation runtime arrives in P22.
+Declarative Personal Capabilities (E3). **No executable code** in manifests.
 
-No executable code is allowed in manifests.
+```powershell
+cd D:\Lumivance\packages\module-schema
+npm test
+```
+
+Allowed field types: `string|number|boolean|date|attachment|enum`  
+Allowed actions: `record.create|update|delete|list` · `stats.rank`

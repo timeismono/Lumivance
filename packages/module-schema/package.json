@@ -1,6 +1,11 @@
 {
   "name": "@lumivance/module-schema",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
-  "description": "Personal module manifest schema stubs"
+  "type": "module",
+  "main": "src/validate.js",
+  "description": "Declarative personal module manifests — no executable code",
+  "scripts": {
+    "test": "node --test src/*.test.js"
+  }
 }

@@ -1,0 +1,47 @@
+{
+  "$id": "lumivance-module-schema-0.1.0",
+  "title": "Lumivance Personal Module Manifest",
+  "type": "object",
+  "required": ["schemaVersion", "id", "version", "displayName", "fields", "actions", "storageNamespace"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": "0.1.0" },
+    "id": { "type": "string", "pattern": "^personal\\.[a-z0-9_]+$" },
+    "version": { "type": "string" },
+    "displayName": { "type": "string", "maxLength": 80 },
+    "coreCompat": { "type": "string" },
+    "fields": {
+      "type": "array",
+      "maxItems": 40,
+      "items": {
+        "type": "object",
+        "required": ["id", "type"],
+        "properties": {
+          "id": { "type": "string" },
+          "type": {
+            "enum": ["string", "number", "boolean", "date", "attachment", "enum"]
+          },
+          "required": { "type": "boolean" },
+          "unit": { "type": "string" },
+          "enumValues": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "record.create",
+          "record.update",
+          "record.delete",
+          "record.list",
+          "stats.rank"
+        ]
+      }
+    },
+    "views": { "type": "array" },
+    "permissions": { "type": "array" },
+    "storageNamespace": { "type": "string", "pattern": "^personal\\.[a-z0-9_]+$" },
+    "testOnly": { "type": "boolean" }
+  }
+}

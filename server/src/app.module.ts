@@ -10,6 +10,7 @@ import { ExperienceModule } from './experience/experience.module';
 import { HomeModule } from './home/home.module';
 import { LifeModule } from './life/life.module';
 import { MemoryModule } from './memory/memory.module';
+import { ModulesModule } from './modules/modules.module';
 import { PersonalModule } from './personal/personal.module';
 import { SensitiveModule } from './sensitive/sensitive.module';
 import { SuggestModule } from './suggest/suggest.module';
@@ -30,6 +31,7 @@ import { UiSchemaModule } from './ui-schema/ui-schema.module';
     MemoryModule,
     SuggestModule,
     ExperienceModule,
+    ModulesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
