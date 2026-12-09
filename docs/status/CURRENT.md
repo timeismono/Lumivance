@@ -12,9 +12,10 @@
 | P13 | PARTIAL |
 | P14–P30 | PASS（P15 Room 仍 PARTIAL；P26 研究边界；P28 T-09 PARTIAL） |
 | UI 3.0 U00 | PASS |
-| UI 3.0 U01 | **待验收**（设计系统已交付；报告 `docs/ui3/UI3-U01-REPORT.md`） |
-| Identity 3.1 | **QUEUED**（U01 验收后从 I00 启动；计划 `docs/ui3/IDENTITY-ROADMAP.md`） |
-| 下一目标 | 验收 U01 → I00 身份审计；主线页面重构仍属 U02+ |
+| UI 3.0 U01 | **已交付**（报告 `docs/ui3/UI3-U01-REPORT.md`） |
+| Identity 3.1 | **I00 DONE**（基线 `docs/ui3/IDENTITY-BASELINE.md`；等确认后 I01） |
+| Hybrid UI | P0–P3 DONE（`feature/hybrid-ui`） |
+| 下一目标 | 确认 I00 → I01 Welcome/Intro/Methods（Compose）；主线页面仍属 U02+ |
 
 ## 仓库
 
