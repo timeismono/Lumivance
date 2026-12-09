@@ -72,9 +72,10 @@ export class ModulesController {
   listRecords(
     @Headers('authorization') authorization: string | undefined,
     @Param('moduleId') moduleId: string,
+    @Query('env') env?: 'test' | 'prod',
   ) {
     const me = this.identityService.me(authorization);
-    return this.modulesService.listRecords(me.spaceId, moduleId);
+    return this.modulesService.listRecords(me.spaceId, moduleId, env);
   }
 
   @Post(':moduleId/records')

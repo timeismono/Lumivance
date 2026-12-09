@@ -54,6 +54,40 @@ export class StudioController {
     return this.studioService.installTest(me.spaceId, id);
   }
 
+  @Post('candidates/:id/publish')
+  publish(
+    @Headers('authorization') authorization: string | undefined,
+    @Headers('x-request-id') requestId: string | undefined,
+    @Param('id') id: string,
+    @Body() body: { approvalToken?: string },
+  ) {
+    const me = this.identityService.me(authorization);
+    return this.studioService.publish(
+      me.spaceId,
+      me.userId,
+      id,
+      body.approvalToken,
+      requestId,
+    );
+  }
+
+  @Post('modules/:moduleId/rollback')
+  rollback(
+    @Headers('authorization') authorization: string | undefined,
+    @Headers('x-request-id') requestId: string | undefined,
+    @Param('moduleId') moduleId: string,
+    @Body() body: { approvalToken?: string },
+  ) {
+    const me = this.identityService.me(authorization);
+    return this.studioService.rollback(
+      me.spaceId,
+      me.userId,
+      moduleId,
+      body.approvalToken,
+      requestId,
+    );
+  }
+
   @Post('candidates/:id/reject')
   reject(
     @Headers('authorization') authorization: string | undefined,

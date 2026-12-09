@@ -1,23 +1,25 @@
-# Personal Studio α（P23）
+# Personal Studio（P23–P24）
 
 > 2026-12-09（Asia/Shanghai）
 
-## 能力
+## 闭环
 
-| 步骤 | 状态 |
+| 步骤 | API |
 |---|---|
-| 自然语言需求 → 候选 manifest | 有（规则推断 + schema 校验） |
-| 候选落库 | `/v1/studio/propose` |
-| 装入 Test | `/v1/studio/candidates/:id/install-test`（`testOnly`） |
-| 拒绝 / 丢弃候选 | 有 |
-| **生产发布 / 回滚** | **P24**（本轮 `publishAvailable=false`） |
+| 需求 → 候选 | `POST /v1/studio/propose` |
+| 装入 Test | `POST .../install-test` |
+| Test 录入 | `POST /v1/modules/:id/records`（`env=test`） |
+| 审批发布 | `POST /v1/gateway/approvals`（`module.publish`）+ `POST .../publish` |
+| 正式录入 | records 自动 `env=prod` |
+| 回滚 | `module.rollback` 审批 + `POST /v1/studio/modules/:id/rollback` |
+| 拒绝发布 | `.../reject`（官方核心不变） |
 
-## 安全
+## 隔离
 
-- 拒绝「任意代码 / shell / eval」类需求  
-- 产出必须通过 module-schema 校验  
-- PD-09：未达 P24 不得宣传「可发布私人功能」
+- Test 记录永不默认混入 prod 列表  
+- 发布不拷贝 test 数据到正式  
+- 回滚保留正式记录，模块回到 previousManifest（通常为 test）
 
-## 对话
+## 产品声明
 
-聊天匹配「做/创建…模块|日志」时附带 `studioProposal`（仍非自动发布）。
+P24 完成后可宣传「对话创造并发布私人功能」（需经用户审批）。

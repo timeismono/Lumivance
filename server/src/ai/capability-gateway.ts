@@ -151,6 +151,33 @@ const CAPABILITIES: CapabilityDef[] = [
       },
     },
   },
+  {
+    id: 'module.publish',
+    description: 'Publish a personal test module to production',
+    dataDomains: ['modules'],
+    risk: 'high',
+    requiresApproval: true,
+    paramsSchema: {
+      type: 'object',
+      required: ['moduleId'],
+      properties: {
+        moduleId: { type: 'string' },
+        candidateId: { type: 'string' },
+      },
+    },
+  },
+  {
+    id: 'module.rollback',
+    description: 'Rollback a published personal module',
+    dataDomains: ['modules'],
+    risk: 'high',
+    requiresApproval: true,
+    paramsSchema: {
+      type: 'object',
+      required: ['moduleId'],
+      properties: { moduleId: { type: 'string' } },
+    },
+  },
 ];
 
 function hash(value: string) {
@@ -435,6 +462,28 @@ export class CapabilityGateway {
       });
       this.pushAudit({ ...input, decision: 'executed' });
       return { ok: true as const, result: { memoryId: memory.id, written: true } };
+    }
+
+    if (input.capabilityId === 'module.publish') {
+      this.pushAudit({ ...input, decision: 'executed', reason: 'publish_authorized' });
+      return {
+        ok: true as const,
+        result: {
+          authorized: true,
+          moduleId: String(input.params.moduleId),
+          candidateId: input.params.candidateId
+            ? String(input.params.candidateId)
+            : undefined,
+        },
+      };
+    }
+
+    if (input.capabilityId === 'module.rollback') {
+      this.pushAudit({ ...input, decision: 'executed', reason: 'rollback_authorized' });
+      return {
+        ok: true as const,
+        result: { authorized: true, moduleId: String(input.params.moduleId) },
+      };
     }
 
     if (input.capabilityId === 'safe.query.status') {

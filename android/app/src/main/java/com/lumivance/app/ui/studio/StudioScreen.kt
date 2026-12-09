@@ -32,9 +32,9 @@ fun StudioPanel(
         Modifier.padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Personal Studio α", style = MaterialTheme.typography.titleMedium)
+        Text("Personal Studio", style = MaterialTheme.typography.titleMedium)
         Text(
-            "需求 → 候选模块（仅 Test）。发布审批属 P24，当前不可宣传「可发布」。",
+            "需求 → Test → 审批发布 / 回滚。正式与 Test 数据隔离。",
             style = MaterialTheme.typography.bodySmall,
         )
         OutlinedTextField(
@@ -61,6 +61,6 @@ object StudioLocalPreview {
             text.contains("阅读") || text.contains("读书") -> "阅读笔记"
             else -> "私人记录"
         }
-        return "候选「$name」· testOnly=true · publishAvailable=false · 请用服务端 /v1/studio/propose 正式落库"
+        return "候选「$name」· testOnly → 审批发布 · 使用 /v1/studio/propose 与 publish"
     }
 }

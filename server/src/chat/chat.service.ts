@@ -277,14 +277,14 @@ export class ChatService {
         displayName: proposal.candidate?.displayName,
         moduleId: proposal.candidate?.id,
         fieldCount: proposal.candidate?.fields.length ?? 0,
-        publishAvailable: false,
+        publishAvailable: true,
         disclaimer: proposal.disclaimer,
-        note: '候选已生成；可 /v1/studio/candidates/:id/install-test 装入 Test（非发布）',
+        note: '候选已生成：install-test → 审批 module.publish → 正式发布；可回滚',
       };
     } catch {
       return {
         ok: false,
-        publishAvailable: false,
+        publishAvailable: true,
         note: '需求未能生成合法候选，或包含禁止能力',
       };
     }

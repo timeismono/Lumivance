@@ -8,9 +8,16 @@ export type StudioCandidate = {
   spaceId: string;
   requirement: string;
   manifest: ModuleManifest;
-  status: 'proposed' | 'installed_test' | 'rejected' | 'discarded';
+  status:
+    | 'proposed'
+    | 'installed_test'
+    | 'published'
+    | 'rejected'
+    | 'discarded'
+    | 'rolled_back';
   createdAt: string;
   updatedAt: string;
+  publishedAt?: string | null;
 };
 
 type Bucket = { candidates: StudioCandidate[] };
@@ -63,6 +70,7 @@ export function saveCandidate(input: {
     status: 'proposed',
     createdAt: now,
     updatedAt: now,
+    publishedAt: null,
   };
   bucket(db, input.spaceId).candidates.unshift(row);
   save(db);
@@ -78,10 +86,12 @@ export function setCandidateStatus(
   const list = bucket(db, spaceId).candidates;
   const idx = list.findIndex((c) => c.id === id);
   if (idx < 0) return null;
+  const now = new Date().toISOString();
   list[idx] = {
     ...list[idx],
     status,
-    updatedAt: new Date().toISOString(),
+    updatedAt: now,
+    publishedAt: status === 'published' ? now : list[idx].publishedAt ?? null,
   };
   save(db);
   return list[idx];

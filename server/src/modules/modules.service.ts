@@ -14,11 +14,11 @@ export class ModulesService {
       declarativeOnly: true,
       executableCode: false,
       personalTestIsolated: true,
+      publishAvailable: true,
       notes: [
         'E3 declarative module-schema runtime (ADR-005)',
-        'No download/execute arbitrary code; no model Shell/SQL',
-        'Uninstall keeps records unless deleteData=true',
-        'testOnly modules run in isolated test status without production side effects',
+        'Test records (env=test) never mix into prod listings by default',
+        'Publish/rollback require capability approval (P24)',
       ],
     };
   }
@@ -52,13 +52,19 @@ export class ModulesService {
     return { ok: true, dataDeleted: deleteData };
   }
 
-  listRecords(spaceId: string, moduleId: string) {
+  listRecords(spaceId: string, moduleId: string, env?: 'test' | 'prod') {
     const mod = store.getModule(spaceId, moduleId);
     if (!mod) throw new NotFoundException({ code: 'MODULE_NOT_FOUND' });
     if (mod.status === 'disabled') {
       throw new ForbiddenException({ code: 'MODULE_DISABLED' });
     }
-    return { items: store.listRecords(spaceId, moduleId), status: mod.status };
+    const resolvedEnv =
+      env ?? (mod.status === 'test' || mod.manifest.testOnly ? 'test' : 'prod');
+    return {
+      items: store.listRecords(spaceId, moduleId, resolvedEnv),
+      status: mod.status,
+      env: resolvedEnv,
+    };
   }
 
   createRecord(spaceId: string, moduleId: string, values: Record<string, unknown>) {
@@ -78,16 +84,18 @@ export class ModulesService {
       }
       if (v !== undefined) cleaned[field.id] = v;
     }
-    // Reject unknown keys that look like code payloads
     for (const key of Object.keys(values)) {
       if (['script', 'code', 'expression', 'eval'].includes(key)) {
         throw new BadRequestException({ code: 'FORBIDDEN_VALUE_KEY', key });
       }
     }
+    const env: store.RecordEnv =
+      mod.status === 'test' || mod.manifest.testOnly ? 'test' : 'prod';
     return store.createRecord({
       spaceId,
       moduleId,
       namespace: mod.manifest.storageNamespace,
+      env,
       values: cleaned,
     });
   }
@@ -102,5 +110,34 @@ export class ModulesService {
       throw new NotFoundException({ code: 'RECORD_NOT_FOUND' });
     }
     return { ok: true };
+  }
+
+  publish(spaceId: string, moduleId: string) {
+    const mod = store.getModule(spaceId, moduleId);
+    if (!mod) throw new NotFoundException({ code: 'MODULE_NOT_FOUND' });
+    if (mod.status !== 'test' && !mod.manifest.testOnly) {
+      throw new BadRequestException({
+        code: 'NOT_IN_TEST',
+        message: 'Only test modules can be published to production',
+      });
+    }
+    const published = store.publishModule(spaceId, moduleId);
+    if (!published) throw new NotFoundException({ code: 'MODULE_NOT_FOUND' });
+    return {
+      module: published,
+      testRecordsRemainIsolated: true,
+      prodRecordCount: store.listRecords(spaceId, moduleId, 'prod').length,
+      testRecordCount: store.listRecords(spaceId, moduleId, 'test').length,
+    };
+  }
+
+  rollback(spaceId: string, moduleId: string) {
+    const rolled = store.rollbackModule(spaceId, moduleId);
+    if (!rolled) throw new NotFoundException({ code: 'MODULE_NOT_FOUND' });
+    return {
+      module: rolled,
+      prodRecordCount: store.listRecords(spaceId, moduleId, 'prod').length,
+      note: 'Prod records retained; module restored to previousManifest or disabled',
+    };
   }
 }

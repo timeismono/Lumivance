@@ -7,7 +7,7 @@ describe('proposeFromRequirement', () => {
     expect(result.candidate?.testOnly).toBe(true);
     expect(result.candidate?.id).toBe('personal.fishing_log');
     expect(result.candidate?.fields.some((f) => f.id === 'location')).toBe(true);
-    expect(result.disclaimer).toMatch(/PD-09/);
+    expect(result.disclaimer).toMatch(/审批发布/);
   });
 
   it('rejects code/shell style requests', () => {

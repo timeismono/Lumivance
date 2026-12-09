@@ -10,9 +10,14 @@
 | P03–P09 | PARTIAL |
 | P10–P12 | PASS |
 | P13 | PARTIAL |
-| P14–P23 | PASS（P15 Room 仍 PARTIAL） |
-| 下一目标 | P24 Test/审批/发布/回滚（v0.8.0） |
+| P14–P24 | PASS（P15 Room 仍 PARTIAL） |
+| 下一目标 | P25 Agent Runtime 与自动化 |
 
 ## 仓库
 
 https://github.com/timeismono/Lumivance
+
+## 里程碑
+
+- `v0.7.0` 私人模块运行时（P22）
+- `v0.8.0` Personal Studio 发布闭环（P24）

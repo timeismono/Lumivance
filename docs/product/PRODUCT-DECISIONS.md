@@ -18,7 +18,7 @@
 | PD-06 | 导航五入口 | 采用：**今天 / 生活 / 助手 / 记忆 / 我的** | ACCEPTED-DEFAULT | P05 |
 | PD-07 | 同步默认 | **默认不同步**；用户知情选择范围后才上传 | ACCEPTED-DEFAULT | P09 |
 | PD-08 | AI 自主默认 | **建议 + 逐次审批**；不做低风险预授权自动化直到 P25 | ACCEPTED-DEFAULT | P11/P12 |
-| PD-09 | 私人创造宣传 | 未达 P24 **不得**在文案宣称「可发布私人功能」 | ACCEPTED-DEFAULT | P23–P30 |
+| PD-09 | 私人创造宣传 | **P24 已达成**：可宣传「经审批可发布私人功能」；未审批/仅 Test 仍不得称已上线 | ACCEPTED-DEFAULT | P23–P30 |
 | PD-10 | 包名 | 工程暂用 `com.lumivance.app`；上架前法律核验 | OPEN | P04/P29 |
 | PD-11 | 分发渠道 | 待用户确认大陆厂商商店 / Play 等 | OPEN | P29 |
 | PD-12 | 品牌终稿 | P05 出候选 token；P27 收敛 | OPEN | P05/P27 |

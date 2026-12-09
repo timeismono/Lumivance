@@ -81,7 +81,7 @@ export type ProposalResult = {
 export function proposeFromRequirement(requirement: string): ProposalResult {
   const text = requirement.trim();
   const disclaimer =
-    'Personal Studio α：仅生成可 Test 的候选模块，未批准发布；不得宣传「已可发布私人功能」(PD-09)';
+    'Personal Studio：候选须经 Test → 审批发布；拒绝发布不影响官方核心与正式数据';
 
   if (!text || text.length < 2) {
     return {
