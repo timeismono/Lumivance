@@ -1,0 +1,88 @@
+{
+  "name": "Lumivance Living Light",
+  "version": "3.0",
+  "source": "original offline HTML prototype; native targets are proposals",
+  "light": {
+    "background": "#F7F7F2",
+    "surface": "#FFFEFA",
+    "text": "#202925",
+    "muted": "#68766F",
+    "line": "#DCE3D9",
+    "accent": "#335E50",
+    "soft": "#E3EDE3",
+    "gold": "#927446"
+  },
+  "dark": {
+    "background": "#101D1A",
+    "surface": "#192B25",
+    "text": "#EDF2E7",
+    "muted": "#A2B6AA",
+    "line": "#354B42",
+    "accent": "#B3D8C0",
+    "soft": "#263F33",
+    "gold": "#E0BC78"
+  },
+  "highContrast": {
+    "background": "#FFFFFF",
+    "surface": "#FFFFFF",
+    "text": "#101810",
+    "muted": "#303B32",
+    "line": "#586A5D",
+    "accent": "#154F36",
+    "soft": "#E5F4E8",
+    "gold": "#725000"
+  },
+  "androidTargets": {
+    "spacingDp": [
+      4,
+      8,
+      12,
+      16,
+      20,
+      24,
+      32,
+      40
+    ],
+    "pagePaddingDp": 20,
+    "touchTargetMinDp": 48,
+    "radiiDp": [
+      8,
+      12,
+      16,
+      20,
+      24,
+      28,
+      999
+    ],
+    "typeSp": {
+      "hero": 32,
+      "title": 24,
+      "section": 20,
+      "body": 16,
+      "secondary": 14,
+      "caption": 12
+    },
+    "motionMs": {
+      "press": 120,
+      "transition": 220,
+      "reveal": 300,
+      "orbIntro": 600
+    },
+    "orb": {
+      "homeDp": 120,
+      "voiceDp": 210,
+      "idleFpsCap": 15,
+      "activeFpsTarget": 30,
+      "highQualityFpsCap": 60
+    },
+    "energy": {
+      "default": "soft",
+      "strengthPercent": 45,
+      "speedPercent": 40,
+      "accent": "#6CAA92",
+      "defaultArcs": false,
+      "defaultFlicker": false
+    },
+    "reduceMotion": "static equivalent; no infinite animation; clear labels"
+  }
+}
