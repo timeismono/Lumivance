@@ -7,6 +7,7 @@ import { AiService } from '../ai/ai.service';
 import { GatewayService } from '../ai/gateway.service';
 import type { ChatMessage as ProviderMessage } from '../ai/openai-compatible.adapter';
 import { MemoryService } from '../memory/memory.service';
+import { StudioService } from '../studio/studio.service';
 import * as store from './chat.store';
 
 const CONTEXT_MAX_MESSAGES = 20;
@@ -17,6 +18,7 @@ export class ChatService {
     private readonly aiService: AiService,
     private readonly gatewayService: GatewayService,
     private readonly memoryService: MemoryService,
+    private readonly studioService: StudioService,
   ) {}
 
   create(userId: string, spaceId: string, title?: string) {
@@ -87,6 +89,7 @@ export class ChatService {
 
     const toolSuggestion = this.maybeTodoSuggestion(input.content, result.content);
     const uiPlan = this.maybeUiPlan(input.content);
+    const studioProposal = this.maybeStudioProposal(input.spaceId, input.content);
 
     return {
       sessionId: session.id,
@@ -96,6 +99,7 @@ export class ChatService {
       usage: result.usage,
       toolSuggestion,
       uiPlan,
+      studioProposal,
     };
   }
 
@@ -167,9 +171,10 @@ export class ChatService {
     });
     const toolSuggestion = this.maybeTodoSuggestion(input.content, full);
     const uiPlan = this.maybeUiPlan(input.content);
+    const studioProposal = this.maybeStudioProposal(input.spaceId, input.content);
     yield {
       event: 'done',
-      data: { message: assistant, toolSuggestion, uiPlan },
+      data: { message: assistant, toolSuggestion, uiPlan, studioProposal },
     };
   }
 
@@ -259,5 +264,29 @@ export class ChatService {
         },
       ],
     };
+  }
+
+  private maybeStudioProposal(spaceId: string, userText: string) {
+    if (!/(做|创建|生成).{0,8}(模块|日志)|私人功能|Personal Studio/i.test(userText)) {
+      return null;
+    }
+    try {
+      const proposal = this.studioService.propose(spaceId, userText);
+      return {
+        candidateId: proposal.candidateId,
+        displayName: proposal.candidate?.displayName,
+        moduleId: proposal.candidate?.id,
+        fieldCount: proposal.candidate?.fields.length ?? 0,
+        publishAvailable: false,
+        disclaimer: proposal.disclaimer,
+        note: '候选已生成；可 /v1/studio/candidates/:id/install-test 装入 Test（非发布）',
+      };
+    } catch {
+      return {
+        ok: false,
+        publishAvailable: false,
+        note: '需求未能生成合法候选，或包含禁止能力',
+      };
+    }
   }
 }

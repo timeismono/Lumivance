@@ -10,8 +10,8 @@
 | P03–P09 | PARTIAL |
 | P10–P12 | PASS |
 | P13 | PARTIAL |
-| P14–P22 | PASS（P15 Room 仍 PARTIAL） |
-| 下一目标 | P23 对话创造：需求→候选模块 |
+| P14–P23 | PASS（P15 Room 仍 PARTIAL） |
+| 下一目标 | P24 Test/审批/发布/回滚（v0.8.0） |
 
 ## 仓库
 

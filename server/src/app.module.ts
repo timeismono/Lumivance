@@ -13,6 +13,7 @@ import { MemoryModule } from './memory/memory.module';
 import { ModulesModule } from './modules/modules.module';
 import { PersonalModule } from './personal/personal.module';
 import { SensitiveModule } from './sensitive/sensitive.module';
+import { StudioModule } from './studio/studio.module';
 import { SuggestModule } from './suggest/suggest.module';
 import { UiSchemaModule } from './ui-schema/ui-schema.module';
 
@@ -32,6 +33,7 @@ import { UiSchemaModule } from './ui-schema/ui-schema.module';
     SuggestModule,
     ExperienceModule,
     ModulesModule,
+    StudioModule,
   ],
   controllers: [AppController],
   providers: [AppService],

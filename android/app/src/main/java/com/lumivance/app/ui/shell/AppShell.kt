@@ -39,6 +39,8 @@ import com.lumivance.app.ui.generative.UiPlanParser
 import com.lumivance.app.ui.life.LifeHomeScreen
 import com.lumivance.app.ui.personal.PersonalMemoryScreen
 import com.lumivance.app.ui.sensitive.SensitiveScreen
+import com.lumivance.app.ui.studio.StudioLocalPreview
+import com.lumivance.app.ui.studio.StudioPanel
 import com.lumivance.app.ui.today.TodayScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -181,6 +183,7 @@ private fun DestinationScreen(
                     },
                 )
                 Text(actionLog, style = MaterialTheme.typography.bodySmall)
+                StudioPanel(onLocalPreview = StudioLocalPreview::fromRequirement)
             }
         }
         NavDestination.Memory -> PersonalMemoryScreen(personalStore, memoryStore)
