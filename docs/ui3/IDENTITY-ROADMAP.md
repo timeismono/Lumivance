@@ -1,8 +1,8 @@
 # Lumivance · Identity Experience 3.1 — 开发计划
 
 > 更新：2026-12-09 Asia/Shanghai  
-> 状态：**I00 审计完成 · 等待确认后 I01**  
-> 基线：`docs/ui3/IDENTITY-BASELINE.md` · ADR：`docs/adr/ADR-007-identity-experience-3.1.md`
+> 状态：**I01 已交付 · 等待视觉/功能验收**  
+> 基线：`docs/ui3/IDENTITY-BASELINE.md` · 报告：`docs/ui3/IDENTITY-I01-REPORT.md`
 
 ---
 
@@ -12,10 +12,11 @@
 |---|---|
 | Living Light U00 | 已通过 |
 | Living Light U01 设计系统 | 已交付（`docs/ui3/UI3-U01-REPORT.md`） |
-| Identity I00 | **DONE（审计 only）** |
-| Identity I01–I04 | 排队；确认基线后启动 I01 |
+| Identity I00 | **DONE** |
+| Identity I01 | **DONE（待验收）** |
+| Identity I02–I04 | 排队 |
 
-**下一步：** 回复「I00 通过，开始 I01」。
+**下一步：** 验收 I01 后回复「I01 通过，开始 I02」。
 
 ---
 

@@ -13,9 +13,9 @@
 | P14–P30 | PASS（P15 Room 仍 PARTIAL；P26 研究边界；P28 T-09 PARTIAL） |
 | UI 3.0 U00 | PASS |
 | UI 3.0 U01 | **已交付**（报告 `docs/ui3/UI3-U01-REPORT.md`） |
-| Identity 3.1 | **I00 DONE**（基线 `docs/ui3/IDENTITY-BASELINE.md`；等确认后 I01） |
+| Identity 3.1 | **I01 DONE（待验收）**（报告 `docs/ui3/IDENTITY-I01-REPORT.md`） |
 | Hybrid UI | P0–P3 DONE（`feature/hybrid-ui`） |
-| 下一目标 | 确认 I00 → I01 Welcome/Intro/Methods（Compose）；主线页面仍属 U02+ |
+| 下一目标 | 验收 I01 → I02 真实邮箱 OTP；主线页面仍属 U02+ |
 
 ## 仓库
 

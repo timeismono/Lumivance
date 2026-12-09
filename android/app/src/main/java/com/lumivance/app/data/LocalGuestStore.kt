@@ -2,7 +2,11 @@ package com.lumivance.app.data
 
 import android.content.Context
 
-/** Local-only persistence for guest identity until Account migration (P08/P09). */
+/**
+ * Legacy plaintext guest prefs — **do not use for tokens**.
+ * I01+ uses [com.lumivance.app.identity.SecureGuestSessionStore] (EncryptedSharedPreferences).
+ */
+@Deprecated("Use SecureGuestSessionStore for tokens")
 class LocalGuestStore(context: Context) {
     private val prefs = context.getSharedPreferences("lumivance.guest", Context.MODE_PRIVATE)
 

@@ -136,7 +136,13 @@ class HybridActivity : ComponentActivity() {
             },
             onOpenIdentity = {
                 runOnUiThread {
-                    startActivity(IdentityGateActivity.intent(this))
+                    startActivity(
+                        Intent(this, com.lumivance.app.identity.IdentityExperienceActivity::class.java)
+                            .putExtra(
+                                com.lumivance.app.identity.IdentityExperienceActivity.EXTRA_FORCE_SHOW,
+                                true,
+                            ),
+                    )
                 }
             },
             onOpenGenerativeSandbox = { planJson ->
@@ -227,7 +233,10 @@ class HybridActivity : ComponentActivity() {
 
     private fun handleOpenExtra(intent: Intent?) {
         when (intent?.getStringExtra(EXTRA_OPEN)) {
-            "identity" -> startActivity(IdentityGateActivity.intent(this))
+            "identity" -> startActivity(
+                Intent(this, com.lumivance.app.identity.IdentityExperienceActivity::class.java)
+                    .putExtra(com.lumivance.app.identity.IdentityExperienceActivity.EXTRA_FORCE_SHOW, true),
+            )
             "sandbox" -> startActivity(GenerativeSandboxActivity.intent(this))
             "voice" -> {
                 webView?.postDelayed({
@@ -350,5 +359,6 @@ class HybridActivity : ComponentActivity() {
         const val EXTRA_SEED_TODO = "seedTodo"
         const val EXTRA_SEED_TITLE = "seedTitle"
         const val EXTRA_OPEN = "open"
+        const val EXTRA_FROM_IDENTITY = "fromIdentity"
     }
 }
