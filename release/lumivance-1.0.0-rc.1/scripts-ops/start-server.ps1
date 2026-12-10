@@ -1,0 +1,22 @@
+# Lumivance server start (Windows local / internal test)
+param(
+  [string]$ServerDir = (Join-Path $PSScriptRoot "..\..\server" | Resolve-Path)
+)
+$ErrorActionPreference = "Stop"
+Set-Location $ServerDir
+if (-not (Test-Path "dist\main.js")) {
+  Write-Host "Building server..."
+  npm run build
+}
+# Ensure Postgres if pg_ctl available
+$pgCtl = "C:\pgsql\bin\pg_ctl.exe"
+if (Test-Path $pgCtl) {
+  $st = & $pgCtl status -D "C:\pgsql\data" 2>&1 | Out-String
+  if ($st -match "no server running") {
+    Write-Host "Starting PostgreSQL..."
+    & $pgCtl start -D "C:\pgsql\data" -l "C:\pgsql\data\log-lumivance.txt" | Out-Null
+    Start-Sleep 2
+  }
+}
+Write-Host "Starting Nest on :3000 ..."
+node dist\main.js

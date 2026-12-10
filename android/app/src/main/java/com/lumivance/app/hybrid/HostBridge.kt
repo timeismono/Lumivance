@@ -1259,7 +1259,7 @@ class HostBridge(
     }
 
     companion object {
-        const val BRIDGE_VERSION = "u05.1"
+        const val BRIDGE_VERSION = "u09-rc1"
         const val CHANNEL_NAME = "LumivanceHost"
         const val ASSET_HOST = "appassets.androidplatform.net"
         const val ORIGIN = "https://$ASSET_HOST"

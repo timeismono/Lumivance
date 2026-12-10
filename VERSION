@@ -1,0 +1,18 @@
+Lumivance 1.0.0-rc.1
+
+android.versionName=1.0.0-rc.1
+android.versionCode=33
+android.applicationId=com.lumivance.app
+android.minSdk=26
+android.targetSdk=35
+android.compileSdk=35
+server.version=1.0.0-rc.1
+api.prefix=/v1
+database.drizzleMigrations=0001_identity,0002_identity_auth,0003_identity_center
+ui.livingLight=Living Light UI3
+module.schemaVersion=0.1.0
+personalConfig.schemaVersion=1.0.0
+nativeBridge.version=u09-rc1
+paymentsEnabled=false
+publicRelease=NO_GO_PUBLIC
+clientServerPairing=debug APK expects IDENTITY_API_BASE=http://10.0.2.2:3000 (emulator host loopback)

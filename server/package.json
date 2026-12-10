@@ -1,6 +1,6 @@
 {
   "name": "@lumivance/server",
-  "version": "0.0.1",
+  "version": "1.0.0-rc.1",
   "description": "Lumivance modular monolith API",
   "author": "Lumivance",
   "private": true,

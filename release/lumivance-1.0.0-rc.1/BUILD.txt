@@ -1,0 +1,16 @@
+builtAt=2026-12-10T13:25:04.3742423+08:00
+gitCommit=16454193f70b75422d9fa5066b79555a3af4dfa4
+versionName=1.0.0-rc.1
+versionCode=33
+jdk=17.0.19
+gradle=8.11.1
+kotlin=2.0.20
+minSdk=26
+targetSdk=35
+compileSdk=35
+applicationId=com.lumivance.app
+signing=debug (android debug keystore)
+command=gradlew :app:assembleDebug
+apkBytes=12358794
+sha256=A7DCD03F3B0E55289770400E2F8ECA45BEAAB076F6BF59D08C6EA6497B1990D8
+noteU08SameHash=U08 copied U07 client without rebuild; U09 rebuilt after versionName/bridge bump so SHA MUST differ
