@@ -4,6 +4,8 @@
 |---|---|
 | Candidate | **1.0.0-rc.1** |
 | Branch | `feature/u09-final-rc` |
+| U09 HEAD | `8293e7929ee6f07e94437200e33222ca5f391920` |
+| Tag | `v1.0.0-rc.1` |
 | Baseline U08 tip | `16454193f70b75422d9fa5066b79555a3af4dfa4` |
 | Android versionName / versionCode | 1.0.0-rc.1 / 33 |
 | Server npm version | 1.0.0-rc.1 |
