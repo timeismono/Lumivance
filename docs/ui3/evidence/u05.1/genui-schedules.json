@@ -1,0 +1,26 @@
+{
+  "items": [
+    {
+      "id": "b32279ca-c337-420d-a689-c764d515c06c",
+      "spaceId": "8cbc881e-0cda-4067-9c31-5d2ec78098d6",
+      "title": "已有周六亲子活动",
+      "startAt": "2026-12-13T09:00:00.000Z",
+      "endAt": null,
+      "note": null,
+      "createdAt": "2026-12-10T02:57:18.436Z",
+      "updatedAt": "2026-12-10T02:57:18.436Z",
+      "source": "ai_approved"
+    },
+    {
+      "id": "c1c0259b-7a7e-41ba-85a4-c00517002483",
+      "spaceId": "8cbc881e-0cda-4067-9c31-5d2ec78098d6",
+      "title": "周末家庭活动",
+      "startAt": "2026-12-13T10:00:00.000Z",
+      "endAt": null,
+      "note": null,
+      "createdAt": "2026-12-10T02:57:49.422Z",
+      "updatedAt": "2026-12-10T02:57:49.422Z",
+      "source": "ai_approved"
+    }
+  ]
+}

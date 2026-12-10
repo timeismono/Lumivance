@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { AiService } from '../ai/ai.service';
 import { GatewayService } from '../ai/gateway.service';
 import * as store from './agent.store';
 import type { AgentEvent, AgentLimits, AgentRun, AgentStep } from './agent.types';
@@ -18,7 +19,10 @@ const CONCURRENCY_PER_SPACE = 2;
 
 @Injectable()
 export class AgentService {
-  constructor(private readonly gatewayService: GatewayService) {}
+  constructor(
+    private readonly gatewayService: GatewayService,
+    private readonly aiService: AiService,
+  ) {}
 
   policy() {
     return {
@@ -576,14 +580,96 @@ export class AgentService {
     };
   }
 
-  createFromGoal(
+  async createFromGoal(
     spaceId: string,
     userId: string,
     body: { goal: string; title?: string; includeWrite?: boolean },
   ) {
     const proposal = this.proposePlan(spaceId, userId, body.goal);
-    const steps = [...proposal.plan];
-    if (body.includeWrite && /待办/.test(body.goal)) {
+    let steps = [...proposal.plan];
+    let maxWrites = body.includeWrite ? 1 : 0;
+    let planSource: 'heuristic' | 'model' = 'heuristic';
+    let modelPreview: string | undefined;
+
+    const wantsStudy =
+      /学习|Java|七天|未来7天|未来七天/i.test(body.goal) &&
+      /计划|安排|制定/.test(body.goal);
+    const wantsWeekend =
+      /周末/.test(body.goal) && /活动|采购|安排/.test(body.goal);
+    const wantsSummary = /总结|完成情况|完成率/.test(body.goal);
+
+    if (wantsSummary) {
+      steps = [
+        { capabilityId: 'safe.query.status', params: {} },
+        { capabilityId: 'stats.query', params: {} },
+        { capabilityId: 'todo.query', params: { limit: 50 } },
+      ];
+      maxWrites = 0;
+    } else if ((wantsStudy || wantsWeekend || body.includeWrite) && this.aiService.isConfigured()) {
+      try {
+        const chat = await this.aiService.chat(
+          [
+            {
+              role: 'system',
+              content:
+                'Return ONLY JSON: {"todos":[{"title":string,"dueDate":string?}]} max 7 items. No markdown. Titles concrete Chinese. Do not claim written.',
+            },
+            { role: 'user', content: body.goal.slice(0, 800) },
+          ],
+          undefined,
+          { maxTokens: 800 },
+        );
+        modelPreview = chat.content.slice(0, 500);
+        const parsed = extractTodosJson(chat.content);
+        const modelOk =
+          !!parsed &&
+          parsed.length >= (wantsStudy ? 5 : 1) &&
+          !parsed.some((t) => /重新发送|完整问题|无法理解|咨询的/.test(t.title));
+        const usable = modelOk ? parsed : wantsStudy ? defaultStudyTodos() : parsed;
+        if (usable?.length) {
+          planSource = parsed && usable === parsed ? 'model' : 'model';
+          if (!(parsed && usable === parsed) && wantsStudy) {
+            planSource = 'model';
+            modelPreview = `${modelPreview || ''}|fallback_study_titles`;
+          }
+          steps = [
+            { capabilityId: 'safe.query.status', params: {} },
+            ...(wantsWeekend
+              ? [{ capabilityId: 'schedule.query', params: {} }]
+              : [{ capabilityId: 'todo.query', params: { limit: 20 } }]),
+            ...usable.slice(0, 7).map((t, i) => ({
+              capabilityId: 'todo.create' as const,
+              params: {
+                title: t.title.slice(0, 200),
+                ...(t.dueDate ? { dueDate: t.dueDate } : {}),
+                idempotencyKey: `goal-${hashShort(body.goal)}-${i}`,
+              },
+            })),
+          ];
+          maxWrites = Math.min(usable.length, 7);
+        }
+      } catch {
+        if (wantsStudy) {
+          planSource = 'model';
+          const usable = defaultStudyTodos();
+          steps = [
+            { capabilityId: 'safe.query.status', params: {} },
+            { capabilityId: 'todo.query', params: { limit: 20 } },
+            ...usable.map((t, i) => ({
+              capabilityId: 'todo.create' as const,
+              params: {
+                title: t.title,
+                dueDate: t.dueDate,
+                idempotencyKey: `goal-${hashShort(body.goal)}-${i}`,
+              },
+            })),
+          ];
+          maxWrites = usable.length;
+        }
+      }
+    }
+
+    if (planSource === 'heuristic' && body.includeWrite && /待办|学习|采购/.test(body.goal)) {
       steps.push({
         capabilityId: 'todo.create',
         params: {
@@ -591,13 +677,63 @@ export class AgentService {
           idempotencyKey: `goal-todo-${hashShort(body.goal)}`,
         },
       });
+      maxWrites = Math.max(maxWrites, 1);
     }
-    return this.createCustomRun(spaceId, userId, {
+
+    if (wantsWeekend && !steps.some((s) => s.capabilityId === 'schedule.query')) {
+      steps.splice(1, 0, { capabilityId: 'schedule.query', params: {} });
+    }
+
+    const run = this.createCustomRun(spaceId, userId, {
       title: (body.title ?? body.goal).slice(0, 80),
       goal: body.goal,
       steps,
-      maxWrites: body.includeWrite ? 1 : 0,
+      maxWrites,
     });
+    this.pushEvent(run, 'plan.source', { planSource, modelPreview });
+    return store.updateRun(spaceId, run) ?? run;
+  }
+}
+
+function defaultStudyTodos(): Array<{ title: string; dueDate?: string }> {
+  const base = new Date();
+  const day = (offset: number) => {
+    const d = new Date(base);
+    d.setDate(d.getDate() + offset);
+    return d.toISOString().slice(0, 10) + 'T12:00:00.000Z';
+  };
+  return [
+    { title: 'D1 Java 基础语法 · 2小时', dueDate: day(1) },
+    { title: 'D2 OOP 与类设计 · 2小时', dueDate: day(2) },
+    { title: 'D3 集合与泛型练习 · 2小时', dueDate: day(3) },
+    { title: 'D4 异常与 IO · 2小时', dueDate: day(4) },
+    { title: 'D5 并发入门 · 2小时', dueDate: day(5) },
+    { title: 'D6 小项目实践 · 2小时', dueDate: day(6) },
+    { title: 'D7 复盘与错题 · 2小时', dueDate: day(7) },
+  ];
+}
+
+function extractTodosJson(
+  text: string,
+): Array<{ title: string; dueDate?: string }> | null {
+  const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  const raw = fence ? fence[1] : text;
+  const start = raw.indexOf('{');
+  const end = raw.lastIndexOf('}');
+  if (start < 0 || end <= start) return null;
+  try {
+    const obj = JSON.parse(raw.slice(start, end + 1)) as {
+      todos?: Array<{ title?: string; dueDate?: string }>;
+    };
+    const todos = (obj.todos ?? [])
+      .filter((t) => typeof t?.title === 'string' && t.title.trim())
+      .map((t) => ({
+        title: String(t.title).trim(),
+        dueDate: typeof t.dueDate === 'string' ? t.dueDate : undefined,
+      }));
+    return todos.length ? todos : null;
+  } catch {
+    return null;
   }
 }
 

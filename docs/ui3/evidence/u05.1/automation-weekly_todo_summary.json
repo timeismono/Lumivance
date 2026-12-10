@@ -1,0 +1,45 @@
+{
+  "id": "278278b9-9793-40aa-be8c-ecd11e232194",
+  "automationId": "871df070-3a83-4189-bda2-aa27662560dd",
+  "spaceId": "8cbc881e-0cda-4067-9c31-5d2ec78098d6",
+  "userId": "1a286113-2744-4bea-a84e-6235e9658e69",
+  "status": "SUCCEEDED",
+  "output": {
+    "kind": "weekly_todo_summary",
+    "readOnly": true,
+    "stats": {
+      "todosTotal": 2,
+      "todosDone": 0,
+      "todosOpen": 2,
+      "schedules": 1,
+      "written": false
+    },
+    "sample": {
+      "items": [
+        {
+          "id": "16bfce78-eb4c-4743-bfdf-9b5c0b7a6101",
+          "spaceId": "8cbc881e-0cda-4067-9c31-5d2ec78098d6",
+          "title": "提供本周末现有日程、可用时间、参与人员及采购需求",
+          "done": false,
+          "dueDate": null,
+          "createdAt": "2026-12-10T02:57:25.118Z",
+          "updatedAt": "2026-12-10T02:57:25.118Z",
+          "source": "ai_approved"
+        },
+        {
+          "id": "278da8bc-5a1b-4e70-9d25-62f60c93a096",
+          "spaceId": "8cbc881e-0cda-4067-9c31-5d2ec78098d6",
+          "title": "跟进：帮我制定未来七天的学习计划，每天安排两个小时学习 Java。",
+          "done": false,
+          "dueDate": null,
+          "createdAt": "2026-12-10T02:57:18.331Z",
+          "updatedAt": "2026-12-10T02:57:18.331Z",
+          "source": "ai_approved"
+        }
+      ],
+      "written": false
+    },
+    "suggestion": "本周建议优先处理未完成高优先级待办；未授权不发送外部通知。"
+  },
+  "createdAt": "2026-12-10T02:57:49.298Z"
+}

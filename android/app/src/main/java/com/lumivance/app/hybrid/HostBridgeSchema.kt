@@ -16,8 +16,26 @@ object HostBridgeSchema {
         "startAsr", "stopAsr", "speak", "stopTts", "release",
     )
     private val SANDBOX_COMPONENT_TYPES = setOf("title", "text", "list", "note")
-    private val PROJECTION_RESOURCES = setOf("today", "life", "memory", "me", "experience")
+    private val PROJECTION_RESOURCES = setOf(
+        "today", "life", "memory", "me", "experience",
+        "agent", "approvals", "studio", "automation",
+    )
     private val MODEL_CENTER_ACTIONS = setOf("listProviders", "listModels", "usage", "route")
+    private val AGENT_ACTIONS = setOf(
+        "policy", "list", "get", "plan", "createFromGoal", "morningBrief",
+        "create", "tick", "pause", "resume", "cancel", "events",
+    )
+    private val STUDIO_ACTIONS = setOf(
+        "policy", "proposeAi", "propose", "list", "get", "installTest",
+        "publish", "reject", "rollback",
+    )
+    private val APPROVAL_ACTIONS = setOf("list", "get", "issue", "deny", "revoke", "execute")
+    private val AUTOMATION_ACTIONS = setOf(
+        "policy", "seed", "list", "run", "pause", "resume", "delete", "poll", "runs",
+    )
+    private val MODULES_ACTIONS = setOf(
+        "list", "records", "createRecord", "upgradePreview", "upgradeConfirm", "uninstall",
+    )
 
     fun validate(type: String, json: JSONObject): Boolean {
         if (type !in HostBridge.ALLOWED_TYPES) return false
@@ -83,6 +101,43 @@ object HostBridgeSchema {
                 val action = json.optString("action", "query")
                 action in AUDIO_DIAG_ACTIONS &&
                     (!json.has("text") || json.optString("text").length <= 400)
+            }
+            "agent" -> {
+                val action = json.optString("action")
+                action in AGENT_ACTIONS &&
+                    (!json.has("goal") || json.optString("goal").length <= 500) &&
+                    (!json.has("title") || json.optString("title").length <= 80) &&
+                    (!json.has("runId") || json.optString("runId").length <= 64) &&
+                    (!json.has("approvalToken") || json.optString("approvalToken").length <= 200)
+            }
+            "studio" -> {
+                val action = json.optString("action")
+                action in STUDIO_ACTIONS &&
+                    (!json.has("requirement") || json.optString("requirement").length <= 2000) &&
+                    (!json.has("candidateId") || json.optString("candidateId").length <= 64) &&
+                    (!json.has("moduleId") || json.optString("moduleId").length <= 96) &&
+                    (!json.has("approvalToken") || json.optString("approvalToken").length <= 200)
+            }
+            "approvals" -> {
+                val action = json.optString("action")
+                action in APPROVAL_ACTIONS &&
+                    (!json.has("capabilityId") || CAPABILITY_ID.matches(json.optString("capabilityId"))) &&
+                    (!json.has("approvalId") || json.optString("approvalId").length <= 64) &&
+                    (!json.has("approvalToken") || json.optString("approvalToken").length <= 200) &&
+                    (!json.has("params") || json.opt("params") is JSONObject)
+            }
+            "automation" -> {
+                val action = json.optString("action")
+                action in AUTOMATION_ACTIONS &&
+                    (!json.has("id") || json.optString("id").length <= 64) &&
+                    (!json.has("approvalToken") || json.optString("approvalToken").length <= 200)
+            }
+            "modules" -> {
+                val action = json.optString("action")
+                action in MODULES_ACTIONS &&
+                    (!json.has("moduleId") || json.optString("moduleId").length <= 96) &&
+                    (!json.has("manifest") || json.opt("manifest") is JSONObject) &&
+                    (!json.has("values") || json.opt("values") is JSONObject)
             }
             else -> false
         }

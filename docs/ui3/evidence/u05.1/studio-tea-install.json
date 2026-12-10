@@ -1,0 +1,93 @@
+{
+  "installed": {
+    "spaceId": "8cbc881e-0cda-4067-9c31-5d2ec78098d6",
+    "manifest": {
+      "schemaVersion": "0.1.0",
+      "id": "personal.tea_inventory",
+      "version": "0.0.1",
+      "displayName": "家中茶叶库存",
+      "coreCompat": ">=0.7.0",
+      "fields": [
+        {
+          "id": "tea_variety",
+          "type": "enum",
+          "required": true,
+          "enumValues": [
+            "绿茶",
+            "红茶",
+            "乌龙茶",
+            "白茶",
+            "黄茶",
+            "黑茶",
+            "普洱茶",
+            "花茶",
+            "其他"
+          ]
+        },
+        {
+          "id": "purchase_price",
+          "type": "money",
+          "required": true,
+          "unit": "元"
+        },
+        {
+          "id": "remaining_weight",
+          "type": "number",
+          "required": true,
+          "unit": "克"
+        },
+        {
+          "id": "brew_count",
+          "type": "number",
+          "required": false,
+          "unit": "次"
+        },
+        {
+          "id": "personal_evaluation",
+          "type": "text",
+          "required": false
+        },
+        {
+          "id": "purchase_date",
+          "type": "date",
+          "required": false
+        },
+        {
+          "id": "storage_location",
+          "type": "text",
+          "required": false
+        }
+      ],
+      "actions": [
+        "record.create",
+        "record.list",
+        "record.update",
+        "record.delete"
+      ],
+      "views": [
+        "Dashboard",
+        "RecordList",
+        "RecordDetail",
+        "CreateForm",
+        "EditForm",
+        "Filter",
+        "Statistics"
+      ],
+      "permissions": [
+        "module:read",
+        "module:write"
+      ],
+      "storageNamespace": "personal.tea_inventory",
+      "testOnly": true
+    },
+    "status": "test",
+    "installedAt": "2026-12-10T02:57:44.541Z",
+    "updatedAt": "2026-12-10T02:57:44.541Z",
+    "publishedAt": null,
+    "publishedVersion": null,
+    "previousManifest": null
+  },
+  "candidateId": "fc46f598-d006-4d80-8705-47d658c77329",
+  "publishAvailable": true,
+  "note": "Test installed — write test records, then publish with approval"
+}

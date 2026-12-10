@@ -1,0 +1,138 @@
+{
+  "module": {
+    "spaceId": "8cbc881e-0cda-4067-9c31-5d2ec78098d6",
+    "manifest": {
+      "schemaVersion": "0.1.0",
+      "id": "personal.fishing_log",
+      "version": "0.0.2",
+      "displayName": "私人钓鱼",
+      "coreCompat": ">=0.7.0",
+      "fields": [
+        {
+          "id": "location",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "species",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "weight",
+          "type": "number",
+          "required": false,
+          "unit": "kg"
+        },
+        {
+          "id": "weather",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "photo",
+          "type": "attachment",
+          "required": false
+        },
+        {
+          "id": "weather",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "bait",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "actions": [
+        "record.create",
+        "record.list",
+        "record.delete",
+        "record.update"
+      ],
+      "views": [],
+      "permissions": [],
+      "storageNamespace": "personal.fishing_log",
+      "testOnly": true
+    },
+    "status": "test",
+    "installedAt": "2026-12-10T02:57:37.529Z",
+    "updatedAt": "2026-12-10T02:57:49.163Z",
+    "publishedAt": null,
+    "publishedVersion": null,
+    "previousManifest": {
+      "schemaVersion": "0.1.0",
+      "id": "personal.fishing_log",
+      "version": "0.0.1",
+      "displayName": "私人钓鱼",
+      "coreCompat": ">=0.7.0",
+      "fields": [
+        {
+          "id": "location",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "species",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "weight",
+          "type": "number",
+          "required": false,
+          "unit": "kg"
+        },
+        {
+          "id": "weather",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "photo",
+          "type": "attachment",
+          "required": false
+        }
+      ],
+      "actions": [
+        "record.create",
+        "record.list",
+        "record.delete",
+        "record.update"
+      ],
+      "views": [],
+      "permissions": [],
+      "storageNamespace": "personal.fishing_log",
+      "testOnly": true
+    }
+  },
+  "plan": {
+    "moduleId": "personal.fishing_log",
+    "fromVersion": "0.0.1",
+    "toVersion": "0.0.2",
+    "changes": [
+      {
+        "kind": "add",
+        "field": {
+          "id": "bait",
+          "type": "string",
+          "required": false
+        }
+      }
+    ],
+    "destructive": false,
+    "canAutoApply": true,
+    "notes": [
+      "Default: do not delete old record values on field remove (orphan retain)",
+      "Incompatible type changes require explicit user confirm + remap",
+      "Rollback must consider UI + data + capability version compatibility",
+      "AI must not execute DDL; migration is logical JSON schema only"
+    ]
+  },
+  "migration": {
+    "migrated": 0,
+    "skipped": 0
+  },
+  "note": "Logical schema upgrade; orphaned values retained on remove"
+}

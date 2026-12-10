@@ -1,0 +1,57 @@
+{
+  "id": "815472e8-cd86-480d-b07a-b21b5198a9fd",
+  "automationId": "9c6ed47a-4218-4838-953c-6a41f35b6f9b",
+  "spaceId": "8cbc881e-0cda-4067-9c31-5d2ec78098d6",
+  "userId": "1a286113-2744-4bea-a84e-6235e9658e69",
+  "status": "SUCCEEDED",
+  "output": {
+    "kind": "daily_life_brief",
+    "readOnly": true,
+    "life": {
+      "today": {
+        "date": "2026-12-10",
+        "todos": [
+          {
+            "id": "16bfce78-eb4c-4743-bfdf-9b5c0b7a6101",
+            "spaceId": "8cbc881e-0cda-4067-9c31-5d2ec78098d6",
+            "title": "提供本周末现有日程、可用时间、参与人员及采购需求",
+            "done": false,
+            "dueDate": null,
+            "createdAt": "2026-12-10T02:57:25.118Z",
+            "updatedAt": "2026-12-10T02:57:25.118Z",
+            "source": "ai_approved"
+          },
+          {
+            "id": "278da8bc-5a1b-4e70-9d25-62f60c93a096",
+            "spaceId": "8cbc881e-0cda-4067-9c31-5d2ec78098d6",
+            "title": "跟进：帮我制定未来七天的学习计划，每天安排两个小时学习 Java。",
+            "done": false,
+            "dueDate": null,
+            "createdAt": "2026-12-10T02:57:18.331Z",
+            "updatedAt": "2026-12-10T02:57:18.331Z",
+            "source": "ai_approved"
+          }
+        ],
+        "schedules": [],
+        "counts": {
+          "todosOpen": 2,
+          "schedules": 0
+        }
+      },
+      "counts": {
+        "todos": 2,
+        "schedules": 1
+      },
+      "written": false
+    },
+    "stats": {
+      "todosTotal": 2,
+      "todosDone": 0,
+      "todosOpen": 2,
+      "schedules": 1,
+      "written": false
+    },
+    "disclaimer": "Automations run on this local Lumivance server process. If the PC is off, the service stopped, or the network is down, schedules will not fire. This is not a permanent cloud always-on service."
+  },
+  "createdAt": "2026-12-10T02:57:49.258Z"
+}

@@ -64,7 +64,38 @@ class HybridActivity : ComponentActivity() {
             if (requestId.isBlank()) return@registerForActivityResult
             val pending = pendingStore.get(requestId) ?: return@registerForActivityResult
             if (result.resultCode == Activity.RESULT_OK) {
-                val exec = executor.execute(pending.capabilityId, JSONObject(pending.paramsJson))
+                val params = JSONObject(pending.paramsJson)
+                val exec = executor.execute(pending.capabilityId, params)
+                // Also attempt server Capability Gateway when session is available (U05.1 dual-write).
+                Thread {
+                    runCatching {
+                        val session = SecureSessionStore(applicationContext).read()
+                        if (session != null &&
+                            session.source == "server" &&
+                            !session.accessToken.startsWith("local.")
+                        ) {
+                            val api = com.lumivance.app.data.ServerApi(
+                                BuildConfig.IDENTITY_API_BASE,
+                                session.accessToken,
+                            )
+                            val issued = api.post(
+                                "/v1/gateway/approvals",
+                                JSONObject()
+                                    .put("capabilityId", pending.capabilityId)
+                                    .put("params", params),
+                            )
+                            if (issued.optBoolean("ok") && issued.has("approvalToken")) {
+                                api.post(
+                                    "/v1/gateway/execute",
+                                    JSONObject()
+                                        .put("capabilityId", pending.capabilityId)
+                                        .put("params", params)
+                                        .put("approvalToken", issued.getString("approvalToken")),
+                                )
+                            }
+                        }
+                    }
+                }.start()
                 pendingStore.remove(requestId)
                 pushHostEvent(
                     JSONObject()

@@ -1,0 +1,14 @@
+{
+  "id": "ebfe84da-6811-45b2-8f0b-8302321a4a65",
+  "spaceId": "8cbc881e-0cda-4067-9c31-5d2ec78098d6",
+  "moduleId": "personal.fishing_log",
+  "namespace": "personal.fishing_log",
+  "env": "test",
+  "values": {
+    "location": "西湖边",
+    "species": "鲫鱼",
+    "weight": 0.45
+  },
+  "createdAt": "2026-12-10T02:57:49.111Z",
+  "updatedAt": "2026-12-10T02:57:49.111Z"
+}

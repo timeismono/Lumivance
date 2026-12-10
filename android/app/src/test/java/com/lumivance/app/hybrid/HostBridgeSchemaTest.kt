@@ -20,6 +20,31 @@ class HostBridgeSchemaTest {
     }
 
     @Test
+    fun acceptsAgentStudioApprovalsProjections() {
+        assertTrue(HostBridgeSchema.validate("queryProjection", JSONObject().put("resource", "agent")))
+        assertTrue(HostBridgeSchema.validate("queryProjection", JSONObject().put("resource", "studio")))
+        assertTrue(HostBridgeSchema.validate("queryProjection", JSONObject().put("resource", "approvals")))
+        assertTrue(
+            HostBridgeSchema.validate(
+                "agent",
+                JSONObject().put("action", "createFromGoal").put("goal", "学习计划"),
+            ),
+        )
+        assertTrue(
+            HostBridgeSchema.validate(
+                "studio",
+                JSONObject().put("action", "proposeAi").put("requirement", "钓鱼日志"),
+            ),
+        )
+        assertFalse(
+            HostBridgeSchema.validate(
+                "agent",
+                JSONObject().put("action", "shell"),
+            ),
+        )
+    }
+
+    @Test
     fun rejectsTraversalPageAndUnknownType() {
         assertFalse(HostBridgeSchema.validate("pageChanged", JSONObject().put("page", "../etc")))
         assertFalse(HostBridgeSchema.validate("eval", JSONObject()))

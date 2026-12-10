@@ -1,0 +1,155 @@
+{
+  "spaceId": "8cbc881e-0cda-4067-9c31-5d2ec78098d6",
+  "userId": "1a286113-2744-4bea-a84e-6235e9658e69",
+  "title": "总结我最近一周的待办完成情况",
+  "goal": "总结我最近一周的待办完成情况",
+  "status": "SUCCEEDED",
+  "steps": [
+    {
+      "id": "f14b6eda-4871-4606-b010-7dd24a58d7d5",
+      "capabilityId": "safe.query.status",
+      "params": {},
+      "status": "done",
+      "startedAt": "2026-12-10T02:57:18.407Z",
+      "attempt": 1,
+      "finishedAt": "2026-12-10T02:57:18.407Z",
+      "result": {
+        "status": "ok"
+      }
+    },
+    {
+      "id": "5dfed6ca-6dc6-4089-acc2-4fb8f2325c15",
+      "capabilityId": "stats.query",
+      "params": {},
+      "status": "done",
+      "startedAt": "2026-12-10T02:57:18.407Z",
+      "attempt": 1,
+      "finishedAt": "2026-12-10T02:57:18.408Z",
+      "result": {
+        "todosTotal": 1,
+        "todosDone": 0,
+        "todosOpen": 1,
+        "schedules": 0,
+        "written": false
+      }
+    },
+    {
+      "id": "6f824d71-b1a9-4e40-9969-52c02b4dd724",
+      "capabilityId": "todo.query",
+      "params": {
+        "limit": 50
+      },
+      "status": "done",
+      "startedAt": "2026-12-10T02:57:18.408Z",
+      "attempt": 1,
+      "finishedAt": "2026-12-10T02:57:18.408Z",
+      "result": {
+        "items": [
+          {
+            "id": "278da8bc-5a1b-4e70-9d25-62f60c93a096",
+            "spaceId": "8cbc881e-0cda-4067-9c31-5d2ec78098d6",
+            "title": "跟进：帮我制定未来七天的学习计划，每天安排两个小时学习 Java。",
+            "done": false,
+            "dueDate": null,
+            "createdAt": "2026-12-10T02:57:18.331Z",
+            "updatedAt": "2026-12-10T02:57:18.331Z",
+            "source": "ai_approved"
+          }
+        ],
+        "written": false
+      }
+    }
+  ],
+  "budget": {
+    "maxSteps": 3,
+    "maxWrites": 0,
+    "writesUsed": 0
+  },
+  "limits": {
+    "maxSteps": 3,
+    "maxWrites": 0,
+    "maxModelCalls": 8,
+    "maxToolCalls": 30,
+    "maxRetries": 2,
+    "maxDurationMs": 900000,
+    "maxTokenBudget": 50000,
+    "writesUsed": 0,
+    "modelCallsUsed": 0,
+    "toolCallsUsed": 3,
+    "tokensUsed": 0,
+    "startedAt": "2026-12-10T02:57:18.407Z"
+  },
+  "events": [
+    {
+      "id": "1a01ec86-5be7-431f-b397-68dae53c439b",
+      "at": "2026-12-10T02:57:18.366Z",
+      "type": "task.created",
+      "detail": {
+        "kind": "custom"
+      }
+    },
+    {
+      "id": "111abf51-0fa5-4924-9573-f3ed0e57d858",
+      "at": "2026-12-10T02:57:18.378Z",
+      "type": "plan.source",
+      "detail": {
+        "planSource": "heuristic"
+      }
+    },
+    {
+      "id": "f97136e6-3c15-4a6f-8862-be08878b8a26",
+      "at": "2026-12-10T02:57:18.407Z",
+      "type": "task.tick",
+      "detail": {}
+    },
+    {
+      "id": "7d40fd86-aec9-4031-9958-b9282bc861c6",
+      "at": "2026-12-10T02:57:18.407Z",
+      "type": "step.done",
+      "detail": {
+        "stepId": "f14b6eda-4871-4606-b010-7dd24a58d7d5",
+        "capabilityId": "safe.query.status",
+        "idempotent": false
+      }
+    },
+    {
+      "id": "c38ca90b-9dd1-4102-84f5-cb942d3aeff1",
+      "at": "2026-12-10T02:57:18.408Z",
+      "type": "step.done",
+      "detail": {
+        "stepId": "5dfed6ca-6dc6-4089-acc2-4fb8f2325c15",
+        "capabilityId": "stats.query",
+        "idempotent": false
+      }
+    },
+    {
+      "id": "39dd868e-79ea-4c6a-abd5-5d8c011f7443",
+      "at": "2026-12-10T02:57:18.408Z",
+      "type": "step.done",
+      "detail": {
+        "stepId": "6f824d71-b1a9-4e40-9969-52c02b4dd724",
+        "capabilityId": "todo.query",
+        "idempotent": false
+      }
+    },
+    {
+      "id": "5d38b6c4-0634-4b9f-9dff-6912f1db94bc",
+      "at": "2026-12-10T02:57:18.408Z",
+      "type": "task.succeeded",
+      "detail": {
+        "stepsDone": 3,
+        "writesUsed": 0,
+        "toolCallsUsed": 3
+      }
+    }
+  ],
+  "preauthGrantId": null,
+  "id": "4ecf0d97-86b2-4e4a-b720-72492663b574",
+  "createdAt": "2026-12-10T02:57:18.364Z",
+  "updatedAt": "2026-12-10T02:57:18.409Z",
+  "result": {
+    "stepsDone": 3,
+    "writesUsed": 0,
+    "toolCallsUsed": 3
+  }
+}

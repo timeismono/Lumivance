@@ -1,0 +1,184 @@
+{
+  "spaceId": "8cbc881e-0cda-4067-9c31-5d2ec78098d6",
+  "userId": "1a286113-2744-4bea-a84e-6235e9658e69",
+  "title": "根据我已有的日程，帮我安排周末活动，并生成采购清单。",
+  "goal": "根据我已有的日程，帮我安排周末活动，并生成采购清单。",
+  "status": "SUCCEEDED",
+  "steps": [
+    {
+      "id": "47e939b4-3c18-4519-a290-9ac5e58bcc4f",
+      "capabilityId": "safe.query.status",
+      "params": {},
+      "status": "done",
+      "startedAt": "2026-12-10T02:57:25.102Z",
+      "attempt": 1,
+      "finishedAt": "2026-12-10T02:57:25.102Z",
+      "result": {
+        "status": "ok"
+      }
+    },
+    {
+      "id": "d942eaab-89b0-46c9-bd28-91a4fbf2ae0b",
+      "capabilityId": "schedule.query",
+      "params": {},
+      "status": "done",
+      "startedAt": "2026-12-10T02:57:25.102Z",
+      "attempt": 1,
+      "finishedAt": "2026-12-10T02:57:25.102Z",
+      "result": {
+        "items": [
+          {
+            "id": "b32279ca-c337-420d-a689-c764d515c06c",
+            "spaceId": "8cbc881e-0cda-4067-9c31-5d2ec78098d6",
+            "title": "已有周六亲子活动",
+            "startAt": "2026-12-13T09:00:00.000Z",
+            "endAt": null,
+            "note": null,
+            "createdAt": "2026-12-10T02:57:18.436Z",
+            "updatedAt": "2026-12-10T02:57:18.436Z",
+            "source": "ai_approved"
+          }
+        ],
+        "written": false
+      }
+    },
+    {
+      "id": "3c0b4ba9-e425-430c-8f3f-a665800b3eea",
+      "capabilityId": "todo.create",
+      "params": {
+        "title": "提供本周末现有日程、可用时间、参与人员及采购需求",
+        "idempotencyKey": "goal-46d228c0-0"
+      },
+      "status": "done",
+      "startedAt": "2026-12-10T02:57:25.117Z",
+      "attempt": 2,
+      "reason": "approval_required",
+      "finishedAt": "2026-12-10T02:57:25.118Z",
+      "result": {
+        "todo": {
+          "id": "16bfce78-eb4c-4743-bfdf-9b5c0b7a6101",
+          "spaceId": "8cbc881e-0cda-4067-9c31-5d2ec78098d6",
+          "title": "提供本周末现有日程、可用时间、参与人员及采购需求",
+          "done": false,
+          "dueDate": null,
+          "createdAt": "2026-12-10T02:57:25.118Z",
+          "updatedAt": "2026-12-10T02:57:25.118Z",
+          "source": "ai_approved"
+        },
+        "written": true
+      }
+    }
+  ],
+  "budget": {
+    "maxSteps": 3,
+    "maxWrites": 1,
+    "writesUsed": 1
+  },
+  "limits": {
+    "maxSteps": 3,
+    "maxWrites": 1,
+    "maxModelCalls": 8,
+    "maxToolCalls": 30,
+    "maxRetries": 2,
+    "maxDurationMs": 900000,
+    "maxTokenBudget": 50000,
+    "writesUsed": 1,
+    "modelCallsUsed": 0,
+    "toolCallsUsed": 4,
+    "tokensUsed": 0,
+    "startedAt": "2026-12-10T02:57:25.102Z"
+  },
+  "events": [
+    {
+      "id": "8e33efd5-c9f7-464d-9ac6-95c24085b486",
+      "at": "2026-12-10T02:57:25.073Z",
+      "type": "task.created",
+      "detail": {
+        "kind": "custom"
+      }
+    },
+    {
+      "id": "0bb05680-0503-4bf8-bde3-e601b582a568",
+      "at": "2026-12-10T02:57:25.083Z",
+      "type": "plan.source",
+      "detail": {
+        "planSource": "model",
+        "modelPreview": "{\"todos\":[{\"title\":\"提供本周末现有日程、可用时间、参与人员及采购需求\"}]}"
+      }
+    },
+    {
+      "id": "5aab2ef6-333b-4e4d-833a-bc8a7d50bec8",
+      "at": "2026-12-10T02:57:25.102Z",
+      "type": "task.tick",
+      "detail": {}
+    },
+    {
+      "id": "ce6020ac-7d09-45ea-9cdf-8a19e77d0143",
+      "at": "2026-12-10T02:57:25.102Z",
+      "type": "step.done",
+      "detail": {
+        "stepId": "47e939b4-3c18-4519-a290-9ac5e58bcc4f",
+        "capabilityId": "safe.query.status",
+        "idempotent": false
+      }
+    },
+    {
+      "id": "b5b4c19d-f43e-40bb-a59e-18fb447c9f5e",
+      "at": "2026-12-10T02:57:25.102Z",
+      "type": "step.done",
+      "detail": {
+        "stepId": "d942eaab-89b0-46c9-bd28-91a4fbf2ae0b",
+        "capabilityId": "schedule.query",
+        "idempotent": false
+      }
+    },
+    {
+      "id": "12ced963-26be-451d-b0f7-c178bf0e5aa3",
+      "at": "2026-12-10T02:57:25.102Z",
+      "type": "task.awaiting_approval",
+      "detail": {
+        "stepId": "3c0b4ba9-e425-430c-8f3f-a665800b3eea",
+        "capabilityId": "todo.create",
+        "params": {
+          "title": "提供本周末现有日程、可用时间、参与人员及采购需求",
+          "idempotencyKey": "goal-46d228c0-0"
+        }
+      }
+    },
+    {
+      "id": "4a01c8a3-9f0c-4cfb-b402-a9c46b533b9c",
+      "at": "2026-12-10T02:57:25.117Z",
+      "type": "task.tick",
+      "detail": {}
+    },
+    {
+      "id": "f7e2581c-80b3-4ea5-8be3-0253b7320915",
+      "at": "2026-12-10T02:57:25.119Z",
+      "type": "step.done",
+      "detail": {
+        "stepId": "3c0b4ba9-e425-430c-8f3f-a665800b3eea",
+        "capabilityId": "todo.create",
+        "idempotent": false
+      }
+    },
+    {
+      "id": "8f177205-4bd3-4a68-9c03-0459466c9379",
+      "at": "2026-12-10T02:57:25.119Z",
+      "type": "task.succeeded",
+      "detail": {
+        "stepsDone": 3,
+        "writesUsed": 1,
+        "toolCallsUsed": 4
+      }
+    }
+  ],
+  "preauthGrantId": null,
+  "id": "14bf7002-ac63-48ff-be2e-488a20686170",
+  "createdAt": "2026-12-10T02:57:25.072Z",
+  "updatedAt": "2026-12-10T02:57:25.119Z",
+  "result": {
+    "stepsDone": 3,
+    "writesUsed": 1,
+    "toolCallsUsed": 4
+  }
+}

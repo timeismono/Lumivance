@@ -1,0 +1,37 @@
+{
+  "e1": {
+    "ok": true,
+    "result": {
+      "schedule": {
+        "id": "c1c0259b-7a7e-41ba-85a4-c00517002483",
+        "spaceId": "8cbc881e-0cda-4067-9c31-5d2ec78098d6",
+        "title": "周末家庭活动",
+        "startAt": "2026-12-13T10:00:00.000Z",
+        "endAt": null,
+        "note": null,
+        "createdAt": "2026-12-10T02:57:49.422Z",
+        "updatedAt": "2026-12-10T02:57:49.422Z",
+        "source": "ai_approved"
+      },
+      "written": true
+    }
+  },
+  "e2": {
+    "ok": true,
+    "result": {
+      "schedule": {
+        "id": "c1c0259b-7a7e-41ba-85a4-c00517002483",
+        "spaceId": "8cbc881e-0cda-4067-9c31-5d2ec78098d6",
+        "title": "周末家庭活动",
+        "startAt": "2026-12-13T10:00:00.000Z",
+        "endAt": null,
+        "note": null,
+        "createdAt": "2026-12-10T02:57:49.422Z",
+        "updatedAt": "2026-12-10T02:57:49.422Z",
+        "source": "ai_approved"
+      },
+      "written": true
+    },
+    "idempotent": true
+  }
+}

@@ -102,7 +102,10 @@ export class AgentController {
     @Body() body: { goal: string; title?: string; includeWrite?: boolean },
   ) {
     const me = await this.identityService.me(authorization);
-    return this.agentService.createFromGoal(me.spaceId, me.userId, body);
+    return this.agentService.createFromGoal(me.spaceId, me.userId, {
+      ...body,
+      includeWrite: body.includeWrite ?? true,
+    });
   }
 
   @Get('runs')

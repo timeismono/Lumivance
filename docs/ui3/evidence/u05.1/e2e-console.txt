@@ -1,0 +1,20 @@
+guest 1a286113-2744-4bea-a84e-6235e9658e69
+study create 0d608d73-a7c8-47b9-b2d9-b6aedfd7cdff READY 4
+study loop 1 SUCCEEDED todo.create
+study final SUCCEEDED todos 1
+summary SUCCEEDED
+weekend loop 1 SUCCEEDED
+weekend SUCCEEDED
+fishing template_fallback 4ae4ca4b-c9c3-4553-8550-fef68b19af3d
+tea model fc46f598-d006-4d80-8705-47d658c77329
+random model 8ded97e9-08db-4d08-8c7e-24dbdc7d60e8
+upgrade 0.0.2 1
+auto daily_life_brief SUCCEEDED
+auto weekly_todo_summary SUCCEEDED
+auto weekly_grocery_draft SUCCEEDED
+sched 2 idempotent2 true
+cross {
+  denied: true,
+  message: 'GET /v1/agent/runs/0d608d73-a7c8-47b9-b2d9-b6aedfd7cdff 404 {"code":"RUN_NOT_FOUND"}'
+}
+DONE

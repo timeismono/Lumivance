@@ -1,0 +1,59 @@
+{
+  "installed": {
+    "spaceId": "8cbc881e-0cda-4067-9c31-5d2ec78098d6",
+    "manifest": {
+      "schemaVersion": "0.1.0",
+      "id": "personal.fishing_log",
+      "version": "0.0.1",
+      "displayName": "私人钓鱼",
+      "coreCompat": ">=0.7.0",
+      "fields": [
+        {
+          "id": "location",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "species",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "weight",
+          "type": "number",
+          "required": false,
+          "unit": "kg"
+        },
+        {
+          "id": "weather",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "photo",
+          "type": "attachment",
+          "required": false
+        }
+      ],
+      "actions": [
+        "record.create",
+        "record.list",
+        "record.delete",
+        "record.update"
+      ],
+      "views": [],
+      "permissions": [],
+      "storageNamespace": "personal.fishing_log",
+      "testOnly": true
+    },
+    "status": "test",
+    "installedAt": "2026-12-10T02:57:37.529Z",
+    "updatedAt": "2026-12-10T02:57:37.529Z",
+    "publishedAt": null,
+    "publishedVersion": null,
+    "previousManifest": null
+  },
+  "candidateId": "4ae4ca4b-c9c3-4553-8550-fef68b19af3d",
+  "publishAvailable": true,
+  "note": "Test installed — write test records, then publish with approval"
+}

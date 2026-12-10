@@ -1,0 +1,173 @@
+{
+  "ok": true,
+  "requirement": "帮我做一个家庭绿植养护本，记录植物名称、浇水日期、光照偏好、健康评分和备注。",
+  "candidate": {
+    "schemaVersion": "0.1.0",
+    "id": "personal.family_plant_care",
+    "version": "0.0.1",
+    "displayName": "家庭绿植养护本",
+    "coreCompat": ">=0.7.0",
+    "fields": [
+      {
+        "id": "plant_name",
+        "type": "string",
+        "required": true
+      },
+      {
+        "id": "watering_date",
+        "type": "date",
+        "required": true
+      },
+      {
+        "id": "light_preference",
+        "type": "enum",
+        "required": false,
+        "enumValues": [
+          "强光",
+          "中等光照",
+          "散射光",
+          "弱光"
+        ]
+      },
+      {
+        "id": "health_score",
+        "type": "number",
+        "required": false,
+        "unit": "分"
+      },
+      {
+        "id": "notes",
+        "type": "text",
+        "required": false
+      }
+    ],
+    "actions": [
+      "record.create",
+      "record.list",
+      "record.update",
+      "record.delete"
+    ],
+    "views": [
+      {
+        "type": "Dashboard"
+      },
+      {
+        "type": "RecordList"
+      },
+      {
+        "type": "RecordDetail"
+      },
+      {
+        "type": "CreateForm"
+      },
+      {
+        "type": "EditForm"
+      },
+      {
+        "type": "Search"
+      },
+      {
+        "type": "Filter"
+      },
+      {
+        "type": "Statistics"
+      }
+    ],
+    "permissions": [
+      "family_plant_care:read",
+      "family_plant_care:write"
+    ],
+    "storageNamespace": "personal.family_plant_care",
+    "testOnly": true
+  },
+  "validation": {
+    "ok": true,
+    "issues": [],
+    "normalized": {
+      "schemaVersion": "0.1.0",
+      "id": "personal.family_plant_care",
+      "version": "0.0.1",
+      "displayName": "家庭绿植养护本",
+      "coreCompat": ">=0.7.0",
+      "fields": [
+        {
+          "id": "plant_name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "watering_date",
+          "type": "date",
+          "required": true
+        },
+        {
+          "id": "light_preference",
+          "type": "enum",
+          "required": false,
+          "enumValues": [
+            "强光",
+            "中等光照",
+            "散射光",
+            "弱光"
+          ]
+        },
+        {
+          "id": "health_score",
+          "type": "number",
+          "required": false,
+          "unit": "分"
+        },
+        {
+          "id": "notes",
+          "type": "text",
+          "required": false
+        }
+      ],
+      "actions": [
+        "record.create",
+        "record.list",
+        "record.update",
+        "record.delete"
+      ],
+      "views": [
+        {
+          "type": "Dashboard"
+        },
+        {
+          "type": "RecordList"
+        },
+        {
+          "type": "RecordDetail"
+        },
+        {
+          "type": "CreateForm"
+        },
+        {
+          "type": "EditForm"
+        },
+        {
+          "type": "Search"
+        },
+        {
+          "type": "Filter"
+        },
+        {
+          "type": "Statistics"
+        }
+      ],
+      "permissions": [
+        "family_plant_care:read",
+        "family_plant_care:write"
+      ],
+      "storageNamespace": "personal.family_plant_care",
+      "testOnly": true
+    }
+  },
+  "disclaimer": "Personal Studio：AI 候选方案须经服务端 Schema 校验 → Test → 用户确认 → 审批发布；artifact/候选 ≠ 已安装执行",
+  "candidateId": "8ded97e9-08db-4d08-8c7e-24dbdc7d60e8",
+  "status": "proposed",
+  "publishAvailable": true,
+  "generationSource": "model",
+  "model": "MiniMax-M3.1-Flash",
+  "rawPreview": "{\"displayName\":\"家庭绿植养护本\",\"slug\":\"family_plant_care\",\"fields\":[{\"id\":\"plant_name\",\"type\":\"string\",\"required\":true},{\"id\":\"watering_date\",\"type\":\"date\",\"required\":true},{\"id\":\"light_preference\",\"type\":\"enum\",\"required\":false,\"enumValues\":[\"强光\",\"中等光照\",\"散射光\",\"弱光\"]},{\"id\":\"health_score\",\"type\":\"number\",\"required\":false,\"unit\":\"分\"},{\"id\":\"notes\",\"type\":\"text\",\"required\":false}],\"views\":[{\"type\":\"Dashboa"
+}

@@ -1,0 +1,173 @@
+{
+  "ok": true,
+  "requirement": "帮我管理家中的茶叶库存，记录茶叶品种、购买价格、剩余重量、冲泡次数和个人评价。",
+  "candidate": {
+    "schemaVersion": "0.1.0",
+    "id": "personal.tea_inventory",
+    "version": "0.0.1",
+    "displayName": "家中茶叶库存",
+    "coreCompat": ">=0.7.0",
+    "fields": [
+      {
+        "id": "tea_variety",
+        "type": "enum",
+        "required": true,
+        "enumValues": [
+          "绿茶",
+          "红茶",
+          "乌龙茶",
+          "白茶",
+          "黄茶",
+          "黑茶",
+          "普洱茶",
+          "花茶",
+          "其他"
+        ]
+      },
+      {
+        "id": "purchase_price",
+        "type": "money",
+        "required": true,
+        "unit": "元"
+      },
+      {
+        "id": "remaining_weight",
+        "type": "number",
+        "required": true,
+        "unit": "克"
+      },
+      {
+        "id": "brew_count",
+        "type": "number",
+        "required": false,
+        "unit": "次"
+      },
+      {
+        "id": "personal_evaluation",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "purchase_date",
+        "type": "date",
+        "required": false
+      },
+      {
+        "id": "storage_location",
+        "type": "text",
+        "required": false
+      }
+    ],
+    "actions": [
+      "record.create",
+      "record.list",
+      "record.update",
+      "record.delete"
+    ],
+    "views": [
+      "Dashboard",
+      "RecordList",
+      "RecordDetail",
+      "CreateForm",
+      "EditForm",
+      "Filter",
+      "Statistics"
+    ],
+    "permissions": [
+      "module:read",
+      "module:write"
+    ],
+    "storageNamespace": "personal.tea_inventory",
+    "testOnly": true
+  },
+  "validation": {
+    "ok": true,
+    "issues": [],
+    "normalized": {
+      "schemaVersion": "0.1.0",
+      "id": "personal.tea_inventory",
+      "version": "0.0.1",
+      "displayName": "家中茶叶库存",
+      "coreCompat": ">=0.7.0",
+      "fields": [
+        {
+          "id": "tea_variety",
+          "type": "enum",
+          "required": true,
+          "enumValues": [
+            "绿茶",
+            "红茶",
+            "乌龙茶",
+            "白茶",
+            "黄茶",
+            "黑茶",
+            "普洱茶",
+            "花茶",
+            "其他"
+          ]
+        },
+        {
+          "id": "purchase_price",
+          "type": "money",
+          "required": true,
+          "unit": "元"
+        },
+        {
+          "id": "remaining_weight",
+          "type": "number",
+          "required": true,
+          "unit": "克"
+        },
+        {
+          "id": "brew_count",
+          "type": "number",
+          "required": false,
+          "unit": "次"
+        },
+        {
+          "id": "personal_evaluation",
+          "type": "text",
+          "required": false
+        },
+        {
+          "id": "purchase_date",
+          "type": "date",
+          "required": false
+        },
+        {
+          "id": "storage_location",
+          "type": "text",
+          "required": false
+        }
+      ],
+      "actions": [
+        "record.create",
+        "record.list",
+        "record.update",
+        "record.delete"
+      ],
+      "views": [
+        "Dashboard",
+        "RecordList",
+        "RecordDetail",
+        "CreateForm",
+        "EditForm",
+        "Filter",
+        "Statistics"
+      ],
+      "permissions": [
+        "module:read",
+        "module:write"
+      ],
+      "storageNamespace": "personal.tea_inventory",
+      "testOnly": true
+    }
+  },
+  "disclaimer": "Personal Studio：AI 候选方案须经服务端 Schema 校验 → Test → 用户确认 → 审批发布；artifact/候选 ≠ 已安装执行",
+  "candidateId": "fc46f598-d006-4d80-8705-47d658c77329",
+  "status": "proposed",
+  "publishAvailable": true,
+  "generationSource": "model",
+  "model": "MiniMax-M3.1-Flash",
+  "rawPreview": "{\"displayName\":\"家中茶叶库存\",\"slug\":\"tea_inventory\",\"fields\":[{\"id\":\"tea_variety\",\"type\":\"enum\",\"required\":true,\"enumValues\":[\"绿茶\",\"红茶\",\"乌龙茶\",\"白茶\",\"黄茶\",\"黑茶\",\"普洱茶\",\"花茶\",\"其他\"]},{\"id\":\"purchase_price\",\"type\":\"money\",\"required\":true,\"unit\":\"元\"},{\"id\":\"remaining_weight\",\"type\":\"number\",\"required\":true,\"unit\":\"克\"},{\"id\":\"brew_count\",\"type\":\"number\",\"required\":false,\"unit\":\"次\"},{\"id\":\"personal_evaluation\",\"ty"
+}

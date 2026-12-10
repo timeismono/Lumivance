@@ -1,0 +1,67 @@
+{
+  "items": [
+    {
+      "id": "f583c8bf-e8fb-44df-988a-1e67635cf0e5",
+      "spaceId": "8cbc881e-0cda-4067-9c31-5d2ec78098d6",
+      "userId": "1a286113-2744-4bea-a84e-6235e9658e69",
+      "title": "每周家庭采购计划草案",
+      "description": "生成采购建议；写入待办需审批",
+      "scenarioId": "weekly_grocery_draft",
+      "builtin": "weekly_grocery_draft",
+      "trigger": {
+        "kind": "weekly",
+        "dayOfWeek": 6,
+        "at": "10:00",
+        "timezone": "Asia/Shanghai"
+      },
+      "workflowId": null,
+      "status": "active",
+      "lastRunAt": null,
+      "nextRunAt": "2026-12-12T02:00:00.000Z",
+      "createdAt": "2026-12-10T02:57:49.201Z",
+      "updatedAt": "2026-12-10T02:57:49.201Z"
+    },
+    {
+      "id": "871df070-3a83-4189-bda2-aa27662560dd",
+      "spaceId": "8cbc881e-0cda-4067-9c31-5d2ec78098d6",
+      "userId": "1a286113-2744-4bea-a84e-6235e9658e69",
+      "title": "每周待办完成总结",
+      "description": "只读统计待办完成情况，生成建议文案",
+      "scenarioId": "weekly_todo_summary",
+      "builtin": "weekly_todo_summary",
+      "trigger": {
+        "kind": "weekly",
+        "dayOfWeek": 0,
+        "at": "20:00",
+        "timezone": "Asia/Shanghai"
+      },
+      "workflowId": null,
+      "status": "active",
+      "lastRunAt": null,
+      "nextRunAt": "2026-12-13T12:00:00.000Z",
+      "createdAt": "2026-12-10T02:57:49.193Z",
+      "updatedAt": "2026-12-10T02:57:49.193Z"
+    },
+    {
+      "id": "9c6ed47a-4218-4838-953c-6a41f35b6f9b",
+      "spaceId": "8cbc881e-0cda-4067-9c31-5d2ec78098d6",
+      "userId": "1a286113-2744-4bea-a84e-6235e9658e69",
+      "title": "每日生活简报",
+      "description": "只读汇总今日待办与日程（需本机服务在线）",
+      "scenarioId": "daily_life_brief",
+      "builtin": "daily_life_brief",
+      "trigger": {
+        "kind": "daily",
+        "at": "08:00",
+        "timezone": "Asia/Shanghai"
+      },
+      "workflowId": null,
+      "status": "active",
+      "lastRunAt": null,
+      "nextRunAt": "2026-12-11T00:00:00.000Z",
+      "createdAt": "2026-12-10T02:57:49.191Z",
+      "updatedAt": "2026-12-10T02:57:49.191Z"
+    }
+  ],
+  "seeded": 3
+}

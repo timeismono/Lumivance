@@ -1,0 +1,23 @@
+{
+  "id": "d7dabc8b-3679-49dc-9b10-9d9e5d256c78",
+  "automationId": "f583c8bf-e8fb-44df-988a-1e67635cf0e5",
+  "spaceId": "8cbc881e-0cda-4067-9c31-5d2ec78098d6",
+  "userId": "1a286113-2744-4bea-a84e-6235e9658e69",
+  "status": "SUCCEEDED",
+  "output": {
+    "draft": {
+      "title": "本周家庭采购草案",
+      "items": [
+        "蔬菜",
+        "水果",
+        "主食",
+        "蛋白",
+        "日用品"
+      ],
+      "note": "建议草案；默认不写入。如需写入待办请审批。"
+    },
+    "written": false,
+    "readOnly": true
+  },
+  "createdAt": "2026-12-10T02:57:49.321Z"
+}

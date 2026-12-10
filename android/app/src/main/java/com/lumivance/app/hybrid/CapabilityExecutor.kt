@@ -31,8 +31,9 @@ class CapabilityExecutor(
                 Result(true, "created", todo.id)
             }
             CapabilityId.TodoUpdate -> {
+                val id = params.optString("todoId").ifBlank { params.getString("id") }
                 val updated = lifeStore.updateTodo(
-                    id = params.getString("id"),
+                    id = id,
                     title = params.optString("title").ifBlank { null },
                     done = if (params.has("done")) params.getBoolean("done") else null,
                 )
@@ -63,6 +64,22 @@ class CapabilityExecutor(
                 )
                 Result(true, "created", row.id)
             }
+            CapabilityId.PlanSave -> {
+                val day = Instant.now().atZone(ZoneId.systemDefault()).toLocalDate().toString()
+                val todo = lifeStore.createTodo(
+                    params.getString("title").trim(),
+                    dueDate = "${day}T12:00:00.000Z",
+                )
+                Result(true, "created", todo.id)
+            }
+            CapabilityId.TodoQuery,
+            CapabilityId.ScheduleQuery,
+            CapabilityId.LifeRecordsQuery,
+            CapabilityId.StatsQuery,
+            CapabilityId.MemoryQuery,
+            CapabilityId.ModuleQuery,
+            CapabilityId.ModuleRecordCreate,
+            -> Result(false, "use_server_gateway")
             null -> Result(false, "capability_not_allowed")
         }
     }

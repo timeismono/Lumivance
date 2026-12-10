@@ -1,0 +1,80 @@
+{
+  "spaceId": "8cbc881e-0cda-4067-9c31-5d2ec78098d6",
+  "userId": "1a286113-2744-4bea-a84e-6235e9658e69",
+  "title": "帮我制定未来七天的学习计划，每天安排两个小时学习 Java。",
+  "goal": "帮我制定未来七天的学习计划，每天安排两个小时学习 Java。",
+  "status": "READY",
+  "steps": [
+    {
+      "id": "d9649932-f0bb-43c4-bc18-eb084001c656",
+      "capabilityId": "safe.query.status",
+      "params": {},
+      "status": "pending"
+    },
+    {
+      "id": "49552f91-21f1-4e6a-b6c9-84ba3da053b4",
+      "capabilityId": "life.records.query",
+      "params": {},
+      "status": "pending"
+    },
+    {
+      "id": "c7886a0f-e4a5-4d94-8b18-104fd8f0ddd0",
+      "capabilityId": "todo.query",
+      "params": {
+        "limit": 10
+      },
+      "status": "pending"
+    },
+    {
+      "id": "150f5ae7-cf66-44c0-8823-0c1983dc10ca",
+      "capabilityId": "todo.create",
+      "params": {
+        "title": "跟进：帮我制定未来七天的学习计划，每天安排两个小时学习 Java。",
+        "idempotencyKey": "goal-todo-5443a1af"
+      },
+      "status": "pending"
+    }
+  ],
+  "budget": {
+    "maxSteps": 4,
+    "maxWrites": 1,
+    "writesUsed": 0
+  },
+  "limits": {
+    "maxSteps": 4,
+    "maxWrites": 1,
+    "maxModelCalls": 8,
+    "maxToolCalls": 30,
+    "maxRetries": 2,
+    "maxDurationMs": 900000,
+    "maxTokenBudget": 50000,
+    "writesUsed": 0,
+    "modelCallsUsed": 0,
+    "toolCallsUsed": 0,
+    "tokensUsed": 0,
+    "startedAt": null
+  },
+  "events": [
+    {
+      "id": "6a2838ea-84d6-4c6c-baba-cbdcc1b7bc7e",
+      "at": "2026-12-10T02:57:18.260Z",
+      "type": "task.created",
+      "detail": {
+        "kind": "custom"
+      }
+    },
+    {
+      "id": "a25420e3-c0ff-4f20-838d-9258e6720d63",
+      "at": "2026-12-10T02:57:18.269Z",
+      "type": "plan.source",
+      "detail": {
+        "planSource": "heuristic",
+        "modelPreview": "{\"todos\":[{\"title\":\"第1天（2小时）：复习 Java 基础语法、变量与数据类型；练习条件语句、循环和数组\",\"dueDate\":\"未来第1天\"},{\"title\":\"第2天（2小时）：学习面向对象编程；练习类、对象、构造方法、封装与继承\",\"dueDate\":\"未来第2天\"},{\"title\":\"第3天（2小时）：掌握接口、多态与抽象类；完成一个宠物管理小程序\",\"dueDate\":\"未来第3天\"},{\"title\":\"第4天（2小时）：学习 List、Set、Map 等集合；完成学生成绩统计与去重练习\",\"dueDate\":\"未来第4天\"},{\"title\":\"第5天（2小时）：学习异常处理、泛型及常用 Lambda 表达式；编写健壮的输入校验程序\",\"dueDate\":\"未来第5天\"},{\"title\":\"第6天（2小时）：学习文件读写、日期时间与 Stream API；处理文本文件中的统计数据\",\"dueDate\":\"未来"
+      }
+    }
+  ],
+  "preauthGrantId": null,
+  "id": "0d608d73-a7c8-47b9-b2d9-b6aedfd7cdff",
+  "createdAt": "2026-12-10T02:57:18.259Z",
+  "updatedAt": "2026-12-10T02:57:18.276Z"
+}

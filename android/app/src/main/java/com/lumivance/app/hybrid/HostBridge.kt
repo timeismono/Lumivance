@@ -11,6 +11,7 @@ import com.lumivance.app.data.LocalMemoryStore
 import com.lumivance.app.data.LocalModulesStore
 import com.lumivance.app.data.LocalPersonalStore
 import com.lumivance.app.data.LocalSensitiveStore
+import com.lumivance.app.data.ServerApi
 import com.lumivance.app.identity.LocalLockStore
 import com.lumivance.app.identity.OnboardingStore
 import com.lumivance.app.identity.SecureSessionStore
@@ -258,6 +259,13 @@ class HostBridge(
                     reply(diag.handle(action, text).put("ok", true).toString())
                 }
             }
+            "agent", "studio", "approvals", "automation", "modules" -> {
+                val action = json.optString("action")
+                io.execute {
+                    audit("ok", type, action)
+                    reply(runServerDomain(type, json))
+                }
+            }
             else -> reply(error("type_not_allowed"))
         }
     }
@@ -310,10 +318,13 @@ class HostBridge(
         val session = sessionStore.read()
         return when (resource) {
             "today" -> ShellProjections.today(lifeStore, homeStore, memoryStore, personalStore, session)
-            "life" -> ShellProjections.life(lifeStore, homeStore, sensitiveStore, modulesStore, personalStore)
+            "life" -> mergeServerModules(
+                ShellProjections.life(lifeStore, homeStore, sensitiveStore, modulesStore, personalStore),
+            )
             "memory" -> ShellProjections.memory(personalStore, memoryStore)
             "me" -> ShellProjections.me(session, onboardingStore, localLockStore, experienceStore)
             "experience" -> ShellProjections.experience(experienceStore)
+            "agent", "approvals", "studio", "automation" -> projectServerResource(resource)
             else -> JSONObject().put("type", "error").put("code", "resource_not_allowed")
         }
     }
@@ -324,6 +335,298 @@ class HostBridge(
             return null
         }
         return ChatApi(BuildConfig.IDENTITY_API_BASE, session.accessToken) to session.accessToken
+    }
+
+    private fun mergeServerModules(base: JSONObject): JSONObject {
+        val api = requireAgentApi() ?: return base
+        return try {
+            val remote = api.get("/v1/modules")
+            val items = remote.optJSONArray("items") ?: return base
+            val registry = base.optJSONArray("modules") ?: base.optJSONArray("registry")
+                ?: org.json.JSONArray().also { base.put("modules", it) }
+            for (i in 0 until items.length()) {
+                val m = items.optJSONObject(i) ?: continue
+                val manifest = m.optJSONObject("manifest") ?: continue
+                registry.put(
+                    JSONObject()
+                        .put("moduleId", manifest.optString("id"))
+                        .put("title", manifest.optString("displayName"))
+                        .put("icon", "leaf")
+                        .put("availability", "available")
+                        .put("version", manifest.optString("version"))
+                        .put("ownerScope", "personal")
+                        .put("status", m.optString("status"))
+                        .put(
+                            "displayConfig",
+                            JSONObject()
+                                .put("category", "私人")
+                                .put("subtitle", "Studio · ${m.optString("status")}"),
+                        )
+                        .put("route", "module:${manifest.optString("id")}"),
+                )
+            }
+            base.put("serverModulesMerged", true)
+            base
+        } catch (_: Exception) {
+            base
+        }
+    }
+
+    private fun requireAgentApi(): ServerApi? {
+        val session = sessionStore.read()
+        if (session == null || session.source != "server" || session.accessToken.startsWith("local.")) {
+            return null
+        }
+        if (localLockStore.requiresPrompt()) return null
+        return ServerApi(BuildConfig.IDENTITY_API_BASE, session.accessToken)
+    }
+
+    private fun projectServerResource(resource: String): JSONObject {
+        val api = requireAgentApi()
+            ?: return JSONObject()
+                .put("resource", resource)
+                .put("ok", false)
+                .put("code", "AUTH_REQUIRED")
+                .put("items", org.json.JSONArray())
+                .put("note", "需要已登录服务端身份；本地访客无法投影 Agent/Studio")
+        return try {
+            when (resource) {
+                "agent" -> api.get("/v1/agent/runs").put("resource", "agent").put("ok", true)
+                "approvals" -> api.get("/v1/gateway/approvals?status=pending")
+                    .put("resource", "approvals").put("ok", true)
+                "studio" -> api.get("/v1/studio/candidates").put("resource", "studio").put("ok", true)
+                "automation" -> api.get("/v1/automation").put("resource", "automation").put("ok", true)
+                else -> JSONObject().put("resource", resource).put("ok", false)
+            }
+        } catch (e: Exception) {
+            JSONObject()
+                .put("resource", resource)
+                .put("ok", false)
+                .put("code", "PROJECTION_FAILED")
+                .put("message", e.message?.take(200))
+                .put("items", org.json.JSONArray())
+        }
+    }
+
+    private fun runServerDomain(type: String, json: JSONObject): String {
+        val api = requireAgentApi()
+            ?: return JSONObject()
+                .put("type", type)
+                .put("ok", false)
+                .put("code", "AUTH_REQUIRED")
+                .put("message", "需要服务端登录会话；未暴露令牌给 Web")
+                .toString()
+        return try {
+            val out = when (type) {
+                "agent" -> runAgent(api, json)
+                "studio" -> runStudio(api, json)
+                "approvals" -> runApprovals(api, json)
+                "automation" -> runAutomation(api, json)
+                "modules" -> runModules(api, json)
+                else -> JSONObject().put("ok", false).put("code", "type_not_allowed")
+            }
+            out.put("type", type).put("ok", out.optBoolean("ok", true))
+            // Push live agent state for shell subscription (no tokens)
+            if (type == "agent" && out.has("id")) {
+                onHostEvent(
+                    JSONObject()
+                        .put("type", "agentRun")
+                        .put("run", stripSecrets(out)),
+                )
+            }
+            if (type == "approvals") {
+                onHostEvent(JSONObject().put("type", "projectionDirty").put("resource", "approvals"))
+            }
+            out.toString()
+        } catch (e: Exception) {
+            JSONObject()
+                .put("type", type)
+                .put("ok", false)
+                .put("code", "SERVER_ERROR")
+                .put("message", e.message?.take(240))
+                .toString()
+        }
+    }
+
+    private fun stripSecrets(obj: JSONObject): JSONObject {
+        val copy = JSONObject(obj.toString())
+        copy.remove("approvalToken")
+        copy.remove("token")
+        copy.remove("accessToken")
+        return copy
+    }
+
+    private fun runAgent(api: ServerApi, json: JSONObject): JSONObject {
+        return when (json.getString("action")) {
+            "policy" -> api.get("/v1/agent/policy")
+            "list" -> api.get("/v1/agent/runs")
+            "get" -> api.get("/v1/agent/runs/${json.getString("runId")}")
+            "events" -> {
+                val run = api.get("/v1/agent/runs/${json.getString("runId")}")
+                JSONObject()
+                    .put("runId", run.optString("id"))
+                    .put("status", run.optString("status"))
+                    .put("events", run.optJSONArray("events") ?: org.json.JSONArray())
+                    .put("steps", run.optJSONArray("steps") ?: org.json.JSONArray())
+            }
+            "plan" -> api.post(
+                "/v1/agent/plan",
+                JSONObject().put("goal", json.getString("goal")),
+            )
+            "createFromGoal" -> api.post(
+                "/v1/agent/runs/from-goal",
+                JSONObject()
+                    .put("goal", json.getString("goal"))
+                    .put("title", json.optString("title"))
+                    .put("includeWrite", json.optBoolean("includeWrite", false)),
+            )
+            "morningBrief" -> api.post(
+                "/v1/agent/runs/morning-brief",
+                JSONObject()
+                    .put("includeTodoWrite", json.optBoolean("includeTodoWrite", false)),
+            )
+            "create" -> api.post(
+                "/v1/agent/runs",
+                JSONObject()
+                    .put("title", json.optString("title", "任务"))
+                    .put("goal", json.optString("goal"))
+                    .put("steps", json.optJSONArray("steps") ?: org.json.JSONArray())
+                    .put("maxWrites", json.optInt("maxWrites", 1)),
+            )
+            "tick" -> {
+                val body = JSONObject()
+                if (json.has("approvalToken")) body.put("approvalToken", json.getString("approvalToken"))
+                if (json.has("stepId")) body.put("stepId", json.getString("stepId"))
+                api.post("/v1/agent/runs/${json.getString("runId")}/tick", body)
+            }
+            "pause" -> api.post("/v1/agent/runs/${json.getString("runId")}/pause", JSONObject())
+            "resume" -> api.post("/v1/agent/runs/${json.getString("runId")}/resume", JSONObject())
+            "cancel" -> api.post("/v1/agent/runs/${json.getString("runId")}/cancel", JSONObject())
+            else -> JSONObject().put("ok", false).put("code", "unknown_action")
+        }
+    }
+
+    private fun runStudio(api: ServerApi, json: JSONObject): JSONObject {
+        return when (json.getString("action")) {
+            "policy" -> api.get("/v1/studio/policy")
+            "list" -> api.get("/v1/studio/candidates")
+            "get" -> api.get("/v1/studio/candidates/${json.getString("candidateId")}")
+            "propose" -> api.post(
+                "/v1/studio/propose",
+                JSONObject().put("requirement", json.getString("requirement")),
+            )
+            "proposeAi" -> {
+                val body = JSONObject().put("requirement", json.getString("requirement"))
+                val model = json.optString("model").trim()
+                if (model.isNotEmpty()) body.put("model", model)
+                api.post("/v1/studio/propose-ai", body)
+            }
+            "installTest" -> api.post(
+                "/v1/studio/candidates/${json.getString("candidateId")}/install-test",
+                JSONObject(),
+            )
+            "publish" -> api.post(
+                "/v1/studio/candidates/${json.getString("candidateId")}/publish",
+                JSONObject().put("approvalToken", json.optString("approvalToken")),
+            )
+            "reject" -> api.post(
+                "/v1/studio/candidates/${json.getString("candidateId")}/reject",
+                JSONObject(),
+            )
+            "rollback" -> api.post(
+                "/v1/studio/modules/${json.getString("moduleId")}/rollback",
+                JSONObject().put("approvalToken", json.optString("approvalToken")),
+            )
+            else -> JSONObject().put("ok", false).put("code", "unknown_action")
+        }
+    }
+
+    private fun runApprovals(api: ServerApi, json: JSONObject): JSONObject {
+        return when (json.getString("action")) {
+            "list" -> {
+                val status = json.optString("status")
+                val path =
+                    if (status.isBlank()) "/v1/gateway/approvals"
+                    else "/v1/gateway/approvals?status=$status"
+                api.get(path)
+            }
+            "get" -> api.get("/v1/gateway/approvals/${json.getString("approvalId")}")
+            "issue" -> api.post(
+                "/v1/gateway/approvals",
+                JSONObject()
+                    .put("capabilityId", json.getString("capabilityId"))
+                    .put("params", json.optJSONObject("params") ?: JSONObject()),
+            )
+            "deny" -> api.post(
+                "/v1/gateway/approvals/${json.getString("approvalId")}/deny",
+                JSONObject().put("reason", json.optString("reason", "user_denied")),
+            )
+            "revoke" -> api.post(
+                "/v1/gateway/approvals/${json.getString("approvalId")}/revoke",
+                JSONObject(),
+            )
+            "execute" -> api.post(
+                "/v1/gateway/execute",
+                JSONObject()
+                    .put("capabilityId", json.getString("capabilityId"))
+                    .put("params", json.optJSONObject("params") ?: JSONObject())
+                    .put("approvalToken", json.optString("approvalToken")),
+            )
+            else -> JSONObject().put("ok", false).put("code", "unknown_action")
+        }
+    }
+
+    private fun runAutomation(api: ServerApi, json: JSONObject): JSONObject {
+        return when (json.getString("action")) {
+            "policy" -> api.get("/v1/automation/policy")
+            "seed" -> api.post("/v1/automation/seed", JSONObject())
+            "list" -> api.get("/v1/automation")
+            "runs" -> api.get("/v1/automation/runs")
+            "poll" -> api.post("/v1/automation/poll/due", JSONObject())
+            "run" -> api.post(
+                "/v1/automation/${json.getString("id")}/run",
+                JSONObject()
+                    .put("writeGroceryTodo", json.optBoolean("writeGroceryTodo", false))
+                    .put("approvalToken", json.optString("approvalToken").ifBlank { null }),
+            )
+            "pause" -> api.post("/v1/automation/${json.getString("id")}/pause", JSONObject())
+            "resume" -> api.post("/v1/automation/${json.getString("id")}/resume", JSONObject())
+            "delete" -> api.delete("/v1/automation/${json.getString("id")}")
+            else -> JSONObject().put("ok", false).put("code", "unknown_action")
+        }
+    }
+
+    private fun runModules(api: ServerApi, json: JSONObject): JSONObject {
+        return when (json.getString("action")) {
+            "list" -> api.get("/v1/modules")
+            "records" -> {
+                val env = json.optString("env")
+                val q = if (env.isBlank()) "" else "?env=$env"
+                api.get("/v1/modules/${json.getString("moduleId")}/records$q")
+            }
+            "createRecord" -> api.post(
+                "/v1/modules/${json.getString("moduleId")}/records",
+                JSONObject().put("values", json.optJSONObject("values") ?: JSONObject()),
+            )
+            "upgradePreview" -> api.post(
+                "/v1/modules/${json.getString("moduleId")}/upgrade/preview",
+                JSONObject().put("manifest", json.optJSONObject("manifest") ?: JSONObject()),
+            )
+            "upgradeConfirm" -> api.post(
+                "/v1/modules/${json.getString("moduleId")}/upgrade/confirm",
+                JSONObject()
+                    .put("manifest", json.optJSONObject("manifest") ?: JSONObject())
+                    .put("confirmDestructive", json.optBoolean("confirmDestructive", false))
+                    .put(
+                        "confirmPermissionExpansion",
+                        json.optBoolean("confirmPermissionExpansion", false),
+                    ),
+            )
+            "uninstall" -> api.delete(
+                "/v1/modules/${json.getString("moduleId")}?deleteData=${if (json.optBoolean("deleteData")) "1" else "0"}",
+            )
+            else -> JSONObject().put("ok", false).put("code", "unknown_action")
+        }
     }
 
     private fun ensureChatSession(api: ChatApi): String {
@@ -843,7 +1146,7 @@ class HostBridge(
     }
 
     companion object {
-        const val BRIDGE_VERSION = "u04-1"
+        const val BRIDGE_VERSION = "u05.1"
         const val CHANNEL_NAME = "LumivanceHost"
         const val ASSET_HOST = "appassets.androidplatform.net"
         const val ORIGIN = "https://$ASSET_HOST"
@@ -872,6 +1175,11 @@ class HostBridge(
             "pickAttachment",
             "clearAttachment",
             "audioDiag",
+            "agent",
+            "studio",
+            "approvals",
+            "automation",
+            "modules",
         )
     }
 }

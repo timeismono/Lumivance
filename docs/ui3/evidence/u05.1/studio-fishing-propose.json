@@ -1,0 +1,105 @@
+{
+  "ok": true,
+  "requirement": "帮我创建一个私人钓鱼记录功能，可以记录地点、日期、鱼种、重量、照片，以及每月累计鱼获。",
+  "candidate": {
+    "schemaVersion": "0.1.0",
+    "id": "personal.fishing_log",
+    "version": "0.0.1",
+    "displayName": "私人钓鱼",
+    "coreCompat": ">=0.7.0",
+    "fields": [
+      {
+        "id": "location",
+        "type": "string",
+        "required": true
+      },
+      {
+        "id": "species",
+        "type": "string",
+        "required": true
+      },
+      {
+        "id": "weight",
+        "type": "number",
+        "required": false,
+        "unit": "kg"
+      },
+      {
+        "id": "weather",
+        "type": "string",
+        "required": false
+      },
+      {
+        "id": "photo",
+        "type": "attachment",
+        "required": false
+      }
+    ],
+    "actions": [
+      "record.create",
+      "record.list",
+      "record.delete",
+      "record.update"
+    ],
+    "views": [],
+    "permissions": [],
+    "storageNamespace": "personal.fishing_log",
+    "testOnly": true
+  },
+  "validation": {
+    "ok": true,
+    "issues": [],
+    "normalized": {
+      "schemaVersion": "0.1.0",
+      "id": "personal.fishing_log",
+      "version": "0.0.1",
+      "displayName": "私人钓鱼",
+      "coreCompat": ">=0.7.0",
+      "fields": [
+        {
+          "id": "location",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "species",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "weight",
+          "type": "number",
+          "required": false,
+          "unit": "kg"
+        },
+        {
+          "id": "weather",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "photo",
+          "type": "attachment",
+          "required": false
+        }
+      ],
+      "actions": [
+        "record.create",
+        "record.list",
+        "record.delete",
+        "record.update"
+      ],
+      "views": [],
+      "permissions": [],
+      "storageNamespace": "personal.fishing_log",
+      "testOnly": true
+    }
+  },
+  "disclaimer": "Personal Studio：候选须经 Test → 审批发布；拒绝发布不影响官方核心与正式数据 [generationSource=template_fallback — not free-form AI invent]",
+  "candidateId": "4ae4ca4b-c9c3-4553-8550-fef68b19af3d",
+  "status": "proposed",
+  "publishAvailable": true,
+  "generationSource": "template_fallback",
+  "model": "MiniMax-M3.1-Flash",
+  "rawPreview": "{\"displayName\":\"私人钓鱼记录\",\"slug\":\"fishing_records\",\"fields\":[{\"id\":\"location\",\"type\":\"text\",\"required\":true},{\"id\":\"fishing_date\",\"type\":\"date\",\"required\":true},{\"id\":\"fish_species\",\"type\":\"string\",\"required\":true},{\"id\":\"weight\",\"type\":\"number\",\"required\":true,\"unit\":\"kg\"},{\"id\":\"photo\",\"type\":\"image_ref\",\"required\":false},{\"id\":\"monthly_catch_count\",\"type\":\"computed\",\"required\":false,\"unit\":\"条\"},{"
+}

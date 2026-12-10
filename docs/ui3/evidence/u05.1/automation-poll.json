@@ -1,0 +1,5 @@
+{
+  "fired": 0,
+  "items": [],
+  "runtimeNote": "Automations run on this local Lumivance server process. If the PC is off, the service stopped, or the network is down, schedules will not fire. This is not a permanent cloud always-on service."
+}

@@ -1,0 +1,5 @@
+BASELINE_HEAD=0e55ee92890ee7a9f086f7ab16462ef55576e031
+BRANCH=feature/u05.1-agent-studio-closure
+FROM=feature/u05-agent-studio-engine
+WORKTREE_CLEAN=yes
+STARTED=2026-12-10T10:49:14.5242271+08:00

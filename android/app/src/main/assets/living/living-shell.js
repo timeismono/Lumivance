@@ -3,7 +3,34 @@
   if (window.__lumivanceU02Shell) return;
   window.__lumivanceU02Shell = true;
 
-  var proj = { today: null, life: null, memory: null, me: null, experience: null };
+  var proj = {
+    today: null,
+    life: null,
+    memory: null,
+    me: null,
+    experience: null,
+    agent: null,
+    approvals: null,
+    studio: null,
+    automation: null,
+  };
+  var agentUi = {
+    view: "home",
+    goal: "",
+    plan: null,
+    selectedRun: null,
+    busy: false,
+    error: "",
+  };
+  var studioUi = {
+    step: 0,
+    requirement: "",
+    candidate: null,
+    generationSource: "",
+    busy: false,
+    error: "",
+    records: null,
+  };
   var scrollMap = {};
   var chat = [];
   var chatPending = false;
@@ -161,12 +188,28 @@
   }
 
   function requestAll() {
-    ["today", "life", "memory", "me", "experience"].forEach(function (r) {
+    [
+      "today",
+      "life",
+      "memory",
+      "me",
+      "experience",
+      "agent",
+      "approvals",
+      "studio",
+      "automation",
+    ].forEach(function (r) {
       post({ type: "queryProjection", resource: r }, function (res) {
         if (res && res.resource) {
           proj[res.resource] = res;
           if (res.resource === "experience" || res.resource === "me") applyExperienceFlags();
-          if (typeof state !== "undefined" && state.page === mapPage(res.resource)) {
+          if (
+            typeof state !== "undefined" &&
+            (state.page === mapPage(res.resource) ||
+              (res.resource === "agent" && state.page === "agent") ||
+              (res.resource === "studio" && state.page === "studio") ||
+              (res.resource === "approvals" && state.page === "agent"))
+          ) {
             safeRender(false);
           }
         }
@@ -1140,6 +1183,160 @@
         ta.style.height = Math.min(140, ta.scrollHeight) + "px";
       });
     }
+    wireU05();
+  }
+
+  function wireU05() {
+    document.querySelectorAll("[data-u05]").forEach(function (el) {
+      if (el.__u05) return;
+      el.__u05 = true;
+      el.addEventListener("click", function () {
+        var act = el.getAttribute("data-u05");
+        var id = el.getAttribute("data-id");
+        if (act === "agent-plan") {
+          var g = (document.getElementById("agentGoal") || {}).value || agentUi.goal;
+          agentUi.goal = String(g || "").trim();
+          if (!agentUi.goal) return toast("请输入目标");
+          agentUi.busy = true;
+          safeRender(false);
+          post({ type: "agent", action: "plan", goal: agentUi.goal }, function (res) {
+            agentUi.busy = false;
+            if (!res || res.ok === false) {
+              agentUi.error = (res && res.message) || "计划失败";
+            } else {
+              agentUi.plan = res;
+              agentUi.error = "";
+            }
+            safeRender(false);
+          });
+        } else if (act === "agent-create") {
+          var g2 = (document.getElementById("agentGoal") || {}).value || agentUi.goal;
+          agentUi.goal = String(g2 || "").trim();
+          if (!agentUi.goal) return toast("请输入目标");
+          agentUi.busy = true;
+          safeRender(false);
+          post(
+            {
+              type: "agent",
+              action: "createFromGoal",
+              goal: agentUi.goal,
+              includeWrite: true,
+            },
+            function (res) {
+              agentUi.busy = false;
+              if (!res || res.ok === false || res.code) {
+                agentUi.error = (res && (res.message || res.code)) || "创建失败";
+                safeRender(false);
+                return;
+              }
+              agentUi.selectedRun = res;
+              agentUi.error = "";
+              toast("任务已创建 · " + (res.status || ""));
+              post({ type: "agent", action: "tick", runId: res.id }, function (ticked) {
+                if (ticked && ticked.id) agentUi.selectedRun = ticked;
+                requestAll();
+                safeRender(false);
+              });
+            },
+          );
+        } else if (act === "agent-open") {
+          post({ type: "agent", action: "get", runId: id }, function (res) {
+            if (res && res.id) agentUi.selectedRun = res;
+            safeRender(false);
+          });
+        } else if (act === "agent-tick" || act === "agent-pause" || act === "agent-resume" || act === "agent-cancel") {
+          var action =
+            act === "agent-tick"
+              ? "tick"
+              : act === "agent-pause"
+                ? "pause"
+                : act === "agent-resume"
+                  ? "resume"
+                  : "cancel";
+          post({ type: "agent", action: action, runId: id }, function (res) {
+            if (res && res.id) agentUi.selectedRun = res;
+            if (res && res.status === "AWAITING_APPROVAL") {
+              toast("等待审批 · 请在审批中心确认参数");
+            }
+            requestAll();
+            safeRender(false);
+          });
+        } else if (act === "approval-deny") {
+          post({ type: "approvals", action: "deny", approvalId: id, reason: "user_denied" }, function () {
+            toast("已拒绝");
+            requestAll();
+            safeRender(false);
+          });
+        } else if (act === "studio-ai") {
+          var req = (document.getElementById("studioReq") || {}).value || studioUi.requirement;
+          studioUi.requirement = String(req || "").trim();
+          if (!studioUi.requirement) return toast("请描述需求");
+          studioUi.busy = true;
+          safeRender(false);
+          post(
+            { type: "studio", action: "proposeAi", requirement: studioUi.requirement },
+            function (res) {
+              studioUi.busy = false;
+              if (!res || res.ok === false) {
+                studioUi.error = (res && res.message) || "生成失败";
+              } else {
+                studioUi.candidate = res;
+                studioUi.generationSource = res.generationSource || "model";
+                studioUi.step = 1;
+                studioUi.error = "";
+                toast("已生成候选 · " + studioUi.generationSource);
+              }
+              requestAll();
+              safeRender(false);
+            },
+          );
+        } else if (act === "studio-template") {
+          var req2 = (document.getElementById("studioReq") || {}).value || studioUi.requirement;
+          studioUi.requirement = String(req2 || "").trim();
+          if (!studioUi.requirement) return toast("请描述需求");
+          studioUi.busy = true;
+          post(
+            { type: "studio", action: "propose", requirement: studioUi.requirement },
+            function (res) {
+              studioUi.busy = false;
+              studioUi.candidate = res;
+              studioUi.generationSource = res.generationSource || "template";
+              studioUi.step = 1;
+              safeRender(false);
+            },
+          );
+        } else if (act === "studio-install") {
+          var cid =
+            (studioUi.candidate && studioUi.candidate.candidateId) ||
+            (studioUi.candidate && studioUi.candidate.id);
+          if (!cid) return toast("无候选");
+          post({ type: "studio", action: "installTest", candidateId: cid }, function (res) {
+            if (res && res.ok === false) toast(res.message || "安装失败");
+            else {
+              studioUi.step = 2;
+              toast("已 Test 安装 · 出现在 Life 需刷新模块列表");
+              post({ type: "modules", action: "list" }, function () {
+                requestAll();
+                safeRender(false);
+              });
+            }
+            safeRender(false);
+          });
+        } else if (act === "studio-reject") {
+          var cid2 =
+            (studioUi.candidate && studioUi.candidate.candidateId) ||
+            (studioUi.candidate && studioUi.candidate.id);
+          if (!cid2) return;
+          post({ type: "studio", action: "reject", candidateId: cid2 }, function () {
+            studioUi.candidate = null;
+            studioUi.step = 0;
+            toast("已拒绝 · 官方核心未改动");
+            requestAll();
+            safeRender(false);
+          });
+        }
+      });
+    });
   }
 
   function currentAssistantMsg() {
@@ -1328,6 +1525,24 @@
       requestAll();
       toast(evt.message || "已更新");
     }
+    if (evt.type === "agentRun" && evt.run) {
+      agentUi.selectedRun = evt.run;
+      if (typeof state !== "undefined" && state.page === "agent") safeRender(false);
+      if (window.LumiState) {
+        try {
+          var st = String(evt.run.status || "");
+          var live =
+            st === "RUNNING" || st === "AWAITING_APPROVAL" || st === "RETRYING";
+          LumiState.publishTask({
+            state: live ? "THINKING" : st === "SUCCEEDED" ? "IDLE" : "IDLE",
+            source: "agent_run",
+            preview: false,
+            mode: "LIVE",
+            timestamp: Date.now(),
+          });
+        } catch (e) {}
+      }
+    }
     if (evt.type === "uiCacheCleared") {
       chat = [];
       chatPending = false;
@@ -1493,6 +1708,288 @@
     );
   }
 
+  function statusMark(status) {
+    var color =
+      status === "SUCCEEDED" || status === "completed"
+        ? "var(--accent)"
+        : status === "FAILED" || status === "failed"
+          ? "#c45"
+          : status === "AWAITING_APPROVAL" || status === "paused"
+            ? "var(--gold,#c9a227)"
+            : "var(--muted,#73827b)";
+    return (
+      '<span class="tag" style="border-color:' +
+      color +
+      ';color:' +
+      color +
+      '">' +
+      esc(status || "—") +
+      "</span>"
+    );
+  }
+
+  function renderAgentWorkbench() {
+    var items = (proj.agent && proj.agent.items) || [];
+    var pending = (proj.approvals && proj.approvals.items) || [];
+    var live = items.filter(function (r) {
+      return ["RUNNING", "AWAITING_APPROVAL", "RETRYING", "READY"].indexOf(r.status) >= 0;
+    });
+    var done = items.filter(function (r) {
+      return ["SUCCEEDED", "completed"].indexOf(r.status) >= 0;
+    });
+    var failed = items.filter(function (r) {
+      return ["FAILED", "CANCELLED", "failed", "cancelled"].indexOf(r.status) >= 0;
+    });
+    var selected = agentUi.selectedRun;
+    var energy = !!(
+      selected &&
+      ["RUNNING", "AWAITING_APPROVAL", "RETRYING"].indexOf(selected.status) >= 0
+    );
+    var step =
+      selected &&
+      (selected.steps || []).find(function (s) {
+        return s.status === "running" || s.status === "needs_approval" || s.status === "pending";
+      });
+
+    var html =
+      '<div class="eyebrow">AGENT / WORKBENCH</div><h1>让事情有序发生。</h1>' +
+      '<div class="muted">真实任务经 HostBridge → /v1/agent · 无伪造百分比</div>' +
+      section("创建任务") +
+      '<div class="block"><textarea class="input" id="agentGoal" rows="3" placeholder="例如：帮我制定未来七天的学习计划…">' +
+      esc(agentUi.goal) +
+      "</textarea>" +
+      '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">' +
+      '<button class="secondary" data-u05="agent-plan">预览计划</button>' +
+      '<button class="primary" data-u05="agent-create">创建并执行</button></div>' +
+      (agentUi.plan
+        ? '<div class="note" style="margin-top:10px">计划草案（' +
+          esc((agentUi.plan.plan || []).length) +
+          " 步）· " +
+          esc(agentUi.plan.note || "") +
+          "</div>"
+        : "") +
+      (agentUi.error ? '<p class="note" style="color:#c45">' + esc(agentUi.error) + "</p>" : "") +
+      (agentUi.busy ? '<div class="taskstatus"><span class="statusdot"></span> 处理中…</div>' : "") +
+      "</div>";
+
+    html +=
+      section("正在执行") +
+      '<div class="block ' +
+      (energy ? "energy" : "") +
+      '">' +
+      (energy ? '<canvas class="energycanvas"></canvas>' : "") +
+      (live.length
+        ? live
+            .map(function (r) {
+              return (
+                '<button class="row" style="width:100%;text-align:left" data-u05="agent-open" data-id="' +
+                esc(r.id) +
+                '"><div class="grow"><strong>' +
+                esc(r.title) +
+                "</strong><div class=\"muted\">" +
+                esc(r.status) +
+                (step && selected && selected.id === r.id
+                  ? " · " + esc(step.capabilityId)
+                  : "") +
+                "</div></div>" +
+                statusMark(r.status) +
+                "</button>"
+              );
+            })
+            .join("")
+        : '<div class="muted">暂无运行中任务</div>') +
+      "</div>";
+
+    html +=
+      section("待审批") +
+      '<div class="block" style="border-color:var(--gold,#c9a227)">' +
+      (pending.length
+        ? pending
+            .slice(0, 8)
+            .map(function (a) {
+              return (
+                '<div class="row"><div class="grow"><strong>' +
+                esc(a.capabilityId) +
+                "</strong><div class=\"muted\">" +
+                esc(JSON.stringify(a.params || {}).slice(0, 120)) +
+                '</div></div><button class="secondary" data-u05="approval-deny" data-id="' +
+                esc(a.approvalId) +
+                '">拒绝</button></div>'
+              );
+            })
+            .join("")
+        : '<div class="muted">无待审批项 · 写入需确认后经 Gateway</div>') +
+      "</div>";
+
+    if (selected) {
+      html +=
+        section("任务详情") +
+        '<div class="block">' +
+        statusMark(selected.status) +
+        "<h3 style=\"margin:8px 0\">" +
+        esc(selected.title) +
+        "</h3>" +
+        '<div class="muted">' +
+        esc(selected.goal || "") +
+        "</div>" +
+        ((selected.steps || [])
+          .map(function (s, i) {
+            return (
+              '<div class="row"><span class="muted">' +
+              (i + 1) +
+              "</span><div class=\"grow\"><strong>" +
+              esc(s.capabilityId) +
+              '</strong><div class="muted">' +
+              esc(s.status) +
+              (s.reason ? " · " + esc(s.reason) : "") +
+              "</div></div></div>"
+            );
+          })
+          .join("") || "") +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">' +
+        '<button class="primary" data-u05="agent-tick" data-id="' +
+        esc(selected.id) +
+        '">推进 / Tick</button>' +
+        '<button class="secondary" data-u05="agent-pause" data-id="' +
+        esc(selected.id) +
+        '">暂停</button>' +
+        '<button class="secondary" data-u05="agent-resume" data-id="' +
+        esc(selected.id) +
+        '">恢复</button>' +
+        '<button class="secondary" data-u05="agent-cancel" data-id="' +
+        esc(selected.id) +
+        '">取消</button></div>' +
+        (selected.status === "FAILED"
+          ? '<p class="note">失败原因见步骤 reason；可重新创建任务重试。</p>'
+          : "") +
+        "</div>";
+    }
+
+    html +=
+      section("已完成") +
+      (done.length
+        ? done
+            .slice(0, 6)
+            .map(function (r) {
+              return (
+                '<div class="row"><div class="grow"><strong>' +
+                esc(r.title) +
+                '</strong></div>' +
+                statusMark(r.status) +
+                "</div>"
+              );
+            })
+            .join("")
+        : '<div class="muted">暂无</div>');
+    html +=
+      section("失败 / 取消") +
+      (failed.length
+        ? failed
+            .slice(0, 6)
+            .map(function (r) {
+              return (
+                '<div class="row"><div class="grow"><strong>' +
+                esc(r.title) +
+                '</strong></div>' +
+                statusMark(r.status) +
+                "</div>"
+              );
+            })
+            .join("")
+        : '<div class="muted">暂无</div>');
+    return html;
+  }
+
+  function renderStudioWorkbench() {
+    var items = (proj.studio && proj.studio.items) || [];
+    var html =
+      '<div class="eyebrow">STUDIO / CREATION</div><h1>把想法，变成功能。</h1>' +
+      '<div class="steps">' +
+      ["描述需求", "AI 方案", "预览安装", "使用"]
+        .map(function (x, i) {
+          return (
+            '<div class="step ' +
+            (studioUi.step === i ? "current" : "") +
+            '"><b>' +
+            (i < studioUi.step ? "✓" : i + 1) +
+            "</b>" +
+            x +
+            "</div>"
+          );
+        })
+        .join("") +
+      "</div>";
+
+    html +=
+      section("自然语言创造") +
+      '<div class="block ' +
+      (studioUi.busy ? "energy" : "") +
+      '">' +
+      (studioUi.busy ? '<canvas class="energycanvas"></canvas>' : "") +
+      '<textarea class="input" id="studioReq" rows="4" placeholder="描述你想创造的私人模块…">' +
+      esc(studioUi.requirement) +
+      "</textarea>" +
+      '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">' +
+      '<button class="primary" data-u05="studio-ai">真实 AI 生成</button>' +
+      '<button class="secondary" data-u05="studio-template">模板路径（标注）</button></div>' +
+      (studioUi.generationSource
+        ? '<div class="note">generationSource=' + esc(studioUi.generationSource) + "</div>"
+        : "") +
+      (studioUi.error ? '<p class="note" style="color:#c45">' + esc(studioUi.error) + "</p>" : "") +
+      "</div>";
+
+    if (studioUi.candidate) {
+      var m = studioUi.candidate.candidate || studioUi.candidate.manifest || studioUi.candidate;
+      var fields = (m && m.fields) || [];
+      html +=
+        section("模块设计方案") +
+        '<div class="block"><h3>' +
+        esc((m && m.displayName) || "候选模块") +
+        "</h3>" +
+        '<div class="muted">' +
+        esc((m && m.id) || "") +
+        " · v" +
+        esc((m && m.version) || "") +
+        "</div>" +
+        section("数据字段") +
+        fields
+          .map(function (f) {
+            return (
+              '<div class="row"><strong>' +
+              esc(f.id) +
+              '</strong><span class="muted">' +
+              esc(f.type) +
+              (f.required ? " · 必填" : "") +
+              "</span></div>"
+            );
+          })
+          .join("") +
+        '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">' +
+        '<button class="primary" data-u05="studio-install">确认安装（Test）</button>' +
+        '<button class="secondary" data-u05="studio-reject">拒绝</button></div></div>';
+    }
+
+    html +=
+      section("我的私人模块候选") +
+      (items.length
+        ? items
+            .slice(0, 10)
+            .map(function (c) {
+              return (
+                '<div class="row"><div class="grow"><strong>' +
+                esc((c.manifest && c.manifest.displayName) || c.id) +
+                '</strong><div class="muted">' +
+                esc(c.status) +
+                "</div></div></div>"
+              );
+            })
+            .join("")
+        : '<div class="muted">尚无候选 · 先描述需求</div>');
+    html +=
+      '<p class="note">预览/Test 与正式数据隔离；发布需审批。禁止注入任意 HTML/JS。</p>';
+    return html;
+  }
+
   function installVisualLab() {
     if (typeof pages === "undefined" || typeof renderers === "undefined") return;
     if (!pages.some(function (p) {
@@ -1531,6 +2028,8 @@
     renderers.visualLab = visualLabPage;
     renderers.modelCenter = renderModelCenter;
     renderers.audioDiag = renderAudioDiag;
+    renderers.agent = renderAgentWorkbench;
+    renderers.studio = renderStudioWorkbench;
     // Me → lab entry via settings patch
     var origProfile = renderers.profile;
     if (origProfile && !origProfile.__lumiPatched) {

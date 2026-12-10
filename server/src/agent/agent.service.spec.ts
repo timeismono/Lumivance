@@ -5,10 +5,12 @@ import { __resetForTests } from './agent.store';
 import { __resetForTests as resetLife } from '../life/life.store';
 
 describe('AgentService', () => {
-  const gateway = new GatewayService({
+  const ai = {
     listModels: () => [],
-  } as unknown as AiService);
-  const agent = new AgentService(gateway);
+    isConfigured: () => false,
+  } as unknown as AiService;
+  const gateway = new GatewayService(ai);
+  const agent = new AgentService(gateway, ai);
 
   beforeEach(() => {
     __resetForTests();

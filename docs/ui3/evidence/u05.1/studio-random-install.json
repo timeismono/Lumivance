@@ -1,0 +1,93 @@
+{
+  "installed": {
+    "spaceId": "8cbc881e-0cda-4067-9c31-5d2ec78098d6",
+    "manifest": {
+      "schemaVersion": "0.1.0",
+      "id": "personal.family_plant_care",
+      "version": "0.0.1",
+      "displayName": "家庭绿植养护本",
+      "coreCompat": ">=0.7.0",
+      "fields": [
+        {
+          "id": "plant_name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "watering_date",
+          "type": "date",
+          "required": true
+        },
+        {
+          "id": "light_preference",
+          "type": "enum",
+          "required": false,
+          "enumValues": [
+            "强光",
+            "中等光照",
+            "散射光",
+            "弱光"
+          ]
+        },
+        {
+          "id": "health_score",
+          "type": "number",
+          "required": false,
+          "unit": "分"
+        },
+        {
+          "id": "notes",
+          "type": "text",
+          "required": false
+        }
+      ],
+      "actions": [
+        "record.create",
+        "record.list",
+        "record.update",
+        "record.delete"
+      ],
+      "views": [
+        {
+          "type": "Dashboard"
+        },
+        {
+          "type": "RecordList"
+        },
+        {
+          "type": "RecordDetail"
+        },
+        {
+          "type": "CreateForm"
+        },
+        {
+          "type": "EditForm"
+        },
+        {
+          "type": "Search"
+        },
+        {
+          "type": "Filter"
+        },
+        {
+          "type": "Statistics"
+        }
+      ],
+      "permissions": [
+        "family_plant_care:read",
+        "family_plant_care:write"
+      ],
+      "storageNamespace": "personal.family_plant_care",
+      "testOnly": true
+    },
+    "status": "test",
+    "installedAt": "2026-12-10T02:57:49.077Z",
+    "updatedAt": "2026-12-10T02:57:49.077Z",
+    "publishedAt": null,
+    "publishedVersion": null,
+    "previousManifest": null
+  },
+  "candidateId": "8ded97e9-08db-4d08-8c7e-24dbdc7d60e8",
+  "publishAvailable": true,
+  "note": "Test installed — write test records, then publish with approval"
+}

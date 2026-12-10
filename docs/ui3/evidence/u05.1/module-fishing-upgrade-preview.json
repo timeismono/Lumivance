@@ -1,0 +1,86 @@
+{
+  "plan": {
+    "moduleId": "personal.fishing_log",
+    "fromVersion": "0.0.1",
+    "toVersion": "0.0.2",
+    "changes": [
+      {
+        "kind": "add",
+        "field": {
+          "id": "bait",
+          "type": "string",
+          "required": false
+        }
+      }
+    ],
+    "destructive": false,
+    "canAutoApply": true,
+    "notes": [
+      "Default: do not delete old record values on field remove (orphan retain)",
+      "Incompatible type changes require explicit user confirm + remap",
+      "Rollback must consider UI + data + capability version compatibility",
+      "AI must not execute DDL; migration is logical JSON schema only"
+    ]
+  },
+  "permissionExpansion": [],
+  "requiresPermissionReconfirm": false,
+  "recordCounts": {
+    "prod": 0,
+    "test": 1
+  },
+  "nextManifest": {
+    "schemaVersion": "0.1.0",
+    "id": "personal.fishing_log",
+    "version": "0.0.2",
+    "displayName": "私人钓鱼",
+    "coreCompat": ">=0.7.0",
+    "fields": [
+      {
+        "id": "location",
+        "type": "string",
+        "required": true
+      },
+      {
+        "id": "species",
+        "type": "string",
+        "required": true
+      },
+      {
+        "id": "weight",
+        "type": "number",
+        "required": false,
+        "unit": "kg"
+      },
+      {
+        "id": "weather",
+        "type": "string",
+        "required": false
+      },
+      {
+        "id": "photo",
+        "type": "attachment",
+        "required": false
+      },
+      {
+        "id": "weather",
+        "type": "string",
+        "required": false
+      },
+      {
+        "id": "bait",
+        "type": "string",
+        "required": false
+      }
+    ],
+    "actions": [
+      "record.create",
+      "record.list",
+      "record.delete",
+      "record.update"
+    ],
+    "views": [],
+    "permissions": [],
+    "storageNamespace": "personal.fishing_log",
+    "testOnly": true
+  }
+}
