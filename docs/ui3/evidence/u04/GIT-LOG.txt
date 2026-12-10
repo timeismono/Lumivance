@@ -1,3 +1,4 @@
+fb7d535 U04 seal: MuMu evidence, reports, empty-stream uiPlan fallback
 bd1c3be U04-D: system document picker + honest vision-blocked attachment path
 2c514f3 U04-A/B/E: model gateway, vault, SSRF, streaming contract, durable chat, context
 67bf4c1 U04 Android: real voice turns, SSE streaming chat, model center bridge
