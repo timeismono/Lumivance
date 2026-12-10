@@ -7,9 +7,23 @@
   var scrollMap = {};
   var chat = [];
   var chatPending = false;
+  var chatStreaming = false;
+  var chatRequestId = null;
   var lifeFilter = "全部";
   var memoryTab = "日记";
   var toastTimer = 0;
+  var voiceUi = {
+    state: "idle",
+    caption: "点击开始交流。不会自动开麦。",
+    audioLevel: 0,
+    asr: false,
+    tts: false,
+    mode: "LIVE",
+    preview: false,
+    asrAvailable: null,
+    ttsAvailable: null,
+  };
+  var modelCenter = { loading: false, error: null, data: null };
 
   function host() {
     return window.LumivanceHost;
@@ -276,7 +290,7 @@
       " &nbsp;和 Lumi 说说话</span>" +
       ic("mic") +
       "</button><div class=\"muted\" style=\"margin-top:8px\">" +
-      esc(t.voiceNote || "语音会话入口预留至 U04，不会伪装正在听麦") +
+      esc(t.voiceNote || "语音需主动开始；无麦时诚实降级") +
       "</div></div>" +
       section("今天的安排", "全部", "life") +
       listHtml +
@@ -348,7 +362,7 @@
       body =
         '<div class="assistant-hero">' +
         orb() +
-        '<div class="eyebrow">LUMI / YOUR PERSONAL AI</div><h1>今天想聊点什么？</h1><div class="muted">接入真实服务端对话；失败时诚实提示，不伪造回答。</div></div><div class="chips" style="justify-content:center;margin:12px 0">' +
+        '<div class="eyebrow">LUMI / YOUR PERSONAL AI</div><h1>今天想聊点什么？</h1><div class="muted">真实 SSE 流式对话；失败时诚实提示，不伪造回答、不用假计时器。</div></div><div class="chips" style="justify-content:center;margin:12px 0">' +
         ["周末家庭计划", "整理今日待办", "创造私人模块"]
           .map(function (x) {
             return '<button class="chip" data-u02="suggest">' + esc(x) + "</button>";
@@ -357,33 +371,41 @@
         "</div>";
     } else {
       body = chat
-        .map(function (m) {
+        .map(function (m, idx) {
           if (m.role === "user") return '<div class="chatbubble">' + esc(m.text) + "</div>";
           return (
-            '<div class="answer"><div class="taskstatus">' +
+            '<div class="answer" data-chat-idx="' +
+            idx +
+            '"><div class="taskstatus">' +
             ic("spark") +
             " Lumi · " +
-            (m.pending ? "正在请求真实模型" : m.ok === false ? "未能完成" : "回复") +
+            (m.streaming ? "流式生成中" : m.pending ? "正在请求真实模型" : m.ok === false ? "未能完成" : "回复") +
             "</div>" +
-            (m.pending
+            (m.pending && !m.text
               ? '<div class="statusdot" style="margin:12px"></div>'
-              : "<p>" + esc(m.text) + "</p>") +
+              : "<p data-stream-text=\"1\">" + esc(m.text || "") + "</p>") +
+            (m.uiPlan ? '<div class="uiplan-mount" data-uiplan-idx="' + idx + '"></div>' : "") +
             "</div>"
           );
         })
         .join("");
     }
+    var stopBtn = chatStreaming
+      ? '<button class="secondary" data-u02="stream-stop">停止</button>'
+      : "";
     return (
       '<div class="segments"><button class="selected" data-go="assistant">对话</button><button data-go="agent">任务</button><button data-go="studio">创造</button></div>' +
       body +
       '<div class="prompt ' +
-      (chatPending ? "energy" : "") +
-      '"><textarea id="chatbox" rows="1" placeholder="跟 Lumi 说点什么…" aria-label="助手输入"></textarea><div class="prompt-actions"><button class="iconbtn" data-u02="attach" aria-label="附件（U04）">' +
+      (chatPending || chatStreaming ? "energy" : "") +
+      '"><textarea id="chatbox" rows="1" placeholder="跟 Lumi 说点什么…" aria-label="助手输入"></textarea><div class="prompt-actions"><button class="iconbtn" data-u02="attach" aria-label="附件（后续）">' +
       ic("plus") +
       '</button><button class="iconbtn" data-go="voice" aria-label="语音入口">' +
       ic("mic") +
-      '</button><button class="primary" data-u02="send" ' +
-      (chatPending ? "disabled" : "") +
+      "</button>" +
+      stopBtn +
+      '<button class="primary" data-u02="send" ' +
+      (chatPending || chatStreaming ? "disabled" : "") +
       ">发送</button></div></div>"
     );
   }
@@ -493,7 +515,7 @@
       section("我的 Lumivance") +
       '<div class="list">' +
       rowGo("settings", "外观与个性化", "主题 · 动效 · 高对比度", "appearance") +
-      rowGo("spark", "AI 与模型", "模型偏好 · 后续扩展", "appearance") +
+      rowGo("spark", "模型中心", "Provider · 路由 · 用量（密钥不回传）", "modelCenter") +
       rowGo("layers", "Agent 任务", "执行 · 审批 · 记录", "agent") +
       rowGo("grid", "Studio 创造", "私人模块 · 版本管理", "studio") +
       "</div>" +
@@ -534,18 +556,106 @@
     renderers.memory = renderMemory;
     renderers.profile = renderProfile;
     renderers.voice = function () {
+      var levelPct = Math.round((Number(voiceUi.audioLevel) || 0) * 100);
+      var live = !voiceUi.preview && voiceUi.mode !== "SIMULATION" && voiceUi.mode !== "PREVIEW";
+      var badge = live
+        ? '<div class="lumi-sim-badge" style="background:rgba(36,110,80,.9)">LIVE · 真实会话</div>'
+        : '<div class="lumi-sim-badge">PREVIEW / SIMULATION · 非真实麦</div>';
+      var busy = voiceUi.state === "listening" || voiceUi.state === "thinking" || voiceUi.state === "speaking";
       return (
-        '<div class="voicepanel"><div class="eyebrow">LUMI / VOICE SESSION</div>' +
+        '<div class="voicepanel">' +
+        badge +
+        '<div class="eyebrow">LUMI / VOICE SESSION</div>' +
         orb() +
-        "<h1>语音交流</h1><div class=\"muted\">U04 接入真实麦克风 ASR/TTS。当前不会伪装正在听麦或生成假字幕。</div>" +
-        '<div class="voicecontrols"><button data-go="assistant"><span class="iconbtn">' +
+        "<h1>语音交流</h1>" +
+        '<div class="muted">需你主动开始。将说明并申请麦克风权限；MuMu/无麦设备会诚实降级。不保存原始音频。</div>' +
+        '<div class="block" style="margin:12px 0"><strong>状态 · ' +
+        esc(String(voiceUi.state || "idle").toUpperCase()) +
+        '</strong><div class="muted" id="voiceCaption">' +
+        esc(voiceUi.caption || "") +
+        '</div><div class="muted" style="margin-top:8px">电平 ' +
+        levelPct +
+        "% · asr=" +
+        (voiceUi.asr ? "on" : "off") +
+        " · tts=" +
+        (voiceUi.tts ? "on" : "off") +
+        '</div><div style="height:8px;border-radius:999px;background:rgba(0,0,0,.08);margin-top:10px;overflow:hidden"><div id="voiceLevelBar" style="height:100%;width:' +
+        levelPct +
+        '%;background:#2f6b52;transition:width .08s linear"></div></div></div>' +
+        '<div class="voicecontrols">' +
+        '<button data-go="assistant"><span class="iconbtn">' +
         ic("keyboard") +
-        "</span>返回文字</button><button data-u02=\"voice-start\"><span class=\"iconbtn main\">" +
-        ic("mic") +
-        "</span>请求原生语音会话</button></div></div>"
+        "</span>返回文字</button>" +
+        (busy
+          ? '<button data-u02="voice-pause"><span class="iconbtn">' +
+            ic("layers") +
+            "</span>暂停</button><button data-u02=\"voice-stop\"><span class=\"iconbtn\">" +
+            ic("info") +
+            "</span>结束</button>"
+          : '<button data-u02="voice-start"><span class="iconbtn main">' +
+            ic("mic") +
+            "</span>" +
+            (voiceUi.state === "paused" ? "继续" : "开始语音") +
+            "</button>") +
+        "</div>" +
+        '<p class="note">开始前会请求麦克风权限，仅用于本会话听写；原始音频不落盘。</p></div>'
       );
     };
+    renderers.modelCenter = renderModelCenter;
     return true;
+  }
+
+  function renderModelCenter() {
+    var body = "";
+    if (modelCenter.loading) {
+      body = '<div class="muted">正在从服务端拉取 Provider 列表…</div>';
+    } else if (modelCenter.error) {
+      body =
+        '<div class="block"><strong>无法加载模型中心</strong><div class="muted">' +
+        esc(modelCenter.error) +
+        "</div></div>";
+    } else if (!modelCenter.data) {
+      body =
+        '<div class="muted">尚未加载。点击下方刷新（需有效服务端登录；密钥永不回传到 Web）。</div>';
+    } else {
+      var d = modelCenter.data;
+      var rows = "";
+      if (d.system) {
+        rows += providerRow(d.system, true);
+      }
+      var list = d.providers || [];
+      for (var i = 0; i < list.length; i++) rows += providerRow(list[i], false);
+      if (!rows) {
+        rows = emptyState("还没有用户 Provider", "可在服务端配置；此处只展示 hasApiKey 布尔值，不回显密钥。");
+      } else {
+        rows = '<div class="list">' + rows + "</div>";
+      }
+      body = rows;
+    }
+    return (
+      '<div class="eyebrow">MODEL CENTER</div><h1>模型中心。</h1>' +
+      '<div class="muted">只读代理 /v1/ai/center/* · API Key 永不出现在 Web。</div>' +
+      body +
+      '<div style="margin-top:14px;display:flex;gap:8px">' +
+      '<button class="primary" data-u02="model-refresh" style="flex:1">刷新 Provider</button>' +
+      '<button class="secondary" data-go="profile">返回</button></div>'
+    );
+  }
+
+  function providerRow(p, isSystem) {
+    return (
+      '<div class="row"><div class="grow"><strong>' +
+      esc(p.label || p.id || "provider") +
+      "</strong><div class=\"muted\">" +
+      esc(p.kind || "") +
+      (isSystem ? " · system" : "") +
+      " · " +
+      esc(p.baseUrl || "") +
+      " · hasApiKey=" +
+      (p.hasApiKey ? "true" : "false") +
+      (p.enabled === false ? " · disabled" : "") +
+      "</div></div></div>"
+    );
   }
 
   function safeRender(scrollTop) {
@@ -557,10 +667,149 @@
     }
     restoreScroll();
     wireDom();
+    mountUiPlans();
     if (typeof startCanvas === "function") {
       try {
         startCanvas();
       } catch (e) {}
+    }
+  }
+
+  var UI_PLAN_TYPES = {
+    TextBlock: "Text",
+    Text: "Text",
+    ListBlock: "List",
+    List: "List",
+    TableBlock: "Table",
+    Table: "Table",
+    BudgetTable: "Budget",
+    Budget: "Budget",
+    TimelineBlock: "Timeline",
+    Timeline: "Timeline",
+    StatCard: "Stat",
+    Stat: "Stat",
+    ButtonBlock: "Button",
+    Button: "Button",
+  };
+
+  function mountUiPlans() {
+    document.querySelectorAll("[data-uiplan-idx]").forEach(function (host) {
+      if (host.__u02plan) return;
+      host.__u02plan = true;
+      var idx = Number(host.getAttribute("data-uiplan-idx"));
+      var msg = chat[idx];
+      if (!msg || !msg.uiPlan) return;
+      renderUiPlanSafe(host, msg.uiPlan);
+    });
+  }
+
+  /** Safe uiPlan render: createElement/textContent only — never model HTML via innerHTML. */
+  function renderUiPlanSafe(host, plan) {
+    while (host.firstChild) host.removeChild(host.firstChild);
+    var comps = (plan && plan.components) || [];
+    for (var i = 0; i < comps.length; i++) {
+      var c = comps[i] || {};
+      var kind = UI_PLAN_TYPES[c.type];
+      if (!kind) continue;
+      var props = c.props || {};
+      var card = document.createElement("div");
+      card.className = "block";
+      card.style.marginTop = "10px";
+      var title = document.createElement("div");
+      title.className = "muted";
+      title.textContent = kind;
+      card.appendChild(title);
+      if (kind === "Text") {
+        var p = document.createElement("p");
+        p.textContent = String(props.text || "");
+        card.appendChild(p);
+      } else if (kind === "List") {
+        var ul = document.createElement("ul");
+        var items = props.items || [];
+        for (var j = 0; j < items.length; j++) {
+          var li = document.createElement("li");
+          li.textContent = typeof items[j] === "string" ? items[j] : String((items[j] && items[j].title) || items[j] || "");
+          ul.appendChild(li);
+        }
+        card.appendChild(ul);
+      } else if (kind === "Table" || kind === "Budget") {
+        var table = document.createElement("div");
+        var rows = props.rows || props.items || [];
+        if (props.currency || props.totalEstimate != null) {
+          var head = document.createElement("div");
+          head.textContent =
+            "预算估算 " +
+            (props.currency || "") +
+            (props.totalEstimate != null ? " · 合计 " + props.totalEstimate : "");
+          table.appendChild(head);
+        }
+        for (var r = 0; r < rows.length; r++) {
+          var row = rows[r] || {};
+          var line = document.createElement("div");
+          line.className = "muted";
+          if (typeof row === "string") {
+            line.textContent = row;
+          } else {
+            line.textContent =
+              String(row.item || row.label || row.title || "") +
+              (row.amount != null ? " · " + row.amount : "") +
+              (row.confidence ? " (" + row.confidence + ")" : "");
+          }
+          table.appendChild(line);
+        }
+        card.appendChild(table);
+      } else if (kind === "Timeline") {
+        var tl = document.createElement("div");
+        var titems = props.items || [];
+        for (var t = 0; t < titems.length; t++) {
+          var it = titems[t] || {};
+          var tlRow = document.createElement("div");
+          tlRow.className = "row";
+          var grow = document.createElement("div");
+          grow.className = "grow";
+          var strong = document.createElement("strong");
+          strong.textContent = String(it.title || "");
+          var muted = document.createElement("div");
+          muted.className = "muted";
+          muted.textContent = String(it.time || it.when || "");
+          grow.appendChild(strong);
+          grow.appendChild(muted);
+          tlRow.appendChild(grow);
+          tl.appendChild(tlRow);
+        }
+        card.appendChild(tl);
+      } else if (kind === "Stat") {
+        var stat = document.createElement("div");
+        var lab = document.createElement("div");
+        lab.className = "muted";
+        lab.textContent = String(props.label || "统计");
+        var val = document.createElement("strong");
+        val.style.fontSize = "22px";
+        val.textContent = String(props.value != null ? props.value : "—");
+        var note = document.createElement("div");
+        note.className = "muted";
+        note.textContent = String(props.note || "");
+        stat.appendChild(lab);
+        stat.appendChild(val);
+        if (props.note) stat.appendChild(note);
+        card.appendChild(stat);
+      } else if (kind === "Button") {
+        var btn = document.createElement("button");
+        btn.className = "secondary";
+        btn.type = "button";
+        btn.textContent = String(props.label || "操作");
+        var action = c.action || {};
+        var cap = action.capabilityId || action.actionId || "";
+        if (cap) {
+          btn.setAttribute("data-u02", "uiplan-action");
+          btn.setAttribute("data-capability", String(cap).slice(0, 96));
+          btn.setAttribute("data-params", JSON.stringify(action.params || {}));
+        } else {
+          btn.disabled = true;
+        }
+        card.appendChild(btn);
+      }
+      host.appendChild(card);
     }
   }
 
@@ -641,13 +890,44 @@
           var box = document.getElementById("chatbox");
           if (box) box.value = el.textContent || "";
         } else if (act === "attach") {
-          toast("附件选择由原生权限控制，U04 接线");
+          toast("附件选择由原生权限控制，后续接线");
         } else if (act === "send") {
           sendChat();
+        } else if (act === "stream-stop") {
+          stopStream();
         } else if (act === "voice-start") {
-          post({ type: "voiceSession", action: "query" }, function (res) {
-            toast((res && res.caption) || (res && res.state) || "语音能力由原生层管理（U04）");
+          toast("将请求麦克风权限：仅用于本会话听写，不保存原始音频");
+          var vAction = voiceUi.state === "paused" ? "resume" : "start";
+          post({ type: "voiceSession", action: vAction }, function (res) {
+            applyVoiceState(res);
+            toast((res && res.caption) || (res && res.state) || "语音会话");
+            if (typeof state !== "undefined" && state.page === "voice") safeRender(false);
           });
+        } else if (act === "voice-stop") {
+          post({ type: "voiceSession", action: "stop" }, function (res) {
+            applyVoiceState(res);
+            if (typeof state !== "undefined" && state.page === "voice") safeRender(false);
+          });
+        } else if (act === "voice-pause") {
+          post({ type: "voiceSession", action: "pause" }, function (res) {
+            applyVoiceState(res);
+            if (typeof state !== "undefined" && state.page === "voice") safeRender(false);
+          });
+        } else if (act === "model-refresh") {
+          refreshModelCenter();
+        } else if (act === "uiplan-action") {
+          var capId = el.getAttribute("data-capability") || "";
+          var params = {};
+          try {
+            params = JSON.parse(el.getAttribute("data-params") || "{}");
+          } catch (e) {}
+          if (!capId) return;
+          post(
+            { type: "capabilityIntent", capabilityId: capId, params: params },
+            function () {
+              toast("已提交审批：" + capId);
+            },
+          );
         } else if (act === "lumi-preset") {
           if (window.LumiEngine) LumiEngine.applyPreset(el.getAttribute("data-preset"));
           toast("已应用预设（本地预览）");
@@ -698,31 +978,170 @@
     }
   }
 
+  function currentAssistantMsg() {
+    for (var i = chat.length - 1; i >= 0; i--) {
+      if (chat[i].role === "assistant" && (chat[i].streaming || chat[i].pending)) return chat[i];
+    }
+    return null;
+  }
+
+  function publishLumiTask(stateName, extra) {
+    if (!window.LumiState) return;
+    try {
+      LumiState.publishTask(
+        Object.assign(
+          {
+            state: stateName,
+            source: "assistant_stream",
+            preview: false,
+            mode: "LIVE",
+            timestamp: Date.now(),
+          },
+          extra || {},
+        ),
+      );
+    } catch (e) {}
+  }
+
+  function publishLumiVoice(stateName, level) {
+    if (!window.LumiState) return;
+    try {
+      LumiState.publishVoice({
+        state: stateName,
+        source: "voice_session",
+        audioLevel: typeof level === "number" ? level : null,
+        preview: !!voiceUi.preview,
+        mode: voiceUi.preview ? "SIMULATION" : "LIVE",
+        timestamp: Date.now(),
+      });
+    } catch (e) {}
+  }
+
+  function applyVoiceState(res) {
+    if (!res || res.type === "error") return;
+    voiceUi.state = res.state || voiceUi.state;
+    voiceUi.caption = res.caption || voiceUi.caption;
+    voiceUi.asr = !!res.asr;
+    voiceUi.tts = !!res.tts;
+    voiceUi.preview = !!res.preview || res.stub === true;
+    voiceUi.mode = res.mode || (voiceUi.preview ? "PREVIEW" : "LIVE");
+    if (typeof res.audioLevel === "number") voiceUi.audioLevel = res.audioLevel;
+    if (typeof res.asrAvailable === "boolean") voiceUi.asrAvailable = res.asrAvailable;
+    if (typeof res.ttsAvailable === "boolean") voiceUi.ttsAvailable = res.ttsAvailable;
+    var map = {
+      idle: "IDLE",
+      listening: "LISTENING",
+      thinking: "THINKING",
+      speaking: "SPEAKING",
+      paused: "PAUSED",
+    };
+    publishLumiVoice(map[voiceUi.state] || "IDLE", voiceUi.audioLevel);
+    var bar = document.getElementById("voiceLevelBar");
+    if (bar) bar.style.width = Math.round((voiceUi.audioLevel || 0) * 100) + "%";
+    var cap = document.getElementById("voiceCaption");
+    if (cap) cap.textContent = voiceUi.caption || "";
+  }
+
   function sendChat() {
     var ta = document.getElementById("chatbox");
     var text = ta ? String(ta.value || "").trim() : "";
-    if (!text || chatPending) return;
+    if (!text || chatPending || chatStreaming) return;
     chat.push({ role: "user", text: text });
-    chat.push({ role: "assistant", text: "", pending: true });
+    chat.push({ role: "assistant", text: "", pending: true, streaming: true, ok: true });
     chatPending = true;
+    chatStreaming = true;
+    chatRequestId = null;
     if (ta) ta.value = "";
+    publishLumiTask("THINKING");
     safeRender(false);
-    post({ type: "assistantSend", text: text }, function (res) {
-      chatPending = false;
-      chat = chat.filter(function (m) {
-        return !m.pending;
-      });
-      if (res && res.ok) {
-        chat.push({ role: "assistant", text: res.reply || "", ok: true, pending: false });
-      } else {
-        chat.push({
-          role: "assistant",
-          text: (res && res.message) || "无法获取真实回答",
-          ok: false,
-          pending: false,
-        });
+    // Prefer real SSE streaming path (no fake timers).
+    post({ type: "assistantStream", text: text }, function (res) {
+      if (res && res.requestId) chatRequestId = res.requestId;
+      if (res && res.ok === false && !chatStreaming) {
+        // Terminal error already handled via host events in most cases.
       }
+      if (res && res.ok === false && res.code === "auth_required") {
+        finishStreamError(res.message || "需要有效服务端会话");
+      }
+      // Ack only — deltas arrive via __lumivanceOnHostEvent.
+      chatPending = false;
+    });
+  }
+
+  function stopStream() {
+    if (!chatStreaming) return;
+    post(
+      { type: "assistantStream", action: "cancel", requestId: chatRequestId || undefined },
+      function () {
+        toast("已请求停止生成");
+      },
+    );
+  }
+
+  function finishStreamError(message) {
+    chatStreaming = false;
+    chatPending = false;
+    var msg = currentAssistantMsg();
+    if (msg) {
+      msg.pending = false;
+      msg.streaming = false;
+      msg.ok = false;
+      msg.text = message || msg.text || "无法获取真实回答";
+    }
+    publishLumiTask("ERROR");
+    safeRender(false);
+  }
+
+  function finishStreamDone(reply, uiPlan) {
+    chatStreaming = false;
+    chatPending = false;
+    var msg = currentAssistantMsg();
+    if (msg) {
+      msg.pending = false;
+      msg.streaming = false;
+      msg.ok = true;
+      if (reply) msg.text = reply;
+      if (uiPlan) msg.uiPlan = uiPlan;
+    }
+    publishLumiTask("IDLE");
+    safeRender(false);
+  }
+
+  function appendStreamDelta(delta) {
+    if (!delta) return;
+    var msg = currentAssistantMsg();
+    if (!msg) {
+      msg = { role: "assistant", text: "", pending: true, streaming: true, ok: true };
+      chat.push(msg);
+    }
+    msg.text = (msg.text || "") + delta;
+    msg.streaming = true;
+    msg.pending = true;
+    publishLumiTask("THINKING");
+    // Prefer in-place text update to avoid full re-render flicker during deltas.
+    var nodes = document.querySelectorAll("[data-stream-text]");
+    var last = nodes.length ? nodes[nodes.length - 1] : null;
+    if (last) {
+      last.textContent = msg.text;
+    } else if (typeof state !== "undefined" && state.page === "assistant") {
       safeRender(false);
+    }
+  }
+
+  function refreshModelCenter() {
+    modelCenter.loading = true;
+    modelCenter.error = null;
+    if (typeof state !== "undefined" && state.page === "modelCenter") safeRender(false);
+    post({ type: "modelCenter", action: "listProviders" }, function (res) {
+      modelCenter.loading = false;
+      if (!res || !res.ok) {
+        modelCenter.error = (res && res.message) || "模型中心不可用";
+        modelCenter.data = null;
+      } else {
+        modelCenter.data = res.data || null;
+        modelCenter.error = null;
+      }
+      if (typeof state !== "undefined" && state.page === "modelCenter") safeRender(false);
     });
   }
 
@@ -748,9 +1167,59 @@
     if (evt.type === "uiCacheCleared") {
       chat = [];
       chatPending = false;
+      chatStreaming = false;
+      chatRequestId = null;
       toast("已清除页面缓存");
       requestAll();
       safeRender(true);
+    }
+    if (evt.type === "voiceState") {
+      applyVoiceState(evt);
+      if (typeof state !== "undefined" && state.page === "voice") {
+        // Level-only updates skip full render
+        if (evt.reason === "rms" || evt.reason === "pump") {
+          var bar = document.getElementById("voiceLevelBar");
+          if (bar) bar.style.width = Math.round((voiceUi.audioLevel || 0) * 100) + "%";
+          var cap = document.getElementById("voiceCaption");
+          if (cap) cap.textContent = voiceUi.caption || "";
+        } else {
+          safeRender(false);
+        }
+      }
+    }
+    if (evt.type === "voiceTranscript" && evt.text) {
+      chat.push({ role: "user", text: String(evt.text) });
+      if (typeof state !== "undefined" && state.page === "assistant") safeRender(false);
+    }
+    if (evt.type === "aiState") {
+      publishLumiTask(String(evt.state || "IDLE").toUpperCase(), { reason: evt.reason });
+    }
+    if (evt.type === "assistantStream") {
+      if (evt.requestId) chatRequestId = evt.requestId;
+      if (evt.phase === "started") {
+        chatStreaming = true;
+        publishLumiTask("THINKING");
+      } else if (evt.phase === "delta") {
+        appendStreamDelta(evt.delta || "");
+      } else if (evt.phase === "artifact" && evt.uiPlan) {
+        var mArt = currentAssistantMsg();
+        if (mArt) mArt.uiPlan = evt.uiPlan;
+      } else if (evt.phase === "done") {
+        finishStreamDone(evt.reply || null, evt.uiPlan || null);
+      } else if (evt.phase === "cancelled") {
+        chatStreaming = false;
+        chatPending = false;
+        var mCancel = currentAssistantMsg();
+        if (mCancel) {
+          mCancel.pending = false;
+          mCancel.streaming = false;
+          if (!mCancel.text) mCancel.text = "（已停止）";
+        }
+        publishLumiTask("IDLE");
+        safeRender(false);
+      } else if (evt.phase === "error") {
+        finishStreamError(evt.message || "流式对话失败");
+      }
     }
   };
 
@@ -850,7 +1319,19 @@
         "开发/外观预览入口；明确 SIMULATION。",
       ]);
     }
+    if (!pages.some(function (p) {
+      return p[0] === "modelCenter";
+    })) {
+      pages.push([
+        "modelCenter",
+        "模型中心",
+        "spark",
+        "Provider · 路由 · 用量",
+        "密钥永不回传 Web；仅 hasApiKey。",
+      ]);
+    }
     renderers.visualLab = visualLabPage;
+    renderers.modelCenter = renderModelCenter;
     // Me → lab entry via settings patch
     var origProfile = renderers.profile;
     if (origProfile && !origProfile.__lumiPatched) {

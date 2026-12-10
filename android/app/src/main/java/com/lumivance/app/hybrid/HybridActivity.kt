@@ -101,7 +101,10 @@ class HybridActivity : ComponentActivity() {
                         .put("reason", "permission_denied")
                         .put("asr", false)
                         .put("tts", false)
-                        .put("stub", true)
+                        .put("stub", false)
+                        .put("preview", false)
+                        .put("mode", "LIVE")
+                        .put("audioLevel", 0)
                         .put("caption", "需要麦克风权限才能开始语音会话"),
                 )
             }
@@ -122,6 +125,22 @@ class HybridActivity : ComponentActivity() {
         localLock = LocalLockStore(applicationContext)
         voice = VoiceSessionController(applicationContext) { evt ->
             runOnUiThread { pushHostEvent(evt) }
+        }
+        voice.onFinalTranscript = { transcript ->
+            runOnUiThread {
+                pushHostEvent(
+                    JSONObject()
+                        .put("type", "voiceTranscript")
+                        .put("text", transcript)
+                        .put("source", "asr"),
+                )
+            }
+            // Shared chat session: stream reply then TTS (never returns tokens).
+            if (::bridge.isInitialized) {
+                bridge.handleVoiceUtterance(transcript) { reply ->
+                    runOnUiThread { voice.speak(reply) }
+                }
+            }
         }
         if (BuildConfig.DEBUG && intent?.getBooleanExtra(EXTRA_SEED_TODO, false) == true) {
             val title = intent.getStringExtra(EXTRA_SEED_TITLE)?.ifBlank { null } ?: "P2 本机投影验证"
@@ -188,6 +207,16 @@ class HybridActivity : ComponentActivity() {
                 runOnUiThread {
                     pushHostEvent(JSONObject().put("type", "uiCacheCleared"))
                     pushAllProjections()
+                }
+            },
+            onHostEvent = { evt ->
+                runOnUiThread { pushHostEvent(evt) }
+            },
+            onPageChanged = { page ->
+                runOnUiThread {
+                    if (page != "voice") {
+                        voice.handle("stop")
+                    }
                 }
             },
         )
@@ -308,7 +337,13 @@ class HybridActivity : ComponentActivity() {
         handleOpenExtra(intent)
     }
 
+    override fun onPause() {
+        if (::voice.isInitialized) voice.handle("pause")
+        super.onPause()
+    }
+
     override fun onStop() {
+        if (::voice.isInitialized) voice.handle("stop")
         // Local lock re-engages when leaving foreground; biometric ≠ server auth.
         val lock = com.lumivance.app.identity.LocalLockStore(applicationContext)
         if (lock.enabled) lock.markLocked()
@@ -346,15 +381,15 @@ class HybridActivity : ComponentActivity() {
             )
             "sandbox" -> startActivity(GenerativeSandboxActivity.intent(this))
             "voice" -> {
+                // Navigate only — never auto-start mic; user must tap start.
                 webView?.postDelayed({
                     webView?.evaluateJavascript(
                         "try{if(typeof goTo==='function')goTo('voice');}catch(e){}",
                         null,
                     )
-                    ensureMicThenStart()
                 }, 1200)
             }
-            "today", "life", "assistant", "memory", "profile", "appearance", "about", "privacy", "visualLab" -> {
+            "today", "life", "assistant", "memory", "profile", "appearance", "about", "privacy", "visualLab", "modelCenter" -> {
                 val page = open
                 webView?.postDelayed({
                     webView?.evaluateJavascript(
@@ -457,8 +492,11 @@ class HybridActivity : ComponentActivity() {
                                 .put("reason", "permission_needed")
                                 .put("asr", false)
                                 .put("tts", false)
-                                .put("stub", true)
-                                .put("caption", "正在请求麦克风权限…")
+                                .put("stub", false)
+                                .put("preview", false)
+                                .put("mode", "LIVE")
+                                .put("audioLevel", 0)
+                                .put("caption", "正在请求麦克风权限…语音仅在你主动开始后使用麦克风。")
                                 .toString(),
                         )
                         return@addWebMessageListener

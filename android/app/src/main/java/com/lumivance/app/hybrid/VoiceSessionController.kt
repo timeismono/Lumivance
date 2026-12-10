@@ -2,15 +2,27 @@ package com.lumivance.app.hybrid
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import androidx.core.content.ContextCompat
 import org.json.JSONObject
+import java.util.Locale
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Native voice session state machine for Hybrid P3.
- * Stub: no real ASR/TTS yet — drives UI state + optional mic permission check.
+ * Native segmented voice turn-taking (U04).
+ * Uses [SpeechRecognizer] + [TextToSpeech] when available.
+ * Honest flags: asr/tts true only while those engines are actively used.
+ * Emits smoothed [audioLevel] 0..1 from recognizer RMS. Never persists raw audio.
  */
 class VoiceSessionController(
     private val appContext: Context,
@@ -27,7 +39,21 @@ class VoiceSessionController(
     @Volatile
     private var state: State = State.Idle
     private val main = Handler(Looper.getMainLooper())
-    private var cycleToken = 0
+    private val sessionActive = AtomicBoolean(false)
+    private var recognizer: SpeechRecognizer? = null
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+    private var asrAvailable = false
+    private var lastAsrUsed = false
+    private var lastTtsUsed = false
+    private var smoothedLevel = 0f
+    private var levelPumpToken = 0
+    private var lastCaption = "点击开始交流（原生 voiceSession）"
+    private var pendingSpeak: String? = null
+
+    /** Fired on the main thread with final ASR transcript (never raw audio). */
+    @Volatile
+    var onFinalTranscript: ((String) -> Unit)? = null
 
     fun snapshot(): JSONObject = event(state, "query")
 
@@ -45,26 +71,64 @@ class VoiceSessionController(
         }
     }
 
+    /** Speak assistant reply text when a turn reaches Speaking. */
+    fun speak(text: String) {
+        val cleaned = text.trim().take(800)
+        if (cleaned.isEmpty()) return
+        main.post {
+            pendingSpeak = cleaned
+            if (state == State.Thinking || state == State.Speaking || sessionActive.get()) {
+                pendingSpeak = null
+                beginSpeak(cleaned)
+            }
+        }
+    }
+
     private fun start(): JSONObject {
         if (!hasMicPermission()) {
+            lastAsrUsed = false
+            lastTtsUsed = false
+            lastCaption = "需要麦克风权限才能开始语音会话"
             setState(State.Idle, "permission_needed")
             return event(State.Idle, "permission_needed")
         }
-        cancelCycle()
-        setState(State.Listening, "started")
-        scheduleCycle()
+        ensureEngines()
+        sessionActive.set(true)
+        smoothedLevel = 0f
+        lastAsrUsed = false
+        lastTtsUsed = false
+        if (!asrAvailable) {
+            lastCaption = "本机无可用语音识别（模拟器/无 ASR 服务时常见）。可改用文字对话。"
+            setState(State.Idle, "asr_unavailable")
+            sessionActive.set(false)
+            return event(State.Idle, "asr_unavailable")
+        }
+        beginListening("started")
         return event(State.Listening, "started")
     }
 
     private fun stop(): JSONObject {
-        cancelCycle()
+        sessionActive.set(false)
+        pendingSpeak = null
+        stopCaptureInternal()
+        stopTtsInternal()
+        smoothedLevel = 0f
+        lastAsrUsed = false
+        lastTtsUsed = false
+        lastCaption = "语音会话已结束"
         setState(State.Idle, "stopped")
         return event(State.Idle, "stopped")
     }
 
     private fun pause(): JSONObject {
         if (state == State.Idle) return snapshot()
-        cancelCycle()
+        sessionActive.set(false)
+        stopCaptureInternal()
+        stopTtsInternal()
+        smoothedLevel = 0f
+        lastAsrUsed = false
+        lastTtsUsed = false
+        lastCaption = "原生会话：已暂停"
         setState(State.Paused, "paused")
         return event(State.Paused, "paused")
     }
@@ -72,34 +136,283 @@ class VoiceSessionController(
     private fun resume(): JSONObject {
         if (state != State.Paused) return snapshot()
         if (!hasMicPermission()) {
+            lastCaption = "需要麦克风权限才能继续"
             setState(State.Idle, "permission_needed")
             return event(State.Idle, "permission_needed")
         }
-        setState(State.Listening, "resumed")
-        scheduleCycle()
+        ensureEngines()
+        sessionActive.set(true)
+        if (!asrAvailable) {
+            lastCaption = "本机无可用语音识别，无法继续听麦"
+            setState(State.Idle, "asr_unavailable")
+            sessionActive.set(false)
+            return event(State.Idle, "asr_unavailable")
+        }
+        beginListening("resumed")
         return event(State.Listening, "resumed")
     }
 
-    private fun scheduleCycle() {
-        val token = cycleToken
-        // Simulated turn: listening → thinking → speaking → listening …
-        main.postDelayed({
-            if (token != cycleToken) return@postDelayed
-            setState(State.Thinking, "stub_asr")
-        }, 1800)
-        main.postDelayed({
-            if (token != cycleToken) return@postDelayed
-            setState(State.Speaking, "stub_tts")
-        }, 3200)
-        main.postDelayed({
-            if (token != cycleToken) return@postDelayed
-            setState(State.Listening, "turn_complete")
-            scheduleCycle()
-        }, 5200)
+    private fun ensureEngines() {
+        asrAvailable = SpeechRecognizer.isRecognitionAvailable(appContext)
+        if (asrAvailable && recognizer == null) {
+            runCatching {
+                recognizer = SpeechRecognizer.createSpeechRecognizer(appContext).also {
+                    it.setRecognitionListener(listener)
+                }
+            }.onFailure {
+                asrAvailable = false
+                recognizer = null
+            }
+        }
+        if (tts == null) {
+            tts = TextToSpeech(appContext) { status ->
+                ttsReady = status == TextToSpeech.SUCCESS
+                if (ttsReady) {
+                    tts?.language = Locale.SIMPLIFIED_CHINESE
+                    tts?.setOnUtteranceProgressListener(ttsListener)
+                }
+            }
+        }
     }
 
-    private fun cancelCycle() {
-        cycleToken++
+    private fun beginListening(reason: String) {
+        stopTtsInternal()
+        lastTtsUsed = false
+        lastAsrUsed = true
+        lastCaption = "我在听…（真实麦克风 ASR）"
+        setState(State.Listening, reason)
+        startLevelPump()
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.SIMPLIFIED_CHINESE.toLanguageTag())
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+            putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, appContext.packageName)
+        }
+        runCatching {
+            recognizer?.startListening(intent)
+        }.onFailure {
+            lastAsrUsed = false
+            lastCaption = "无法启动听麦：${it.message ?: "unknown"}"
+            sessionActive.set(false)
+            setState(State.Idle, "asr_start_failed")
+        }
+    }
+
+    private fun beginSpeak(text: String) {
+        if (!sessionActive.get() && state != State.Thinking) {
+            // Allow speak during an active thinking turn only
+        }
+        stopCaptureInternal()
+        lastAsrUsed = false
+        if (!ttsReady || tts == null) {
+            lastTtsUsed = false
+            lastCaption = "识别到内容，但本机 TTS 不可用：$text"
+            setState(State.Thinking, "tts_unavailable")
+            // Degrade: brief hold then resume listening if session still wanted
+            main.postDelayed({
+                if (sessionActive.get()) beginListening("after_tts_unavailable")
+                else {
+                    lastCaption = "语音会话空闲（TTS 不可用）"
+                    setState(State.Idle, "tts_unavailable_idle")
+                }
+            }, 900)
+            return
+        }
+        lastTtsUsed = true
+        lastCaption = text.take(120)
+        setState(State.Speaking, "tts")
+        val id = UUID.randomUUID().toString()
+        val uttered = tts?.speak(text, TextToSpeech.QUEUE_FLUSH, Bundle(), id)
+        if (uttered == null || uttered == TextToSpeech.ERROR) {
+            lastTtsUsed = false
+            lastCaption = "TTS 播报失败"
+            if (sessionActive.get()) beginListening("tts_error_retry")
+            else setState(State.Idle, "tts_error")
+        }
+    }
+
+    private val listener = object : RecognitionListener {
+        override fun onReadyForSpeech(params: Bundle?) {
+            lastAsrUsed = true
+            lastCaption = "请说话…"
+            emitLevel(smoothedLevel, "ready")
+        }
+
+        override fun onBeginningOfSpeech() {
+            lastCaption = "正在聆听…"
+            emitLevel(smoothedLevel, "speech_begin")
+        }
+
+        override fun onRmsChanged(rmsdB: Float) {
+            // Typical SpeechRecognizer RMS ~ -2..12 dB; map to 0..1
+            val normalized = ((rmsdB + 2f) / 14f).coerceIn(0f, 1f)
+            smoothedLevel = smoothedLevel * 0.72f + normalized * 0.28f
+            if (state == State.Listening) {
+                emitLevel(smoothedLevel, "rms")
+            }
+        }
+
+        override fun onBufferReceived(buffer: ByteArray?) {
+            // Intentionally unused — never persist raw audio buffers.
+        }
+
+        override fun onEndOfSpeech() {
+            lastCaption = "整理识别结果…"
+            smoothedLevel = smoothedLevel * 0.5f
+            emitLevel(smoothedLevel, "speech_end")
+        }
+
+        override fun onError(error: Int) {
+            lastAsrUsed = false
+            smoothedLevel = 0f
+            val msg = asrErrorMessage(error)
+            if (!sessionActive.get()) {
+                lastCaption = msg
+                setState(State.Idle, "asr_error")
+                return
+            }
+            // Soft errors: restart listening; hard: idle with caption
+            when (error) {
+                SpeechRecognizer.ERROR_NO_MATCH,
+                SpeechRecognizer.ERROR_SPEECH_TIMEOUT,
+                -> {
+                    lastCaption = "$msg · 继续听"
+                    main.postDelayed({
+                        if (sessionActive.get()) beginListening("asr_retry")
+                    }, 350)
+                }
+                SpeechRecognizer.ERROR_CLIENT,
+                SpeechRecognizer.ERROR_RECOGNIZER_BUSY,
+                -> {
+                    lastCaption = msg
+                    main.postDelayed({
+                        if (sessionActive.get()) beginListening("asr_busy_retry")
+                    }, 600)
+                }
+                else -> {
+                    lastCaption = msg
+                    sessionActive.set(false)
+                    setState(State.Idle, "asr_error")
+                }
+            }
+        }
+
+        override fun onResults(results: Bundle?) {
+            val texts = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+            val text = texts?.firstOrNull()?.trim().orEmpty()
+            handleFinalTranscript(text)
+        }
+
+        override fun onPartialResults(partialResults: Bundle?) {
+            val texts = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+            val partial = texts?.firstOrNull()?.trim().orEmpty()
+            if (partial.isNotEmpty() && state == State.Listening) {
+                lastAsrUsed = true
+                lastCaption = partial
+                emitLevel(smoothedLevel, "partial")
+            }
+        }
+
+        override fun onEvent(eventType: Int, params: Bundle?) = Unit
+    }
+
+    private fun handleFinalTranscript(text: String) {
+        stopCaptureInternal()
+        lastAsrUsed = true
+        lastTtsUsed = false
+        smoothedLevel = 0f
+        if (text.isBlank()) {
+            lastCaption = "没有听清，请再说一次"
+            if (sessionActive.get()) {
+                main.postDelayed({
+                    if (sessionActive.get()) beginListening("empty_retry")
+                }, 400)
+            } else {
+                setState(State.Idle, "empty")
+            }
+            return
+        }
+        lastCaption = "听到：$text"
+        setState(State.Thinking, "asr_final")
+        val hostWillReply = onFinalTranscript != null
+        onFinalTranscript?.invoke(text)
+        // Host chat path may take seconds; local echo only if no host callback or timeout.
+        val waitMs = if (hostWillReply) 45_000L else 900L
+        main.postDelayed({
+            if (state != State.Thinking) return@postDelayed
+            val local = pendingSpeak
+            pendingSpeak = null
+            if (!local.isNullOrBlank()) {
+                beginSpeak(local)
+            } else if (hostWillReply) {
+                lastCaption = "已识别：$text（等待模型回复超时，请看字幕或改用文字）"
+                if (sessionActive.get()) beginListening("host_timeout")
+                else setState(State.Idle, "host_timeout")
+            } else if (ttsReady) {
+                beginSpeak("我听到了：$text")
+            } else {
+                lastCaption = "已识别：$text（TTS 不可用，请看字幕）"
+                if (sessionActive.get()) beginListening("no_tts_continue")
+                else setState(State.Idle, "recognized_no_tts")
+            }
+        }, waitMs)
+    }
+
+    private val ttsListener = object : UtteranceProgressListener() {
+        override fun onStart(utteranceId: String?) {
+            lastTtsUsed = true
+        }
+
+        override fun onDone(utteranceId: String?) {
+            main.post {
+                lastTtsUsed = false
+                if (sessionActive.get()) {
+                    beginListening("turn_complete")
+                } else {
+                    lastCaption = "语音会话空闲"
+                    setState(State.Idle, "tts_done")
+                }
+            }
+        }
+
+        @Deprecated("Deprecated in Java")
+        override fun onError(utteranceId: String?) {
+            main.post {
+                lastTtsUsed = false
+                lastCaption = "播报出错"
+                if (sessionActive.get()) beginListening("tts_error_continue")
+                else setState(State.Idle, "tts_error")
+            }
+        }
+    }
+
+    private fun startLevelPump() {
+        val token = ++levelPumpToken
+        val tick = object : Runnable {
+            override fun run() {
+                if (token != levelPumpToken) return
+                if (state != State.Listening) return
+                // Decay toward silence when RMS callbacks are sparse
+                smoothedLevel *= 0.92f
+                if (smoothedLevel < 0.02f) smoothedLevel = 0f
+                emitLevel(smoothedLevel, "pump")
+                main.postDelayed(this, 80)
+            }
+        }
+        main.post(tick)
+    }
+
+    private fun stopCaptureInternal() {
+        levelPumpToken++
+        runCatching { recognizer?.stopListening() }
+        runCatching { recognizer?.cancel() }
+        smoothedLevel = 0f
+    }
+
+    private fun stopTtsInternal() {
+        runCatching { tts?.stop() }
+        lastTtsUsed = false
     }
 
     private fun setState(next: State, reason: String) {
@@ -107,24 +420,41 @@ class VoiceSessionController(
         onState(event(next, reason))
     }
 
-    private fun event(s: State, reason: String): JSONObject =
-        JSONObject()
+    private fun emitLevel(level: Float, reason: String) {
+        onState(event(state, reason, level))
+    }
+
+    private fun event(s: State, reason: String, level: Float? = null): JSONObject {
+        val asrNow = lastAsrUsed && s == State.Listening
+        val ttsNow = lastTtsUsed && s == State.Speaking
+        val real = asrAvailable && (asrNow || ttsNow || s == State.Thinking || s == State.Paused)
+        return JSONObject()
             .put("type", "voiceState")
             .put("state", s.id)
             .put("reason", reason)
-            .put("asr", false)
-            .put("tts", false)
-            .put("stub", true)
-            .put(
-                "caption",
-                when (s) {
-                    State.Listening -> "原生会话：我在听（stub，未接 ASR）"
-                    State.Thinking -> "原生会话：整理中（stub）"
-                    State.Speaking -> "原生会话：Lumi 正在回答（stub，未接 TTS）"
-                    State.Paused -> "原生会话：已暂停"
-                    State.Idle -> "点击开始交流（原生 voiceSession）"
-                },
-            )
+            .put("asr", asrNow)
+            .put("tts", ttsNow)
+            .put("stub", false)
+            .put("preview", false)
+            .put("mode", if (real || s == State.Listening || s == State.Speaking) "LIVE" else "LIVE")
+            .put("audioLevel", (level ?: if (s == State.Listening) smoothedLevel else 0f).toDouble().coerceIn(0.0, 1.0))
+            .put("caption", lastCaption)
+            .put("asrAvailable", asrAvailable)
+            .put("ttsAvailable", ttsReady)
+    }
+
+    private fun asrErrorMessage(error: Int): String = when (error) {
+        SpeechRecognizer.ERROR_AUDIO -> "麦克风音频错误（设备可能无可用麦）"
+        SpeechRecognizer.ERROR_CLIENT -> "语音识别客户端错误"
+        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "缺少麦克风权限"
+        SpeechRecognizer.ERROR_NETWORK -> "语音识别需要网络"
+        SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "语音识别网络超时"
+        SpeechRecognizer.ERROR_NO_MATCH -> "没有匹配到语音"
+        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "识别引擎忙"
+        SpeechRecognizer.ERROR_SERVER -> "语音识别服务异常"
+        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "没有检测到说话"
+        else -> "语音识别失败 ($error)"
+    }
 
     private fun hasMicPermission(): Boolean =
         ContextCompat.checkSelfPermission(
@@ -133,7 +463,18 @@ class VoiceSessionController(
         ) == PackageManager.PERMISSION_GRANTED
 
     fun release() {
-        cancelCycle()
+        sessionActive.set(false)
+        pendingSpeak = null
+        stopCaptureInternal()
+        stopTtsInternal()
+        runCatching { recognizer?.destroy() }
+        recognizer = null
+        runCatching { tts?.shutdown() }
+        tts = null
+        ttsReady = false
         state = State.Idle
+        smoothedLevel = 0f
+        lastAsrUsed = false
+        lastTtsUsed = false
     }
 }
