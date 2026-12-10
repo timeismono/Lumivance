@@ -89,29 +89,42 @@
     return window.LumivanceHost;
   }
 
+  var pendingReplies = new Map();
+  var nextReply = 0;
+
   function post(payload, cb) {
     var h = host();
     if (!h || typeof h.postMessage !== "function") {
       if (cb) cb({ type: "error", code: "host_unavailable" });
       return;
     }
-    try {
-      var ret = h.postMessage(JSON.stringify(payload));
-      if (ret && typeof ret.then === "function") {
-        ret
-          .then(function (raw) {
-            var parsed = raw;
-            try {
-              parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
-            } catch (e) {}
-            if (cb) cb(parsed);
-          })
-          .catch(function () {
-            if (cb) cb({ type: "error", code: "post_failed" });
-          });
-      } else if (cb) cb({ type: "ack", mode: "fire_and_forget" });
-    } catch (e) {
-      if (cb) cb({ type: "error", code: "post_exception" });
+    if (cb) {
+      var id = ++nextReply;
+      var timeout = setTimeout(function () {
+        pendingReplies.delete(id);
+        cb({ ok: false, code: "host_timeout" });
+      }, 130000);
+      pendingReplies.set(id, function (result) {
+        clearTimeout(timeout);
+        cb(result);
+      });
+      payload.replyId = id;
+      h.onmessage = function (event) {
+        var reply;
+        try { reply = JSON.parse(event.data); } catch (error) { return; }
+        var complete = pendingReplies.get(reply.replyId);
+        if (!complete) return;
+        pendingReplies.delete(reply.replyId);
+        complete(reply);
+      };
+    }
+    try { h.postMessage(JSON.stringify(payload)); }
+    catch (error) {
+      if (cb) {
+        pendingReplies.delete(id);
+        clearTimeout(timeout);
+        cb({ ok: false, code: "post_exception" });
+      }
     }
   }
 

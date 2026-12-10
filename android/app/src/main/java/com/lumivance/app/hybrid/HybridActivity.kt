@@ -607,6 +607,11 @@ class HybridActivity : ComponentActivity() {
             val raw = message.data ?: return@addWebMessageListener
             // Intercept voice start to request permission from Activity context.
             val json = runCatching { JSONObject(raw) }.getOrNull()
+            val replyId = json?.remove("replyId")
+            fun sendReply(response: String) {
+                val result = if (replyId is Number) JSONObject(response).put("replyId", replyId).toString() else response
+                replyProxy.postMessage(result)
+            }
             if (json?.optString("type") == "voiceSession") {
                 val action = json.optString("action")
                 if (action == "start" || action == "toggle" || action == "resume") {
@@ -617,7 +622,7 @@ class HybridActivity : ComponentActivity() {
                     if (!granted) {
                         pendingVoiceAfterPermission = true
                         micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                        replyProxy.postMessage(
+                        sendReply(
                             JSONObject()
                                 .put("type", "voiceState")
                                 .put("state", "idle")
@@ -645,7 +650,7 @@ class HybridActivity : ComponentActivity() {
                     if (!granted) {
                         pendingAudioDiagAction = action
                         micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                        replyProxy.postMessage(
+                        sendReply(
                             JSONObject()
                                 .put("type", "audioDiag")
                                 .put("ok", false)
@@ -658,8 +663,8 @@ class HybridActivity : ComponentActivity() {
                     }
                 }
             }
-            bridge.handle(raw) { response ->
-                runOnUiThread { replyProxy.postMessage(response) }
+            bridge.handle(json?.toString() ?: raw) { response ->
+                runOnUiThread { sendReply(response) }
             }
         }
     }
