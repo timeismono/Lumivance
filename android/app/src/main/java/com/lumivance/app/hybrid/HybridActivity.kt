@@ -663,6 +663,7 @@ class HybridActivity : ComponentActivity() {
             "living/lumi-engine/strands.css",
             "living/lumi-engine/electric-border.css",
             "living/lumi-engine/lumi-surface.css",
+            "living/u07-polish.css",
         ).mapNotNull { assetText(it) }.joinToString("\n")
         if (css.isNotBlank()) {
             val cssJson = JSONObject.quote(css)

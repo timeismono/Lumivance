@@ -123,23 +123,40 @@
       .replace(/"/g, "&quot;");
   }
 
-  function toast(msg) {
+  var uxMode = { advanced: false };
+
+  function toast(msg, kind) {
     var el = document.getElementById("u02toast");
     if (!el) {
       el = document.createElement("div");
       el.id = "u02toast";
-      el.setAttribute(
-        "style",
-        "position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:9999;max-width:86%;padding:12px 16px;border-radius:16px;background:rgba(24,44,40,.92);color:#f4fff8;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.25);opacity:0;transition:opacity .2s",
-      );
+      el.className = "u07-feedback info";
       document.body.appendChild(el);
     }
-    el.textContent = msg;
+    el.className = "u07-feedback " + (kind || "info") + " on";
+    el.textContent = String(msg || "").replace(/\s+/g, " ").slice(0, 220);
     el.style.opacity = "1";
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () {
+      el.classList.remove("on");
       el.style.opacity = "0";
-    }, 2600);
+    }, 2800);
+  }
+
+  function friendlyError(code, fallback) {
+    var map = {
+      AUTH_REQUIRED: "请先登录或继续访客体验后再试。",
+      AI_NOT_CONFIGURED: "还没有配置 AI 服务。打开「模型服务」完成设置后即可对话。",
+      NETWORK: "网络好像不通。检查连接后重试。",
+      SERVER_ERROR: "服务暂时不可用，请稍后重试。",
+      schema_invalid: "操作未通过安全检查，已取消。",
+      PROJECTION_FAILED: "暂时读不到最新内容，可稍后再试。",
+      EMPTY_REQUIREMENT: "请先用一句话描述你的需求。",
+      THEME_PACK_REJECTED: "主题包不安全或格式不对，已拒绝导入。",
+      unknown_action: "当前版本不支持这个操作。",
+    };
+    if (code && map[code]) return map[code];
+    return fallback || "出了点问题。你可以返回重试，或稍后再试。";
   }
 
   function activeConfig() {
@@ -266,34 +283,37 @@
     }, 50);
   }
 
-  function requestAll() {
-    [
-      "today",
-      "life",
-      "memory",
-      "me",
-      "experience",
-      "agent",
-      "approvals",
-      "studio",
-      "automation",
-    ].forEach(function (r) {
-      post({ type: "queryProjection", resource: r }, function (res) {
-        if (res && res.resource) {
-          proj[res.resource] = res;
-          if (res.resource === "experience" || res.resource === "me") applyExperienceFlags();
-          if (
-            typeof state !== "undefined" &&
-            (state.page === mapPage(res.resource) ||
-              (res.resource === "agent" && state.page === "agent") ||
-              (res.resource === "studio" && state.page === "studio") ||
-              (res.resource === "approvals" && state.page === "agent"))
-          ) {
-            safeRender(false);
-          }
-        }
-      });
+  function ingestProjection(res) {
+    if (!(res && res.resource)) return;
+    proj[res.resource] = res;
+    if (res.resource === "experience" || res.resource === "me") applyExperienceFlags();
+    if (
+      typeof state !== "undefined" &&
+      (state.page === mapPage(res.resource) ||
+        (res.resource === "agent" && state.page === "agent") ||
+        (res.resource === "studio" && state.page === "studio") ||
+        (res.resource === "approvals" && state.page === "agent"))
+    ) {
+      safeRender(false);
+    }
+  }
+
+  /** U07: cold-start only core life pages — defer Agent/Studio/Automation. */
+  function requestCore() {
+    ["today", "life", "memory", "me", "experience"].forEach(function (r) {
+      post({ type: "queryProjection", resource: r }, ingestProjection);
     });
+  }
+
+  function requestHeavy() {
+    ["agent", "approvals", "studio", "automation"].forEach(function (r) {
+      post({ type: "queryProjection", resource: r }, ingestProjection);
+    });
+  }
+
+  function requestAll() {
+    requestCore();
+    setTimeout(requestHeavy, 900);
   }
 
   function mapPage(resource) {
@@ -349,17 +369,23 @@
     return '<div class="art"></div>';
   }
 
-  function emptyState(title, body) {
+  function emptyState(title, body, actionHtml) {
     return (
-      '<div class="block" style="text-align:center;padding:28px 16px">' +
+      '<div class="u07-empty">' +
       '<div class="art" style="height:72px;margin:0 auto 12px;width:96px">' +
       art("tea") +
       "</div><h3>" +
       esc(title) +
-      '</h3><div class="muted">' +
+      '</h3><p class="muted">' +
       esc(body) +
-      "</div></div>"
+      "</p>" +
+      (actionHtml || "") +
+      "</div>"
     );
+  }
+
+  function uxStatus(kind, text) {
+    return '<span class="u07-status ' + esc(kind || "busy") + '">' + esc(text || "") + "</span>";
   }
 
   function renderToday() {
@@ -637,6 +663,22 @@
       kind === "registered" ? "正式账户" : kind === "guest" ? "访客体验" : "尚未建立会话";
     var name =
       kind === "registered" ? "你好" : kind === "guest" ? "你好，访客" : "尚未登录";
+    var adv = !!uxMode.advanced;
+    var simple =
+      '<div class="list">' +
+      rowGo("settings", "外观与个性化", "换主题、字体与动效", "appearance") +
+      rowGo("spark", "模型服务", "选择 AI 服务与回答偏好（密钥不会显示在此）", "modelCenter") +
+      rowGo("shield", "隐私与数据", "授权范围 · 导出 · 清除", "privacy") +
+      "</div>";
+    var advanced =
+      '<div class="u07-adv-gate">' +
+      '<div class="u07-section-label">高级功能</div>' +
+      '<div class="list">' +
+      rowGo("layers", "自动任务", "让 AI 按计划帮你做事（需确认）", "agent") +
+      rowGo("grid", "功能工坊", "用一句话创造私人小功能", "studio") +
+      rowGo("settings", "界面设计工作室", "颜色 · 布局 · AI 设计", "designStudio") +
+      rowGo("spark", "开发者诊断", "音频与内部状态（非日常使用）", "audioDiag") +
+      "</div></div>";
     return (
       '<div class="eyebrow">YOUR SPACE</div><div style="display:flex;gap:15px;align-items:center;margin:13px 0 23px"><div class="photo" style="width:66px;height:66px;border-radius:50%;flex-shrink:0">' +
       art("forest") +
@@ -644,33 +686,34 @@
       esc(name) +
       '</h1><div class="muted">' +
       esc(label) +
-      " · 身份由 Identity 3.1 管理</div></div></div>" +
+      " · 账户与安全由身份中心管理</div></div></div>" +
+      section("日常") +
+      simple +
       section("身份与安全") +
       '<div class="list">' +
-      '<button class="row" data-u02="open-identity"><div class="grow"><strong>身份中心</strong><div class="muted">资料 · 会话 · 迁移 · 本机锁</div></div>' +
+      '<button class="row" data-u02="open-identity"><div class="grow"><strong>身份中心</strong><div class="muted">资料 · 会话 · 本机锁</div></div>' +
       ic("arrow") +
       "</button>" +
-      '<button class="row" data-u02="open-identity-devices"><div class="grow"><strong>设备与会话</strong><div class="muted">查看与撤销</div></div>' +
+      '<button class="row" data-u02="open-identity-devices"><div class="grow"><strong>设备与会话</strong><div class="muted">查看与撤销登录</div></div>' +
       ic("arrow") +
       "</button></div>" +
-      section("我的 Lumivance") +
+      '<button class="settingrow" data-u07="toggle-advanced" aria-pressed="' +
+      (adv ? "true" : "false") +
+      '"><span class="grow"><strong>显示高级功能</strong><span class="muted" style="display:block">任务、工坊、界面设计与诊断</span></span><span class="switch ' +
+      (adv ? "on" : "") +
+      '"></span></button>' +
+      (adv ? advanced : "") +
+      section("关于") +
       '<div class="list">' +
-      rowGo("settings", "外观与个性化", "主题 · 动效 · 高对比度", "appearance") +
-      rowGo("spark", "模型中心", "Provider · 路由 · 用量（密钥不回传）", "modelCenter") +
-      rowGo("spark", "音频诊断", "内部测试 · PCM/ASR/TTS · 不存原始音频", "audioDiag") +
-      rowGo("layers", "Agent 任务", "执行 · 审批 · 记录", "agent") +
-      rowGo("grid", "Studio 创造", "私人模块 · 版本管理", "studio") +
+      rowGo("info", "关于与合规", "版本说明 · 未开放公开与支付", "about") +
       "</div>" +
-      section("数据与安全") +
-      '<div class="list">' +
-      rowGo("shield", "隐私与数据", "授权 · 导出 · 清除", "privacy") +
-      rowGo("info", "关于与合规", "paymentsEnabled=false · NO_GO_PUBLIC", "about") +
-      "</div>" +
-      '<div class="muted" style="margin-top:14px">localLock=' +
-      esc(String(!!me.localLockEnabled)) +
-      " · auth=" +
-      esc(me.auth || "") +
-      "</div>"
+      (adv
+        ? '<div class="muted" style="margin-top:14px">本机锁 ' +
+          (me.localLockEnabled ? "已开启" : "未开启") +
+          " · 身份状态 " +
+          esc(me.auth || "—") +
+          "</div>"
+        : "")
     );
   }
 
@@ -840,15 +883,18 @@
   function renderModelCenter() {
     var body = "";
     if (modelCenter.loading) {
-      body = '<div class="muted">正在从服务端拉取 Provider 列表…</div>';
+      body = '<div class="muted">' + uxStatus("busy", "加载中") + " 正在读取可用的 AI 服务…</div>";
     } else if (modelCenter.error) {
       body =
-        '<div class="block"><strong>无法加载模型中心</strong><div class="muted">' +
-        esc(modelCenter.error) +
-        "</div></div>";
+        emptyState(
+          "暂时无法打开模型服务",
+          friendlyError(modelCenter.error, modelCenter.error) + " 密钥不会出现在本页。",
+        );
     } else if (!modelCenter.data) {
-      body =
-        '<div class="muted">尚未加载。点击下方刷新（需有效服务端登录；密钥永不回传到 Web）。</div>';
+      body = emptyState(
+        "还没有加载 AI 服务列表",
+        "点击下方刷新。需要有效登录；密钥只保存在安全区域，不会显示在这里。",
+      );
     } else {
       var d = modelCenter.data;
       var rows = "";
@@ -858,19 +904,25 @@
       var list = d.providers || [];
       for (var i = 0; i < list.length; i++) rows += providerRow(list[i], false);
       if (!rows) {
-        rows = emptyState("还没有用户 Provider", "可在服务端配置；此处只展示 hasApiKey 布尔值，不回显密钥。");
+        rows = emptyState(
+          "还没有可选择的 AI 服务",
+          "请先在服务端完成配置。这里只显示是否已配置密钥，不会显示密钥内容。",
+        );
       } else {
         rows = '<div class="list">' + rows + "</div>";
       }
       body = rows;
     }
     return (
-      '<div class="eyebrow">MODEL CENTER</div><h1>模型中心。</h1>' +
-      '<div class="muted">只读代理 /v1/ai/center/* · API Key 永不出现在 Web。</div>' +
+      '<div class="eyebrow">AI 服务</div><h1>模型服务。</h1>' +
+      '<div class="muted">选择回答用的 AI 服务。费用与数据范围以你配置的服务商为准；密钥不会出现在本页。</div>' +
       body +
       '<div style="margin-top:14px;display:flex;gap:8px">' +
-      '<button class="primary" data-u02="model-refresh" style="flex:1">刷新 Provider</button>' +
-      '<button class="secondary" data-go="profile">返回</button></div>'
+      '<button class="primary" data-u02="model-refresh" style="flex:1">刷新服务列表</button>' +
+      '<button class="secondary" data-go="profile">返回</button></div>' +
+      (uxMode.advanced
+        ? '<p class="note">开发者：只读代理 /v1/ai/center/* · hasApiKey 布尔值</p>'
+        : "")
     );
   }
 
@@ -1264,6 +1316,22 @@
     }
     wireU05();
     wireU06();
+    wireU07();
+  }
+
+  function wireU07() {
+    document.querySelectorAll("[data-u07]").forEach(function (el) {
+      if (el.__u07) return;
+      el.__u07 = true;
+      el.addEventListener("click", function () {
+        var act = el.getAttribute("data-u07");
+        if (act === "toggle-advanced") {
+          uxMode.advanced = !uxMode.advanced;
+          toast(uxMode.advanced ? "已显示高级功能" : "已回到简洁模式", "ok");
+          safeRender(false);
+        }
+      });
+    });
   }
 
   function wireU06() {
@@ -2642,10 +2710,12 @@
         var html = origProfile();
         return (
           html +
-          '<div style="margin-top:12px"><button class="secondary" style="width:100%" data-go="designStudio">U06 视觉设计工作室</button></div>' +
-          '<div style="margin-top:8px"><button class="secondary" style="width:100%" data-go="layoutStudio">U06 布局工作室</button></div>' +
-          '<div style="margin-top:8px"><button class="secondary" style="width:100%" data-go="aiDesigner">U06 AI 个人设计师</button></div>' +
-          '<div style="margin-top:8px"><button class="secondary" style="width:100%" data-go="visualLab">打开 Lumi Visual Lab</button></div>'
+          (uxMode.advanced
+            ? '<div style="margin-top:12px"><button class="secondary" style="width:100%" data-go="designStudio">界面设计工作室</button></div>' +
+              '<div style="margin-top:8px"><button class="secondary" style="width:100%" data-go="layoutStudio">布局工作室</button></div>' +
+              '<div style="margin-top:8px"><button class="secondary" style="width:100%" data-go="aiDesigner">AI 界面设计</button></div>' +
+              '<div style="margin-top:8px"><button class="secondary" style="width:100%" data-go="visualLab">视觉实验室</button></div>'
+            : "")
         );
       };
       renderers.profile.__lumiPatched = true;
@@ -2670,10 +2740,14 @@
     installVisualLab();
     patchNav();
     applyExperienceFlags();
-    requestAll();
-    pcLoad();
+    requestCore();
     post({ type: "ready", page: (window.state && state.page) || "today" });
     safeRender(false);
+    // Defer heavy projections + personal config (U07 cold-start)
+    setTimeout(requestHeavy, 1000);
+    setTimeout(function () {
+      pcLoad();
+    }, 1600);
     if (window.LumiEngine && typeof LumiEngine.bootstrap === "function") {
       try {
         LumiEngine.bootstrap();
@@ -2688,8 +2762,14 @@
       }
     });
     document.addEventListener("visibilitychange", function () {
-      if (document.hidden && typeof cancelAnimationFrame === "function") {
-        /* orb loops cancel inside preview when canvas missing */
+      if (document.hidden) {
+        try {
+          if (window.LumiEngine && LumiEngine.setConfig) {
+            LumiEngine.setConfig({ reduceMotion: true, _paused: true }, false);
+          }
+        } catch (e) {}
+      } else {
+        applyExperienceFlags();
       }
     });
   }

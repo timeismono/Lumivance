@@ -1,0 +1,144 @@
+{
+  "spaceId": "1bc2abdd-197e-4919-abe7-6a1210cec81f",
+  "userId": "e4607e07-734c-42b1-9f01-c8e2aa5a991b",
+  "title": "总结我今天可以完成的两件小事",
+  "goal": "总结我今天可以完成的两件小事",
+  "status": "SUCCEEDED",
+  "steps": [
+    {
+      "id": "ff57b3ae-1c6d-47be-8653-2ab9e7fe28a0",
+      "capabilityId": "safe.query.status",
+      "params": {},
+      "status": "done",
+      "startedAt": "2026-12-10T03:58:00.572Z",
+      "attempt": 1,
+      "finishedAt": "2026-12-10T03:58:00.572Z",
+      "result": {
+        "status": "ok"
+      }
+    },
+    {
+      "id": "cabc04d0-5a61-486e-931d-96fa229e9fdb",
+      "capabilityId": "stats.query",
+      "params": {},
+      "status": "done",
+      "startedAt": "2026-12-10T03:58:00.572Z",
+      "attempt": 1,
+      "finishedAt": "2026-12-10T03:58:00.574Z",
+      "result": {
+        "todosTotal": 0,
+        "todosDone": 0,
+        "todosOpen": 0,
+        "schedules": 0,
+        "written": false
+      }
+    },
+    {
+      "id": "a8835495-0d04-4efc-86c9-fcbb26ddab1c",
+      "capabilityId": "todo.query",
+      "params": {
+        "limit": 50
+      },
+      "status": "done",
+      "startedAt": "2026-12-10T03:58:00.574Z",
+      "attempt": 1,
+      "finishedAt": "2026-12-10T03:58:00.575Z",
+      "result": {
+        "items": [],
+        "written": false
+      }
+    }
+  ],
+  "budget": {
+    "maxSteps": 3,
+    "maxWrites": 0,
+    "writesUsed": 0
+  },
+  "limits": {
+    "maxSteps": 3,
+    "maxWrites": 0,
+    "maxModelCalls": 8,
+    "maxToolCalls": 30,
+    "maxRetries": 2,
+    "maxDurationMs": 900000,
+    "maxTokenBudget": 50000,
+    "writesUsed": 0,
+    "modelCallsUsed": 0,
+    "toolCallsUsed": 3,
+    "tokensUsed": 0,
+    "startedAt": "2026-12-10T03:58:00.572Z"
+  },
+  "events": [
+    {
+      "id": "4349f7a0-6aa8-4836-9d3b-c5ec5996ca07",
+      "at": "2026-12-10T03:58:00.514Z",
+      "type": "task.created",
+      "detail": {
+        "kind": "custom"
+      }
+    },
+    {
+      "id": "d919242e-09e3-414c-b6da-7f8fa383e0b2",
+      "at": "2026-12-10T03:58:00.532Z",
+      "type": "plan.source",
+      "detail": {
+        "planSource": "heuristic"
+      }
+    },
+    {
+      "id": "a9b86604-848e-4dea-ad18-a020463f747e",
+      "at": "2026-12-10T03:58:00.572Z",
+      "type": "task.tick",
+      "detail": {}
+    },
+    {
+      "id": "ffea86b7-947e-45df-a9a5-579c81d5014d",
+      "at": "2026-12-10T03:58:00.572Z",
+      "type": "step.done",
+      "detail": {
+        "stepId": "ff57b3ae-1c6d-47be-8653-2ab9e7fe28a0",
+        "capabilityId": "safe.query.status",
+        "idempotent": false
+      }
+    },
+    {
+      "id": "137a7267-08b2-45da-87d2-75d59afb8336",
+      "at": "2026-12-10T03:58:00.574Z",
+      "type": "step.done",
+      "detail": {
+        "stepId": "cabc04d0-5a61-486e-931d-96fa229e9fdb",
+        "capabilityId": "stats.query",
+        "idempotent": false
+      }
+    },
+    {
+      "id": "7e04fd09-6f2f-4758-9b5f-33dbfafdaee5",
+      "at": "2026-12-10T03:58:00.575Z",
+      "type": "step.done",
+      "detail": {
+        "stepId": "a8835495-0d04-4efc-86c9-fcbb26ddab1c",
+        "capabilityId": "todo.query",
+        "idempotent": false
+      }
+    },
+    {
+      "id": "48684cff-950e-4d5d-b789-61391fc0bb58",
+      "at": "2026-12-10T03:58:00.576Z",
+      "type": "task.succeeded",
+      "detail": {
+        "stepsDone": 3,
+        "writesUsed": 0,
+        "toolCallsUsed": 3
+      }
+    }
+  ],
+  "preauthGrantId": null,
+  "id": "3ef04055-d704-4bea-9fca-ad2f30c38b52",
+  "createdAt": "2026-12-10T03:58:00.511Z",
+  "updatedAt": "2026-12-10T03:58:00.577Z",
+  "result": {
+    "stepsDone": 3,
+    "writesUsed": 0,
+    "toolCallsUsed": 3
+  }
+}

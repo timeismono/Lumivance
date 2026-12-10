@@ -22,10 +22,13 @@ enum class MotionLevel {
 @Immutable
 data class MotionPolicy(
     val level: MotionLevel = MotionLevel.FULL,
+    /** Tap feedback 80–150ms (U07). */
     val pressMs: Int = 120,
-    val transitionMs: Int = 220,
+    /** Component change / page fade 150–280ms. */
+    val transitionMs: Int = 200,
+    /** Sheet / reveal 250–350ms. */
     val revealMs: Int = 300,
-    val orbIntroMs: Int = 600,
+    val orbIntroMs: Int = 520,
     val energyStrengthPercent: Int = 45,
     val energySpeedPercent: Int = 40,
     val orbIdleFpsCap: Int = 15,

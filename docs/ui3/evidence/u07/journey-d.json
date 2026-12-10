@@ -1,0 +1,115 @@
+{
+  "ok": true,
+  "requirement": "私人饮水记录，含杯数和备注",
+  "candidate": {
+    "schemaVersion": "0.1.0",
+    "id": "personal.private_water_log",
+    "version": "0.0.1",
+    "displayName": "私人饮水记录",
+    "coreCompat": ">=0.7.0",
+    "fields": [
+      {
+        "id": "drink_date",
+        "type": "date",
+        "required": true
+      },
+      {
+        "id": "drink_time",
+        "type": "time",
+        "required": false
+      },
+      {
+        "id": "cup_count",
+        "type": "number",
+        "required": true,
+        "unit": "杯"
+      },
+      {
+        "id": "notes",
+        "type": "text",
+        "required": false
+      }
+    ],
+    "actions": [
+      "record.create",
+      "record.list",
+      "record.update",
+      "record.delete"
+    ],
+    "views": [
+      "Dashboard",
+      "RecordList",
+      "RecordDetail",
+      "CreateForm",
+      "EditForm",
+      "Statistics"
+    ],
+    "permissions": [
+      "module:read",
+      "module:write"
+    ],
+    "storageNamespace": "personal.private_water_log",
+    "testOnly": true
+  },
+  "validation": {
+    "ok": true,
+    "issues": [],
+    "normalized": {
+      "schemaVersion": "0.1.0",
+      "id": "personal.private_water_log",
+      "version": "0.0.1",
+      "displayName": "私人饮水记录",
+      "coreCompat": ">=0.7.0",
+      "fields": [
+        {
+          "id": "drink_date",
+          "type": "date",
+          "required": true
+        },
+        {
+          "id": "drink_time",
+          "type": "time",
+          "required": false
+        },
+        {
+          "id": "cup_count",
+          "type": "number",
+          "required": true,
+          "unit": "杯"
+        },
+        {
+          "id": "notes",
+          "type": "text",
+          "required": false
+        }
+      ],
+      "actions": [
+        "record.create",
+        "record.list",
+        "record.update",
+        "record.delete"
+      ],
+      "views": [
+        "Dashboard",
+        "RecordList",
+        "RecordDetail",
+        "CreateForm",
+        "EditForm",
+        "Statistics"
+      ],
+      "permissions": [
+        "module:read",
+        "module:write"
+      ],
+      "storageNamespace": "personal.private_water_log",
+      "testOnly": true
+    }
+  },
+  "disclaimer": "Personal Studio：AI 候选方案须经服务端 Schema 校验 → Test → 用户确认 → 审批发布；artifact/候选 ≠ 已安装执行",
+  "candidateId": "6806e9f4-a8f0-43ca-8f85-8f3177f89c74",
+  "status": "proposed",
+  "publishAvailable": true,
+  "generationSource": "model",
+  "model": "MiniMax-M3.1-Flash",
+  "rawPreview": "{\"displayName\":\"私人饮水记录\",\"slug\":\"private_water_log\",\"fields\":[{\"id\":\"drink_date\",\"type\":\"date\",\"required\":true},{\"id\":\"drink_time\",\"type\":\"time\",\"required\":false},{\"id\":\"cup_count\",\"type\":\"number\",\"required\":true,\"unit\":\"杯\"},{\"id\":\"notes\",\"type\":\"text\",\"required\":false}],\"views\":[\"Dashboard\",\"RecordList\",\"RecordDetail\",\"CreateForm\",\"EditForm\",\"Statistics\"],\"permissions\":[\"module:read\",\"module:write"
+}

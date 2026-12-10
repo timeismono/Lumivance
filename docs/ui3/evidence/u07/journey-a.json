@@ -1,0 +1,31 @@
+{
+  "guest": {
+    "spaceId": "1f93c301-c8f8-4eef-81fc-c52463150127"
+  },
+  "exec": {
+    "ok": true,
+    "result": {
+      "todo": {
+        "id": "57bc1fe6-cdf1-4655-8f43-6bd8d1e1659b",
+        "spaceId": "1f93c301-c8f8-4eef-81fc-c52463150127",
+        "title": "U07 旅程A待办",
+        "done": false,
+        "dueDate": null,
+        "createdAt": "2026-12-10T03:57:57.804Z",
+        "updatedAt": "2026-12-10T03:57:57.804Z",
+        "source": "ai_approved"
+      },
+      "written": true
+    }
+  },
+  "todos": {
+    "items": [
+      {
+        "id": "57bc1fe6-cdf1-4655-8f43-6bd8d1e1659b",
+        "title": "U07 旅程A待办",
+        "spaceId": "1f93c301-c8f8-4eef-81fc-c52463150127",
+        "done": false
+      }
+    ]
+  }
+}

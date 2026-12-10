@@ -1,0 +1,39 @@
+{
+  "finishedAt": "2026-12-10T03:58:17.806Z",
+  "journeys": {
+    "A": {
+      "status": "PASS",
+      "spaceId": "1f93c301-c8f8-4eef-81fc-c52463150127",
+      "todoCount": 1,
+      "created": true
+    },
+    "B": {
+      "status": "PASS",
+      "sessionId": "22c7bb55-bae1-4416-a0ae-bd5131123381",
+      "preview": "[object Object]"
+    },
+    "C": {
+      "status": "PASS",
+      "runId": "3ef04055-d704-4bea-9fca-ad2f30c38b52",
+      "final": "SUCCEEDED",
+      "steps": 3
+    },
+    "D": {
+      "status": "PASS",
+      "generationSource": "model",
+      "candidateId": "6806e9f4-a8f0-43ca-8f85-8f3177f89c74"
+    },
+    "E": {
+      "status": "PASS",
+      "generationSource": "heuristic",
+      "version": 2,
+      "restored": true
+    },
+    "F": {
+      "status": "PASS",
+      "note": "会话/本机锁 UI 在 Identity Experience；服务端 me 可达",
+      "spaceId": "1bc2abdd-197e-4919-abe7-6a1210cec81f",
+      "kind": "guest"
+    }
+  }
+}

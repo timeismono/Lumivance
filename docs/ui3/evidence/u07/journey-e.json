@@ -1,0 +1,838 @@
+{
+  "design": {
+    "ok": true,
+    "generationSource": "heuristic",
+    "patch": {
+      "themePresetId": "Deep Ocean",
+      "themeMode": "dark",
+      "colors": {
+        "background": "#0b1c28",
+        "primary": "#3d7ea6",
+        "secondary": "#1e4d6b",
+        "card": "#132836",
+        "text": "#e6f2f8",
+        "border": "#2a4a5c",
+        "statusOk": "#3d9b8a",
+        "statusWarn": "#d4a017",
+        "statusDanger": "#d46a5c"
+      },
+      "orb": {
+        "preset": "Deep Ocean",
+        "primary": "#3d7ea6",
+        "secondary": "#75c2d3",
+        "bandCount": 4,
+        "breath": 0.45,
+        "speed": 0.4,
+        "energyStyle": "soft",
+        "aurora": 0.45,
+        "quality": "medium",
+        "sizeScale": 1
+      },
+      "material": {
+        "glassOpacity": 0.55,
+        "blurStrength": 22,
+        "shadow": 12,
+        "radius": 18,
+        "gradientStrength": 0.35,
+        "cardElevation": 2
+      },
+      "layouts": [
+        {
+          "page": "today",
+          "components": [
+            {
+              "id": "orb",
+              "type": "LumiOrb",
+              "size": "m",
+              "hidden": false,
+              "pinned": false,
+              "props": {}
+            },
+            {
+              "id": "greet",
+              "type": "DateGreeting",
+              "size": "wide",
+              "hidden": false,
+              "pinned": false,
+              "props": {}
+            },
+            {
+              "id": "todos",
+              "type": "TodayTodos",
+              "size": "wide",
+              "hidden": false,
+              "pinned": false,
+              "props": {}
+            },
+            {
+              "id": "sched",
+              "type": "ScheduleTimeline",
+              "size": "wide",
+              "hidden": false,
+              "pinned": false,
+              "props": {}
+            },
+            {
+              "id": "suggest",
+              "type": "LifeSuggestions",
+              "size": "m",
+              "hidden": true,
+              "pinned": false,
+              "props": {}
+            }
+          ]
+        },
+        {
+          "page": "life",
+          "components": [
+            {
+              "id": "grid",
+              "type": "LifeModuleGrid",
+              "size": "wide",
+              "hidden": false,
+              "pinned": false,
+              "props": {}
+            }
+          ]
+        }
+      ],
+      "typography": {
+        "fontScale": 1,
+        "weightBoost": 0,
+        "lineHeight": 1.35,
+        "density": "compact",
+        "cardGap": 8
+      }
+    },
+    "preview": {
+      "schemaVersion": "1.0.0",
+      "profileId": "f965d312-2e49-45ec-9e26-48c406bea313",
+      "ownerScope": "account_space",
+      "spaceId": "1bc2abdd-197e-4919-abe7-6a1210cec81f",
+      "themeMode": "dark",
+      "themePresetId": "Deep Ocean",
+      "colors": {
+        "background": "#0b1c28",
+        "primary": "#3d7ea6",
+        "secondary": "#1e4d6b",
+        "card": "#132836",
+        "text": "#e6f2f8",
+        "border": "#2a4a5c",
+        "statusOk": "#3d9b8a",
+        "statusWarn": "#d4a017",
+        "statusDanger": "#d46a5c"
+      },
+      "material": {
+        "glassOpacity": 0.55,
+        "blurStrength": 22,
+        "shadow": 12,
+        "radius": 18,
+        "gradientStrength": 0.35,
+        "cardElevation": 2
+      },
+      "typography": {
+        "fontScale": 1,
+        "weightBoost": 0,
+        "lineHeight": 1.35,
+        "density": "compact",
+        "cardGap": 8
+      },
+      "orb": {
+        "preset": "Deep Ocean",
+        "primary": "#3d7ea6",
+        "secondary": "#75c2d3",
+        "bandCount": 4,
+        "breath": 0.45,
+        "speed": 0.4,
+        "energyStyle": "soft",
+        "aurora": 0.45,
+        "quality": "medium",
+        "sizeScale": 1
+      },
+      "motion": {
+        "reduceMotion": false,
+        "lowPowerVisuals": false,
+        "speed": 1,
+        "haptic": false,
+        "pageTransition": "fade"
+      },
+      "layouts": [
+        {
+          "page": "today",
+          "components": [
+            {
+              "id": "orb",
+              "type": "LumiOrb",
+              "size": "m",
+              "hidden": false,
+              "pinned": false,
+              "props": {}
+            },
+            {
+              "id": "greet",
+              "type": "DateGreeting",
+              "size": "wide",
+              "hidden": false,
+              "pinned": false,
+              "props": {}
+            },
+            {
+              "id": "todos",
+              "type": "TodayTodos",
+              "size": "wide",
+              "hidden": false,
+              "pinned": false,
+              "props": {}
+            },
+            {
+              "id": "sched",
+              "type": "ScheduleTimeline",
+              "size": "wide",
+              "hidden": false,
+              "pinned": false,
+              "props": {}
+            },
+            {
+              "id": "suggest",
+              "type": "LifeSuggestions",
+              "size": "m",
+              "hidden": true,
+              "pinned": false,
+              "props": {}
+            }
+          ]
+        },
+        {
+          "page": "life",
+          "components": [
+            {
+              "id": "grid",
+              "type": "LifeModuleGrid",
+              "size": "wide",
+              "hidden": false,
+              "pinned": false,
+              "props": {}
+            }
+          ]
+        }
+      ],
+      "navigation": {
+        "order": [
+          "nav.today",
+          "nav.life",
+          "nav.assistant",
+          "nav.memory",
+          "nav.me"
+        ],
+        "labels": {},
+        "icons": {},
+        "hidden": [],
+        "defaultPage": "today",
+        "style": "gooey"
+      },
+      "modulePreferences": {
+        "hidden": [],
+        "order": [],
+        "favorites": [],
+        "pinned": [],
+        "categories": {},
+        "cardSize": {}
+      },
+      "aiPreferences": {
+        "detailLevel": "normal",
+        "language": "zh-CN",
+        "style": "warm",
+        "preferCards": true,
+        "memoryEnabledPref": null,
+        "contextScope": "standard",
+        "autonomy": "approve_each",
+        "weightsEffective": false
+      },
+      "interaction": {
+        "orbTap": "assistant",
+        "defaultAssistantMode": "text",
+        "homePrimaryAction": "open_assistant",
+        "quickPrompts": [
+          "今天有什么安排？",
+          "帮我整理待办"
+        ],
+        "favoriteModules": []
+      },
+      "accessibility": {
+        "highContrast": false,
+        "largeText": false,
+        "reduceMotion": false,
+        "minTouchTarget": true
+      },
+      "version": 1,
+      "updatedAt": "2026-12-10T03:58:17.721Z",
+      "status": "draft"
+    },
+    "changes": [
+      {
+        "path": "themeMode",
+        "from": "system",
+        "to": "dark"
+      },
+      {
+        "path": "themePresetId",
+        "from": "Living Light",
+        "to": "Deep Ocean"
+      },
+      {
+        "path": "colors.background",
+        "from": "#e9ede8",
+        "to": "#0b1c28"
+      },
+      {
+        "path": "colors.primary",
+        "from": "#335e50",
+        "to": "#3d7ea6"
+      },
+      {
+        "path": "colors.secondary",
+        "from": "#6caa92",
+        "to": "#1e4d6b"
+      },
+      {
+        "path": "colors.card",
+        "from": "#f7f7f2",
+        "to": "#132836"
+      },
+      {
+        "path": "colors.text",
+        "from": "#202925",
+        "to": "#e6f2f8"
+      },
+      {
+        "path": "colors.border",
+        "from": "#c5d0c8",
+        "to": "#2a4a5c"
+      },
+      {
+        "path": "colors.statusOk",
+        "from": "#3d8b6e",
+        "to": "#3d9b8a"
+      },
+      {
+        "path": "colors.statusWarn",
+        "from": "#c9a227",
+        "to": "#d4a017"
+      },
+      {
+        "path": "colors.statusDanger",
+        "from": "#c45c4a",
+        "to": "#d46a5c"
+      },
+      {
+        "path": "material.glassOpacity",
+        "from": 0.72,
+        "to": 0.55
+      },
+      {
+        "path": "material.blurStrength",
+        "from": 18,
+        "to": 22
+      },
+      {
+        "path": "typography.density",
+        "from": "comfortable",
+        "to": "compact"
+      },
+      {
+        "path": "typography.cardGap",
+        "from": 12,
+        "to": 8
+      },
+      {
+        "path": "orb.preset",
+        "from": "Living Light",
+        "to": "Deep Ocean"
+      },
+      {
+        "path": "orb.primary",
+        "from": "#6caa92",
+        "to": "#3d7ea6"
+      },
+      {
+        "path": "orb.aurora",
+        "from": 0.3,
+        "to": 0.45
+      },
+      {
+        "path": "layouts",
+        "from": [
+          {
+            "page": "today",
+            "components": [
+              {
+                "id": "orb",
+                "type": "LumiOrb",
+                "size": "m",
+                "hidden": false,
+                "pinned": false,
+                "props": {}
+              },
+              {
+                "id": "greet",
+                "type": "DateGreeting",
+                "size": "wide",
+                "hidden": false,
+                "pinned": false,
+                "props": {}
+              },
+              {
+                "id": "todos",
+                "type": "TodayTodos",
+                "size": "wide",
+                "hidden": false,
+                "pinned": false,
+                "props": {}
+              },
+              {
+                "id": "sched",
+                "type": "ScheduleTimeline",
+                "size": "wide",
+                "hidden": false,
+                "pinned": false,
+                "props": {}
+              },
+              {
+                "id": "suggest",
+                "type": "LifeSuggestions",
+                "size": "m",
+                "hidden": false,
+                "pinned": false,
+                "props": {}
+              }
+            ]
+          },
+          {
+            "page": "life",
+            "components": [
+              {
+                "id": "grid",
+                "type": "LifeModuleGrid",
+                "size": "wide",
+                "hidden": false,
+                "pinned": false,
+                "props": {}
+              }
+            ]
+          }
+        ],
+        "to": [
+          {
+            "page": "today",
+            "components": [
+              {
+                "id": "orb",
+                "type": "LumiOrb",
+                "size": "m",
+                "hidden": false,
+                "pinned": false,
+                "props": {}
+              },
+              {
+                "id": "greet",
+                "type": "DateGreeting",
+                "size": "wide",
+                "hidden": false,
+                "pinned": false,
+                "props": {}
+              },
+              {
+                "id": "todos",
+                "type": "TodayTodos",
+                "size": "wide",
+                "hidden": false,
+                "pinned": false,
+                "props": {}
+              },
+              {
+                "id": "sched",
+                "type": "ScheduleTimeline",
+                "size": "wide",
+                "hidden": false,
+                "pinned": false,
+                "props": {}
+              },
+              {
+                "id": "suggest",
+                "type": "LifeSuggestions",
+                "size": "m",
+                "hidden": true,
+                "pinned": false,
+                "props": {}
+              }
+            ]
+          },
+          {
+            "page": "life",
+            "components": [
+              {
+                "id": "grid",
+                "type": "LifeModuleGrid",
+                "size": "wide",
+                "hidden": false,
+                "pinned": false,
+                "props": {}
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "updatedAt",
+        "from": "2026-12-10T03:58:17.719Z",
+        "to": "2026-12-10T03:58:17.721Z"
+      },
+      {
+        "path": "status",
+        "from": "applied",
+        "to": "draft"
+      }
+    ],
+    "impact": {
+      "hidesEntries": [],
+      "touchesAccessibility": false,
+      "needsExtraPermission": false,
+      "restoreHint": "使用历史版本或恢复官方默认即可回退，不影响业务数据。"
+    },
+    "disclaimer": "AI 仅生成预览补丁；须用户确认后 apply。禁止任意代码。安全页结构不可改。",
+    "model": "MiniMax-M3.1-Flash",
+    "draftSaved": true
+  },
+  "applied": {
+    "applied": {
+      "schemaVersion": "1.0.0",
+      "profileId": "f965d312-2e49-45ec-9e26-48c406bea313",
+      "ownerScope": "account_space",
+      "spaceId": "1bc2abdd-197e-4919-abe7-6a1210cec81f",
+      "themeMode": "dark",
+      "themePresetId": "Deep Ocean",
+      "colors": {
+        "background": "#0b1c28",
+        "primary": "#3d7ea6",
+        "secondary": "#1e4d6b",
+        "card": "#132836",
+        "text": "#e6f2f8",
+        "border": "#2a4a5c",
+        "statusOk": "#3d9b8a",
+        "statusWarn": "#d4a017",
+        "statusDanger": "#d46a5c"
+      },
+      "material": {
+        "glassOpacity": 0.55,
+        "blurStrength": 22,
+        "shadow": 12,
+        "radius": 18,
+        "gradientStrength": 0.35,
+        "cardElevation": 2
+      },
+      "typography": {
+        "fontScale": 1,
+        "weightBoost": 0,
+        "lineHeight": 1.35,
+        "density": "compact",
+        "cardGap": 8
+      },
+      "orb": {
+        "preset": "Deep Ocean",
+        "primary": "#3d7ea6",
+        "secondary": "#75c2d3",
+        "bandCount": 4,
+        "breath": 0.45,
+        "speed": 0.4,
+        "energyStyle": "soft",
+        "aurora": 0.45,
+        "quality": "medium",
+        "sizeScale": 1
+      },
+      "motion": {
+        "reduceMotion": false,
+        "lowPowerVisuals": false,
+        "speed": 1,
+        "haptic": false,
+        "pageTransition": "fade"
+      },
+      "layouts": [
+        {
+          "page": "today",
+          "components": [
+            {
+              "id": "orb",
+              "type": "LumiOrb",
+              "size": "m",
+              "hidden": false,
+              "pinned": false,
+              "props": {}
+            },
+            {
+              "id": "greet",
+              "type": "DateGreeting",
+              "size": "wide",
+              "hidden": false,
+              "pinned": false,
+              "props": {}
+            },
+            {
+              "id": "todos",
+              "type": "TodayTodos",
+              "size": "wide",
+              "hidden": false,
+              "pinned": false,
+              "props": {}
+            },
+            {
+              "id": "sched",
+              "type": "ScheduleTimeline",
+              "size": "wide",
+              "hidden": false,
+              "pinned": false,
+              "props": {}
+            },
+            {
+              "id": "suggest",
+              "type": "LifeSuggestions",
+              "size": "m",
+              "hidden": true,
+              "pinned": false,
+              "props": {}
+            }
+          ]
+        },
+        {
+          "page": "life",
+          "components": [
+            {
+              "id": "grid",
+              "type": "LifeModuleGrid",
+              "size": "wide",
+              "hidden": false,
+              "pinned": false,
+              "props": {}
+            }
+          ]
+        }
+      ],
+      "navigation": {
+        "order": [
+          "nav.today",
+          "nav.life",
+          "nav.assistant",
+          "nav.memory",
+          "nav.me"
+        ],
+        "labels": {},
+        "icons": {},
+        "hidden": [],
+        "defaultPage": "today",
+        "style": "gooey"
+      },
+      "modulePreferences": {
+        "hidden": [],
+        "order": [],
+        "favorites": [],
+        "pinned": [],
+        "categories": {},
+        "cardSize": {}
+      },
+      "aiPreferences": {
+        "detailLevel": "normal",
+        "language": "zh-CN",
+        "style": "warm",
+        "preferCards": true,
+        "memoryEnabledPref": null,
+        "contextScope": "standard",
+        "autonomy": "approve_each",
+        "weightsEffective": false
+      },
+      "interaction": {
+        "orbTap": "assistant",
+        "defaultAssistantMode": "text",
+        "homePrimaryAction": "open_assistant",
+        "quickPrompts": [
+          "今天有什么安排？",
+          "帮我整理待办"
+        ],
+        "favoriteModules": []
+      },
+      "accessibility": {
+        "highContrast": false,
+        "largeText": false,
+        "reduceMotion": false,
+        "minTouchTarget": true
+      },
+      "version": 2,
+      "updatedAt": "2026-12-10T03:58:17.749Z",
+      "status": "applied"
+    }
+  },
+  "restored": {
+    "applied": {
+      "schemaVersion": "1.0.0",
+      "profileId": "68354afa-215d-4e31-92db-ac157d47aa16",
+      "ownerScope": "account_space",
+      "spaceId": "1bc2abdd-197e-4919-abe7-6a1210cec81f",
+      "themeMode": "system",
+      "themePresetId": "Living Light",
+      "colors": {
+        "background": "#e9ede8",
+        "primary": "#335e50",
+        "secondary": "#6caa92",
+        "card": "#f7f7f2",
+        "text": "#202925",
+        "border": "#c5d0c8",
+        "statusOk": "#3d8b6e",
+        "statusWarn": "#c9a227",
+        "statusDanger": "#c45c4a"
+      },
+      "material": {
+        "glassOpacity": 0.72,
+        "blurStrength": 18,
+        "shadow": 12,
+        "radius": 18,
+        "gradientStrength": 0.35,
+        "cardElevation": 2
+      },
+      "typography": {
+        "fontScale": 1,
+        "weightBoost": 0,
+        "lineHeight": 1.35,
+        "density": "comfortable",
+        "cardGap": 12
+      },
+      "orb": {
+        "preset": "Living Light",
+        "primary": "#6caa92",
+        "secondary": "#75c2d3",
+        "bandCount": 4,
+        "breath": 0.45,
+        "speed": 0.4,
+        "energyStyle": "soft",
+        "aurora": 0.3,
+        "quality": "medium",
+        "sizeScale": 1
+      },
+      "motion": {
+        "reduceMotion": false,
+        "lowPowerVisuals": false,
+        "speed": 1,
+        "haptic": false,
+        "pageTransition": "fade"
+      },
+      "layouts": [
+        {
+          "page": "today",
+          "components": [
+            {
+              "id": "orb",
+              "type": "LumiOrb",
+              "size": "m",
+              "hidden": false,
+              "pinned": false,
+              "props": {}
+            },
+            {
+              "id": "greet",
+              "type": "DateGreeting",
+              "size": "wide",
+              "hidden": false,
+              "pinned": false,
+              "props": {}
+            },
+            {
+              "id": "todos",
+              "type": "TodayTodos",
+              "size": "wide",
+              "hidden": false,
+              "pinned": false,
+              "props": {}
+            },
+            {
+              "id": "sched",
+              "type": "ScheduleTimeline",
+              "size": "wide",
+              "hidden": false,
+              "pinned": false,
+              "props": {}
+            },
+            {
+              "id": "suggest",
+              "type": "LifeSuggestions",
+              "size": "m",
+              "hidden": false,
+              "pinned": false,
+              "props": {}
+            }
+          ]
+        },
+        {
+          "page": "life",
+          "components": [
+            {
+              "id": "grid",
+              "type": "LifeModuleGrid",
+              "size": "wide",
+              "hidden": false,
+              "pinned": false,
+              "props": {}
+            }
+          ]
+        }
+      ],
+      "navigation": {
+        "order": [
+          "nav.today",
+          "nav.life",
+          "nav.assistant",
+          "nav.memory",
+          "nav.me"
+        ],
+        "labels": {},
+        "icons": {},
+        "hidden": [],
+        "defaultPage": "today",
+        "style": "gooey"
+      },
+      "modulePreferences": {
+        "hidden": [],
+        "order": [],
+        "favorites": [],
+        "pinned": [],
+        "categories": {},
+        "cardSize": {}
+      },
+      "aiPreferences": {
+        "detailLevel": "normal",
+        "language": "zh-CN",
+        "style": "warm",
+        "preferCards": true,
+        "memoryEnabledPref": null,
+        "contextScope": "standard",
+        "autonomy": "approve_each",
+        "weightsEffective": false
+      },
+      "interaction": {
+        "orbTap": "assistant",
+        "defaultAssistantMode": "text",
+        "homePrimaryAction": "open_assistant",
+        "quickPrompts": [
+          "今天有什么安排？",
+          "帮我整理待办"
+        ],
+        "favoriteModules": []
+      },
+      "accessibility": {
+        "highContrast": false,
+        "largeText": false,
+        "reduceMotion": false,
+        "minTouchTarget": true
+      },
+      "version": 3,
+      "updatedAt": "2026-12-10T03:58:17.781Z",
+      "status": "applied"
+    }
+  }
+}
