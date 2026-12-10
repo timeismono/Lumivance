@@ -49,9 +49,11 @@ class HostBridge(
     private val onUiCacheCleared: () -> Unit = {},
     private val onHostEvent: (JSONObject) -> Unit = {},
     private val onPageChanged: (String) -> Unit = {},
+    private val onPickAttachment: ((mime: String) -> Unit)? = null,
 ) {
     private val io = Executors.newSingleThreadExecutor()
     @Volatile private var chatSessionId: String? = null
+    @Volatile private var pendingAttachment: JSONObject? = null
     private val streamCancel = AtomicBoolean(false)
     private val streamConn = AtomicReference<HttpURLConnection?>(null)
     @Volatile private var activeRequestId: String? = null
@@ -210,8 +212,53 @@ class HostBridge(
                     reply(runModelCenter(action))
                 }
             }
+            "pickAttachment" -> {
+                val mime = json.optString("mime", "image/*").ifBlank { "image/*" }
+                val picker = onPickAttachment
+                if (picker == null) {
+                    reply(
+                        JSONObject()
+                            .put("type", "attachment")
+                            .put("ok", false)
+                            .put("code", "PICKER_UNAVAILABLE")
+                            .toString(),
+                    )
+                } else {
+                    audit("ok", type, mime)
+                    reply(
+                        JSONObject()
+                            .put("type", "attachment")
+                            .put("ok", true)
+                            .put("status", "opening_picker")
+                            .put("mime", mime)
+                            .toString(),
+                    )
+                    picker.invoke(mime)
+                }
+            }
+            "clearAttachment" -> {
+                pendingAttachment = null
+                reply(JSONObject().put("type", "attachment").put("ok", true).put("cleared", true).toString())
+            }
             else -> reply(error("type_not_allowed"))
         }
+    }
+
+    fun setPendingAttachment(meta: JSONObject) {
+        pendingAttachment = meta
+        onHostEvent(
+            JSONObject()
+                .put("type", "attachment")
+                .put("ok", true)
+                .put("status", "selected")
+                .put("attachment", meta),
+        )
+    }
+
+    fun consumeAttachmentForPrompt(): JSONObject? {
+        val a = pendingAttachment
+        pendingAttachment = null
+        return a
     }
 
     /** Sync handle for callers that still expect String (tests / legacy). */
@@ -356,18 +403,38 @@ class HostBridge(
         return try {
             val api = pair.first
             val sid = ensureChatSession(api)
+            val attachment = consumeAttachmentForPrompt()
+            val outbound =
+                if (attachment != null) {
+                    val name = attachment.optString("name")
+                    val mime = attachment.optString("mime")
+                    val size = attachment.optLong("size")
+                    buildString {
+                        append(text)
+                        append("\n\n[附件元数据 name=")
+                        append(name)
+                        append(" mime=")
+                        append(mime)
+                        append(" size=")
+                        append(size)
+                        append("] 注意：当前配置网关视觉能力为 BLOCKED，请勿假装已看到图片像素；仅可基于文件名与用户文字回答，并明确说明未完成真实图像理解。")
+                    }
+                } else {
+                    text
+                }
             pushAiState("THINKING", "stream_start")
             emitStream(
                 JSONObject()
                     .put("phase", "started")
                     .put("sessionId", sid)
-                    .put("requestId", requestId),
+                    .put("requestId", requestId)
+                    .put("hasAttachment", attachment != null),
             )
             var sawTerminal = false
             var lastUiPlan: JSONObject? = null
             api.streamSend(
                 sessionId = sid,
-                content = text,
+                content = outbound,
                 requestId = requestId,
                 cancelled = streamCancel,
                 connectionHolder = streamConn,
@@ -784,6 +851,8 @@ class HostBridge(
             "assistantSend",
             "assistantStream",
             "modelCenter",
+            "pickAttachment",
+            "clearAttachment",
         )
     }
 }

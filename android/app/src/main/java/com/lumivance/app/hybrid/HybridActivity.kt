@@ -5,7 +5,9 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.view.ViewGroup
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -37,6 +39,7 @@ import com.lumivance.app.identity.LocalLockStore
 import com.lumivance.app.identity.OnboardingStore
 import com.lumivance.app.identity.SecureSessionStore
 import org.json.JSONObject
+import java.util.UUID
 
 /**
  * Product hybrid shell: trusted Living Light Web UI + [HostBridge] (U02 App Shell).
@@ -84,6 +87,22 @@ class HybridActivity : ComponentActivity() {
                         .put("status", "denied")
                         .put("executed", false),
                 )
+            }
+        }
+
+    private val attachmentPicker =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+            if (uri == null) {
+                pushHostEvent(
+                    JSONObject()
+                        .put("type", "attachment")
+                        .put("ok", false)
+                        .put("code", "cancelled"),
+                )
+                return@registerForActivityResult
+            }
+            if (::bridge.isInitialized) {
+                bridge.setPendingAttachment(readAttachmentMeta(uri))
             }
         }
 
@@ -217,6 +236,22 @@ class HybridActivity : ComponentActivity() {
                     if (page != "voice") {
                         voice.handle("stop")
                     }
+                }
+            },
+            onPickAttachment = { mime ->
+                runOnUiThread {
+                    val types =
+                        when {
+                            mime.startsWith("image") -> arrayOf("image/*")
+                            mime == "*/*" || mime == "application/*" ->
+                                arrayOf(
+                                    "image/*",
+                                    "application/pdf",
+                                    "text/plain",
+                                )
+                            else -> arrayOf(mime)
+                        }
+                    attachmentPicker.launch(types)
                 }
             },
         )
@@ -568,6 +603,33 @@ class HybridActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun readAttachmentMeta(uri: Uri): JSONObject {
+        var name = "attachment"
+        var size = 0L
+        contentResolver.query(uri, null, null, null, null)?.use { c ->
+            val nameIdx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            val sizeIdx = c.getColumnIndex(OpenableColumns.SIZE)
+            if (c.moveToFirst()) {
+                if (nameIdx >= 0) name = c.getString(nameIdx) ?: name
+                if (sizeIdx >= 0) size = c.getLong(sizeIdx)
+            }
+        }
+        val mime = contentResolver.getType(uri) ?: "application/octet-stream"
+        // Soft cap: refuse huge files from being marked ready for remote send.
+        val maxBytes = 8L * 1024L * 1024L
+        return JSONObject()
+            .put("id", UUID.randomUUID().toString())
+            .put("name", name.take(120))
+            .put("mime", mime)
+            .put("size", size)
+            .put("uri", uri.toString())
+            .put("tooLarge", size > maxBytes)
+            .put(
+                "notice",
+                "发送前将提示：文件会进入你配置的模型服务商处理范围；当前视觉上游为 BLOCKED，不会假装已完成图像理解。",
+            )
     }
 
     private fun pushHostEvent(evt: JSONObject) {

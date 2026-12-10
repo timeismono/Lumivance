@@ -70,6 +70,11 @@ object HostBridgeSchema {
                 }
             }
             "modelCenter" -> json.optString("action") in MODEL_CENTER_ACTIONS
+            "pickAttachment" -> {
+                val mime = json.optString("mime", "image/*")
+                mime.length <= 80
+            }
+            "clearAttachment" -> true
             else -> false
         }
     }

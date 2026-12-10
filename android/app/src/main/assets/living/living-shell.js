@@ -24,6 +24,7 @@
     ttsAvailable: null,
   };
   var modelCenter = { loading: false, error: null, data: null };
+  var pendingAttachment = null;
 
   function host() {
     return window.LumivanceHost;
@@ -890,7 +891,12 @@
           var box = document.getElementById("chatbox");
           if (box) box.value = el.textContent || "";
         } else if (act === "attach") {
-          toast("附件选择由原生权限控制，后续接线");
+          toast("选择附件前请确认：文件将进入你配置的模型服务商处理范围");
+          post({ type: "pickAttachment", mime: "image/*" }, function (res) {
+            if (!res || res.ok === false) {
+              toast((res && res.code) || "未打开附件选择器");
+            }
+          });
         } else if (act === "send") {
           sendChat();
         } else if (act === "stream-stop") {
@@ -1193,6 +1199,18 @@
     }
     if (evt.type === "aiState") {
       publishLumiTask(String(evt.state || "IDLE").toUpperCase(), { reason: evt.reason });
+    }
+    if (evt.type === "attachment") {
+      if (evt.ok && evt.status === "selected" && evt.attachment) {
+        pendingAttachment = evt.attachment;
+        toast(
+          "已选择 " +
+            (evt.attachment.name || "附件") +
+            "（视觉上游 BLOCKED，不会假装看图）",
+        );
+      } else if (evt.code === "cancelled") {
+        toast("已取消附件");
+      }
     }
     if (evt.type === "assistantStream") {
       if (evt.requestId) chatRequestId = evt.requestId;
