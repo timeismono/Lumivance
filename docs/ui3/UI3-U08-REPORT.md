@@ -10,6 +10,7 @@
 | Baseline HEAD | `9cf79144b07606f7c199254a81e181ee34b6588b` |
 | Feature commit | `1f9ab6e` |
 | Branch | `feature/u08-full-system-verification` |
+| U08 HEAD | `81586baae3461cdf30b455fe3eb2428eb782e066` |
 | Feature freeze | 严格 |
 | APK | `docs/ui3/evidence/u08/Lumivance-u08-debug.apk`（客户端同 U07 polish；服务端含网关修复） |
 | paymentsEnabled | false |
