@@ -351,9 +351,21 @@ export class ChatService {
     });
 
     const uiPlan = this.maybeUiPlan(input.content);
+    // If upstream yields empty text but we have a validated UI plan, surface plan text.
+    let assistantContent = full;
+    if (!assistantContent.trim() && uiPlan?.components?.length) {
+      const textComp = uiPlan.components.find(
+        (c: any) =>
+          (c.type === 'TextBlock' || c.type === 'Text') &&
+          typeof c?.props?.text === 'string',
+      ) as { props?: { text?: string } } | undefined;
+      assistantContent =
+        textComp?.props?.text?.trim() ||
+        '已生成结构化卡片（模型未返回额外正文）。';
+    }
     const assistant = store.appendMessage(session.id, input.userId, input.spaceId, {
       role: 'assistant',
-      content: full,
+      content: assistantContent,
       model,
       source: 'model',
       requestId,

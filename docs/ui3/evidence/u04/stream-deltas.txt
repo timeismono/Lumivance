@@ -1,0 +1,28 @@
+event: response.started
+data: {"conversationId":"401dfd4b-9e9a-48c8-811d-079a703ca599","requestId":"547fb19e-e1ae-45d9-be49-e49b3784e090","sequence":1,"timestamp":"2026-12-10T01:57:29.665Z","model":"MiniMax-M3.1-Flash","source":"system_default"}
+
+event: response.route
+data: {"conversationId":"401dfd4b-9e9a-48c8-811d-079a703ca599","requestId":"547fb19e-e1ae-45d9-be49-e49b3784e090","sequence":2,"timestamp":"2026-12-10T01:57:29.665Z","model":"MiniMax-M3.1-Flash","reason":"system_default","source":"system_default","providerId":"system.env"}
+
+event: route
+data: {"conversationId":"401dfd4b-9e9a-48c8-811d-079a703ca599","requestId":"547fb19e-e1ae-45d9-be49-e49b3784e090","sequence":3,"timestamp":"2026-12-10T01:57:29.665Z","model":"MiniMax-M3.1-Flash","reason":"system_default"}
+
+event: response.text.delta
+data: {"conversationId":"401dfd4b-9e9a-48c8-811d-079a703ca599","requestId":"547fb19e-e1ae-45d9-be49-e49b3784e090","sequence":4,"timestamp":"2026-12-10T01:57:32.602Z","text":"你好世界"}
+
+event: delta
+data: {"conversationId":"401dfd4b-9e9a-48c8-811d-079a703ca599","requestId":"547fb19e-e1ae-45d9-be49-e49b3784e090","sequence":5,"timestamp":"2026-12-10T01:57:32.602Z","text":"你好世界"}
+
+event: response.text.delta
+data: {"conversationId":"401dfd4b-9e9a-48c8-811d-079a703ca599","requestId":"547fb19e-e1ae-45d9-be49-e49b3784e090","sequence":6,"timestamp":"2026-12-10T01:57:32.602Z","text":"测试"}
+
+event: delta
+data: {"conversationId":"401dfd4b-9e9a-48c8-811d-079a703ca599","requestId":"547fb19e-e1ae-45d9-be49-e49b3784e090","sequence":7,"timestamp":"2026-12-10T01:57:32.602Z","text":"测试"}
+
+event: response.completed
+data: {"conversationId":"401dfd4b-9e9a-48c8-811d-079a703ca599","requestId":"547fb19e-e1ae-45d9-be49-e49b3784e090","sequence":8,"timestamp":"2026-12-10T01:57:32.816Z","message":{"id":"116d082c-53c7-4006-8cbe-c7911fadda70","role":"assistant","content":"你好世界测试","model":"MiniMax-M3.1-Flash","source":"model","requestId":"547fb19e-e1ae-45d9-be49-e49b3784e090","createdAt":"2026-12-10T01:57:32.814Z"},"toolSuggestion":null,"uiPlan":null,"studioProposal":null}
+
+event: done
+data: {"conversationId":"401dfd4b-9e9a-48c8-811d-079a703ca599","requestId":"547fb19e-e1ae-45d9-be49-e49b3784e090","sequence":9,"timestamp":"2026-12-10T01:57:32.816Z","message":{"id":"116d082c-53c7-4006-8cbe-c7911fadda70","role":"assistant","content":"你好世界测试","model":"MiniMax-M3.1-Flash","source":"model","requestId":"547fb19e-e1ae-45d9-be49-e49b3784e090","createdAt":"2026-12-10T01:57:32.814Z"},"toolSuggestion":null,"uiPlan":null,"studioProposal":null}
+
+

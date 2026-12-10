@@ -1,0 +1,16 @@
+event: route
+data: {"model":"MiniMax-M3.1-Flash","reason":"weighted_rank"}
+
+event: delta
+data: {"text":"我是 MiniMax-M3"}
+
+event: delta
+data: {"text":".1-Flash，一名由 MiniMax 打造、擅长理解与"}
+
+event: delta
+data: {"text":"生成内容的 AI 助手。"}
+
+event: done
+data: {"message":{"id":"7c008cc1-af9c-4350-8657-40e49e4a97bf","role":"assistant","content":"我是 MiniMax-M3.1-Flash，一名由 MiniMax 打造、擅长理解与生成内容的 AI 助手。","model":"MiniMax-M3.1-Flash","source":"model","createdAt":"2026-12-10T01:56:03.765Z"},"toolSuggestion":null,"uiPlan":null,"studioProposal":null}
+
+

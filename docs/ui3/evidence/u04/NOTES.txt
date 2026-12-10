@@ -1,0 +1,9 @@
+U04 MuMu notes
+ADB: 127.0.0.1:16384
+MuMu adb: D:\Program Files\Netease\MuMu Player 12\shell\adb.exe
+Host API from emulator: http://10.0.2.2:3000/health OK
+APK SHA-256: CEFAAF41BE61399DD3896CA21385F3E2BBB99D264BD2DCA8317050749DAE3A68
+Cold start median wall_ms: 2353 (5 samples)
+Voice E2E on MuMu: BLOCKED (B-MUMU-MIC) — do not claim full ASR/TTS loop verified here
+Real SSE stream verified against local Nest + MiniMax gateway
+Visual Lab simulation is NOT used as voice evidence
