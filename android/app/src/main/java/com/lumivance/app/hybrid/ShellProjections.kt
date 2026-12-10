@@ -68,8 +68,8 @@ object ShellProjections {
             .put("displayName", displayName)
             .put("authKind", session?.kind ?: "none")
             .put("suggestions", suggestions)
-            .put("voiceReady", false) // U04; do not fake listening
-            .put("voiceNote", "真实麦克风语音会话将在 U04 接入；入口仅预留")
+            .put("voiceReady", true)
+            .put("voiceNote", "语音需你主动开始；无麦/无 ASR 时会诚实降级，不会伪装听麦")
     }
 
     fun life(

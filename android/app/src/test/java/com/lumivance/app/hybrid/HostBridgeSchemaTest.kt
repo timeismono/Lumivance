@@ -101,4 +101,64 @@ class HostBridgeSchemaTest {
             ),
         )
     }
+
+    @Test
+    fun acceptsAssistantStreamSendAndCancel() {
+        assertTrue(
+            HostBridgeSchema.validate(
+                "assistantStream",
+                JSONObject().put("text", "hello"),
+            ),
+        )
+        assertTrue(
+            HostBridgeSchema.validate(
+                "assistantStream",
+                JSONObject().put("action", "cancel"),
+            ),
+        )
+        assertFalse(
+            HostBridgeSchema.validate(
+                "assistantStream",
+                JSONObject().put("action", "exec"),
+            ),
+        )
+        assertFalse(
+            HostBridgeSchema.validate(
+                "assistantStream",
+                JSONObject().put("text", ""),
+            ),
+        )
+    }
+
+    @Test
+    fun acceptsModelCenterReadActionsOnly() {
+        assertTrue(
+            HostBridgeSchema.validate(
+                "modelCenter",
+                JSONObject().put("action", "listProviders"),
+            ),
+        )
+        assertTrue(
+            HostBridgeSchema.validate(
+                "modelCenter",
+                JSONObject().put("action", "usage"),
+            ),
+        )
+        assertFalse(
+            HostBridgeSchema.validate(
+                "modelCenter",
+                JSONObject().put("action", "addProvider"),
+            ),
+        )
+    }
+
+    @Test
+    fun acceptsAssistantSendWithStreamFlag() {
+        assertTrue(
+            HostBridgeSchema.validate(
+                "assistantSend",
+                JSONObject().put("text", "hi").put("stream", true),
+            ),
+        )
+    }
 }

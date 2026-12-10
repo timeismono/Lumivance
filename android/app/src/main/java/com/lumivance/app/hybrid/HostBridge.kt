@@ -17,12 +17,16 @@ import com.lumivance.app.identity.SecureSessionStore
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.net.HttpURLConnection
 import java.time.Instant
+import java.util.UUID
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 /**
- * Controlled host message router for the trusted Living Light Web UI (U02).
- * Tokens never returned to Web.
+ * Controlled host message router for the trusted Living Light Web UI (U02/U04).
+ * Tokens / API keys never returned to Web.
  */
 class HostBridge(
     private val appContext: Context,
@@ -43,9 +47,14 @@ class HostBridge(
     private val onOpenIdentity: () -> Unit = {},
     private val onOpenGenerativeSandbox: (String?) -> Unit = {},
     private val onUiCacheCleared: () -> Unit = {},
+    private val onHostEvent: (JSONObject) -> Unit = {},
+    private val onPageChanged: (String) -> Unit = {},
 ) {
     private val io = Executors.newSingleThreadExecutor()
     @Volatile private var chatSessionId: String? = null
+    private val streamCancel = AtomicBoolean(false)
+    private val streamConn = AtomicReference<HttpURLConnection?>(null)
+    @Volatile private var activeRequestId: String? = null
 
     fun handle(raw: String, reply: (String) -> Unit) {
         val json = runCatching { JSONObject(raw) }.getOrNull()
@@ -85,6 +94,7 @@ class HostBridge(
             }
             "pageChanged" -> {
                 val page = json.getString("page")
+                onPageChanged(page)
                 audit("ok", type, page)
                 reply(JSONObject().put("type", "ack").put("page", page).toString())
             }
@@ -136,6 +146,7 @@ class HostBridge(
             }
             "clearUiCache" -> {
                 chatSessionId = null
+                cancelActiveStream()
                 onUiCacheCleared()
                 audit("ok", type, "cleared")
                 reply(
@@ -163,8 +174,40 @@ class HostBridge(
             }
             "assistantSend" -> {
                 val text = json.getString("text").trim()
+                val stream = json.optBoolean("stream", false)
                 io.execute {
-                    reply(runAssistantSend(text))
+                    if (stream) {
+                        reply(runAssistantStream(text))
+                    } else {
+                        reply(runAssistantSend(text))
+                    }
+                }
+            }
+            "assistantStream" -> {
+                val action = json.optString("action").ifBlank { "send" }
+                if (action == "cancel") {
+                    cancelActiveStream()
+                    pushAiState("IDLE", "cancelled")
+                    audit("ok", type, "cancel")
+                    reply(
+                        JSONObject()
+                            .put("type", "assistantStreamAck")
+                            .put("ok", true)
+                            .put("cancelled", true)
+                            .put("requestId", json.optString("requestId").ifBlank { activeRequestId })
+                            .toString(),
+                    )
+                } else {
+                    val text = json.getString("text").trim()
+                    io.execute {
+                        reply(runAssistantStream(text))
+                    }
+                }
+            }
+            "modelCenter" -> {
+                val action = json.getString("action")
+                io.execute {
+                    reply(runModelCenter(action))
                 }
             }
             else -> reply(error("type_not_allowed"))
@@ -176,6 +219,26 @@ class HostBridge(
         var out = error("no_reply")
         handle(raw) { out = it }
         return out
+    }
+
+    /**
+     * Voice turn → stream chat → callback with final reply text for TTS.
+     * Never returns tokens to the callback.
+     */
+    fun handleVoiceUtterance(text: String, onReply: (String) -> Unit) {
+        io.execute {
+            val result = StringBuilder()
+            var failed: String? = null
+            runAssistantStream(text.trim(), collect = { delta -> result.append(delta) }, onTerminal = { ok, err ->
+                if (!ok) failed = err
+            })
+            val replyText = result.toString().trim()
+            if (replyText.isNotEmpty()) {
+                onReply(replyText)
+            } else if (!failed.isNullOrBlank()) {
+                onReply("抱歉，暂时无法回答：$failed")
+            }
+        }
     }
 
     private fun projection(resource: String): JSONObject {
@@ -190,6 +253,26 @@ class HostBridge(
         }
     }
 
+    private fun requireServerApi(): Pair<ChatApi, String>? {
+        val session = sessionStore.read()
+        if (session == null || session.source != "server" || session.accessToken.startsWith("local.")) {
+            return null
+        }
+        return ChatApi(BuildConfig.IDENTITY_API_BASE, session.accessToken) to session.accessToken
+    }
+
+    private fun ensureChatSession(api: ChatApi): String {
+        var sid = chatSessionId
+        if (sid.isNullOrBlank()) {
+            sid = api.createSession("Lumivance Assistant").optString("id").ifBlank {
+                api.createSession("Lumivance Assistant").optString("sessionId")
+            }
+            if (sid.isBlank()) throw IllegalStateException("no session id")
+            chatSessionId = sid
+        }
+        return sid!!
+    }
+
     private fun runAssistantSend(text: String): String {
         if (text.isBlank() || text.length > 4000) {
             return JSONObject()
@@ -199,32 +282,20 @@ class HostBridge(
                 .put("message", "请输入有效内容")
                 .toString()
         }
-        val session = sessionStore.read()
-        if (session == null || session.source != "server" || session.accessToken.startsWith("local.")) {
-            return JSONObject()
+        val pair = requireServerApi()
+            ?: return JSONObject()
                 .put("type", "assistantResult")
                 .put("ok", false)
                 .put("code", "auth_required")
                 .put("pending", false)
                 .put("message", "需要有效服务端会话才能调用真实 AI；访客/离线模式不会伪造回答")
                 .toString()
-        }
         return try {
-            val api = ChatApi(BuildConfig.IDENTITY_API_BASE, session.accessToken)
-            var sid = chatSessionId
-            if (sid.isNullOrBlank()) {
-                sid = api.createSession("Lumivance Assistant").optString("id").ifBlank {
-                    api.createSession("Lumivance Assistant").optString("sessionId")
-                }
-                if (sid.isBlank()) throw IllegalStateException("no session id")
-                chatSessionId = sid
-            }
-            val res = api.send(sid!!, text)
-            val replyText = res.optString("reply")
-                .ifBlank { res.optJSONObject("message")?.optString("content") }
-                .orEmpty()
-                .ifBlank { res.optString("content") }
-                .ifBlank { res.toString().take(500) }
+            val api = pair.first
+            val sid = ensureChatSession(api)
+            val res = api.send(sid, text)
+            val replyText = extractReplyText(res)
+            val uiPlan = res.optJSONObject("uiPlan")
             audit("ok", "assistantSend", "len=${text.length}")
             JSONObject()
                 .put("type", "assistantResult")
@@ -233,6 +304,7 @@ class HostBridge(
                 .put("sessionId", sid)
                 .put("reply", replyText)
                 .put("source", "server_chat")
+                .put("uiPlan", uiPlan)
                 .toString()
         } catch (e: Exception) {
             audit("error", "assistantSend", e.message)
@@ -244,6 +316,388 @@ class HostBridge(
                 .put("message", e.message ?: "AI 服务暂不可用")
                 .toString()
         }
+    }
+
+    private fun runAssistantStream(
+        text: String,
+        collect: ((String) -> Unit)? = null,
+        onTerminal: ((ok: Boolean, err: String?) -> Unit)? = null,
+    ): String {
+        if (text.isBlank() || text.length > 4000) {
+            onTerminal?.invoke(false, "invalid_text")
+            return JSONObject()
+                .put("type", "assistantStreamAck")
+                .put("ok", false)
+                .put("code", "invalid_text")
+                .put("message", "请输入有效内容")
+                .toString()
+        }
+        val pair = requireServerApi()
+        if (pair == null) {
+            onTerminal?.invoke(false, "auth_required")
+            pushAiState("ERROR", "auth_required")
+            emitStream(
+                JSONObject()
+                    .put("phase", "error")
+                    .put("code", "auth_required")
+                    .put("message", "需要有效服务端会话才能调用真实 AI；访客/离线模式不会伪造回答"),
+            )
+            return JSONObject()
+                .put("type", "assistantStreamAck")
+                .put("ok", false)
+                .put("code", "auth_required")
+                .put("message", "需要有效服务端会话才能调用真实 AI")
+                .toString()
+        }
+        cancelActiveStream()
+        streamCancel.set(false)
+        val requestId = UUID.randomUUID().toString()
+        activeRequestId = requestId
+        return try {
+            val api = pair.first
+            val sid = ensureChatSession(api)
+            pushAiState("THINKING", "stream_start")
+            emitStream(
+                JSONObject()
+                    .put("phase", "started")
+                    .put("sessionId", sid)
+                    .put("requestId", requestId),
+            )
+            var sawTerminal = false
+            var lastUiPlan: JSONObject? = null
+            api.streamSend(
+                sessionId = sid,
+                content = text,
+                requestId = requestId,
+                cancelled = streamCancel,
+                connectionHolder = streamConn,
+                onEvent = { event, data ->
+                    when (event) {
+                        "response.started", "response.route", "route" -> {
+                            pushAiState("THINKING", event)
+                            emitStream(
+                                JSONObject()
+                                    .put("phase", "started")
+                                    .put("event", event)
+                                    .put("sessionId", sid)
+                                    .put("requestId", data.optString("requestId").ifBlank { requestId })
+                                    .put("model", data.optString("model")),
+                            )
+                        }
+                        "response.text.delta", "delta" -> {
+                            val delta = data.optString("text")
+                                .ifBlank { data.optString("delta") }
+                            if (delta.isNotEmpty()) {
+                                collect?.invoke(delta)
+                                pushAiState("THINKING", "delta")
+                                emitStream(
+                                    JSONObject()
+                                        .put("phase", "delta")
+                                        .put("event", event)
+                                        .put("delta", delta)
+                                        .put("sessionId", sid)
+                                        .put("requestId", data.optString("requestId").ifBlank { requestId }),
+                                )
+                            }
+                        }
+                        "response.artifact.created" -> {
+                            val plan = data.optJSONObject("uiPlan")
+                            if (plan != null) {
+                                lastUiPlan = sanitizeUiPlan(plan)
+                                emitStream(
+                                    JSONObject()
+                                        .put("phase", "artifact")
+                                        .put("kind", data.optString("kind"))
+                                        .put("uiPlan", lastUiPlan)
+                                        .put("sessionId", sid)
+                                        .put("requestId", requestId),
+                                )
+                            }
+                        }
+                        "response.completed", "done" -> {
+                            sawTerminal = true
+                            val plan = data.optJSONObject("uiPlan")?.let { sanitizeUiPlan(it) } ?: lastUiPlan
+                            val message = data.optJSONObject("message")
+                            val full = message?.optString("content").orEmpty()
+                            pushAiState("IDLE", "done")
+                            emitStream(
+                                JSONObject()
+                                    .put("phase", "done")
+                                    .put("event", event)
+                                    .put("sessionId", sid)
+                                    .put("requestId", data.optString("requestId").ifBlank { requestId })
+                                    .put("reply", full)
+                                    .put("uiPlan", plan),
+                            )
+                            onTerminal?.invoke(true, null)
+                        }
+                        "response.cancelled" -> {
+                            sawTerminal = true
+                            pushAiState("IDLE", "cancelled")
+                            emitStream(
+                                JSONObject()
+                                    .put("phase", "cancelled")
+                                    .put("sessionId", sid)
+                                    .put("requestId", requestId),
+                            )
+                            onTerminal?.invoke(false, "cancelled")
+                        }
+                        "response.failed", "error" -> {
+                            sawTerminal = true
+                            val msg = data.optString("message")
+                                .ifBlank { data.optString("code") }
+                                .ifBlank { "stream_failed" }
+                            pushAiState("ERROR", "failed")
+                            emitStream(
+                                JSONObject()
+                                    .put("phase", "error")
+                                    .put("code", data.optString("code").ifBlank { "stream_failed" })
+                                    .put("message", msg)
+                                    .put("sessionId", sid)
+                                    .put("requestId", requestId),
+                            )
+                            onTerminal?.invoke(false, msg)
+                        }
+                    }
+                },
+            )
+            if (streamCancel.get()) {
+                pushAiState("IDLE", "cancelled")
+                if (!sawTerminal) {
+                    emitStream(
+                        JSONObject()
+                            .put("phase", "cancelled")
+                            .put("sessionId", sid)
+                            .put("requestId", requestId),
+                    )
+                    onTerminal?.invoke(false, "cancelled")
+                }
+                runCatching { api.cancelRequest(requestId) }
+            } else if (!sawTerminal) {
+                pushAiState("IDLE", "stream_end")
+                emitStream(
+                    JSONObject()
+                        .put("phase", "done")
+                        .put("sessionId", sid)
+                        .put("requestId", requestId),
+                )
+                onTerminal?.invoke(true, null)
+            }
+            audit("ok", "assistantStream", "requestId=$requestId")
+            JSONObject()
+                .put("type", "assistantStreamAck")
+                .put("ok", true)
+                .put("sessionId", sid)
+                .put("requestId", requestId)
+                .put("streaming", true)
+                .toString()
+        } catch (e: Exception) {
+            if (streamCancel.get()) {
+                pushAiState("IDLE", "cancelled")
+                emitStream(JSONObject().put("phase", "cancelled").put("requestId", requestId))
+                onTerminal?.invoke(false, "cancelled")
+                return JSONObject()
+                    .put("type", "assistantStreamAck")
+                    .put("ok", true)
+                    .put("cancelled", true)
+                    .put("requestId", requestId)
+                    .toString()
+            }
+            audit("error", "assistantStream", e.message)
+            pushAiState("ERROR", "exception")
+            emitStream(
+                JSONObject()
+                    .put("phase", "error")
+                    .put("code", "chat_failed")
+                    .put("message", e.message ?: "AI 服务暂不可用")
+                    .put("requestId", requestId),
+            )
+            onTerminal?.invoke(false, e.message)
+            JSONObject()
+                .put("type", "assistantStreamAck")
+                .put("ok", false)
+                .put("code", "chat_failed")
+                .put("message", e.message ?: "AI 服务暂不可用")
+                .put("requestId", requestId)
+                .toString()
+        } finally {
+            activeRequestId = null
+            streamConn.set(null)
+        }
+    }
+
+    private fun cancelActiveStream() {
+        streamCancel.set(true)
+        streamConn.getAndSet(null)?.let { runCatching { it.disconnect() } }
+        val rid = activeRequestId
+        if (!rid.isNullOrBlank()) {
+            runCatching {
+                requireServerApi()?.first?.cancelRequest(rid)
+            }
+        }
+    }
+
+    private fun emitStream(payload: JSONObject) {
+        onHostEvent(payload.put("type", "assistantStream"))
+    }
+
+    private fun pushAiState(state: String, reason: String) {
+        onHostEvent(
+            JSONObject()
+                .put("type", "aiState")
+                .put("state", state)
+                .put("reason", reason)
+                .put("source", "host_chat")
+                .put("preview", false)
+                .put("mode", "LIVE"),
+        )
+    }
+
+    private fun extractReplyText(res: JSONObject): String {
+        return res.optString("reply")
+            .ifBlank { res.optJSONObject("message")?.optString("content") }
+            .orEmpty()
+            .ifBlank { res.optString("content") }
+            .ifBlank { res.toString().take(500) }
+    }
+
+    /** Strip unknown / unsafe uiPlan nodes; never echo secrets. */
+    private fun sanitizeUiPlan(plan: JSONObject): JSONObject {
+        val allowed = setOf(
+            "TextBlock", "ListBlock", "TableBlock", "BudgetTable",
+            "TimelineBlock", "StatCard", "ButtonBlock",
+            "Text", "List", "Table", "Budget", "Timeline", "Stat", "Button",
+        )
+        val out = JSONObject()
+        out.put("schemaVersion", plan.optString("schemaVersion").take(32))
+        out.put("planId", plan.optString("planId").take(64))
+        val comps = plan.optJSONArray("components") ?: JSONArray()
+        val safe = JSONArray()
+        for (i in 0 until minOf(comps.length(), 40)) {
+            val c = comps.optJSONObject(i) ?: continue
+            val ctype = c.optString("type")
+            if (ctype !in allowed) continue
+            val node = JSONObject()
+                .put("id", c.optString("id").take(64))
+                .put("type", ctype)
+                .put("source", c.optString("source").take(32))
+            val props = c.optJSONObject("props") ?: JSONObject()
+            node.put("props", scrubSecrets(props))
+            val action = c.optJSONObject("action")
+            if (action != null && (ctype == "ButtonBlock" || ctype == "Button")) {
+                val aid = action.optString("capabilityId").ifBlank { action.optString("actionId") }
+                if (aid.isNotBlank() && !aid.contains("sql", true) && !aid.contains("shell", true)) {
+                    node.put(
+                        "action",
+                        JSONObject()
+                            .put("capabilityId", aid.take(96))
+                            .put("params", scrubSecrets(action.optJSONObject("params") ?: JSONObject()))
+                            .put("requiresApproval", action.optBoolean("requiresApproval", true)),
+                    )
+                }
+            }
+            safe.put(node)
+        }
+        out.put("components", safe)
+        return out
+    }
+
+    private fun scrubSecrets(obj: JSONObject): JSONObject {
+        val out = JSONObject()
+        val keys = obj.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            if (listOf("token", "password", "secret", "apikey", "api_key", "authorization", "cookie")
+                    .any { k.contains(it, ignoreCase = true) }
+            ) {
+                continue
+            }
+            when (val v = obj.get(k)) {
+                is JSONObject -> out.put(k, scrubSecrets(v))
+                is JSONArray -> out.put(k, scrubArray(v))
+                is String -> out.put(k, v.take(4000))
+                else -> out.put(k, v)
+            }
+        }
+        return out
+    }
+
+    private fun scrubArray(arr: JSONArray): JSONArray {
+        val out = JSONArray()
+        for (i in 0 until minOf(arr.length(), 40)) {
+            when (val v = arr.get(i)) {
+                is JSONObject -> out.put(scrubSecrets(v))
+                is String -> out.put(v.take(400))
+                else -> out.put(v)
+            }
+        }
+        return out
+    }
+
+    private fun runModelCenter(action: String): String {
+        val pair = requireServerApi()
+            ?: return JSONObject()
+                .put("type", "modelCenterResult")
+                .put("ok", false)
+                .put("code", "auth_required")
+                .put("message", "需要有效服务端会话")
+                .toString()
+        val api = pair.first
+        return try {
+            val raw = when (action) {
+                "listProviders" -> api.modelCenterGet("/v1/ai/center/providers")
+                "listModels" -> api.modelCenterGet("/v1/ai/center/models")
+                "usage" -> api.modelCenterGet("/v1/ai/center/usage")
+                "route" -> api.modelCenterGet("/v1/ai/center/route")
+                else -> throw IllegalArgumentException("action_not_allowed")
+            }
+            val sanitized = sanitizeModelCenter(raw)
+            audit("ok", "modelCenter", action)
+            JSONObject()
+                .put("type", "modelCenterResult")
+                .put("ok", true)
+                .put("action", action)
+                .put("data", sanitized)
+                .toString()
+        } catch (e: Exception) {
+            audit("error", "modelCenter", e.message)
+            JSONObject()
+                .put("type", "modelCenterResult")
+                .put("ok", false)
+                .put("action", action)
+                .put("code", "model_center_failed")
+                .put("message", e.message ?: "模型中心不可用")
+                .toString()
+        }
+    }
+
+    /** Ensure no apiKey/token fields leak to Web — only hasApiKey boolean. */
+    private fun sanitizeModelCenter(obj: JSONObject): JSONObject {
+        val out = scrubSecrets(obj)
+        // Normalize providers arrays
+        fun normalizeProvider(p: JSONObject): JSONObject {
+            val n = scrubSecrets(p)
+            if (n.has("apiKey")) n.remove("apiKey")
+            if (n.has("apiKeyEnc")) n.remove("apiKeyEnc")
+            if (!n.has("hasApiKey")) {
+                n.put("hasApiKey", false)
+            } else {
+                n.put("hasApiKey", n.optBoolean("hasApiKey", false))
+            }
+            return n
+        }
+        val system = out.optJSONObject("system")
+        if (system != null) out.put("system", normalizeProvider(system))
+        val providers = out.optJSONArray("providers")
+        if (providers != null) {
+            val arr = JSONArray()
+            for (i in 0 until providers.length()) {
+                val p = providers.optJSONObject(i) ?: continue
+                arr.put(normalizeProvider(p))
+            }
+            out.put("providers", arr)
+        }
+        return out
     }
 
     private fun handleCapabilityIntent(json: JSONObject): String {
@@ -304,7 +758,7 @@ class HostBridge(
     }
 
     companion object {
-        const val BRIDGE_VERSION = "u02-1"
+        const val BRIDGE_VERSION = "u04-1"
         const val CHANNEL_NAME = "LumivanceHost"
         const val ASSET_HOST = "appassets.androidplatform.net"
         const val ORIGIN = "https://$ASSET_HOST"
@@ -328,6 +782,8 @@ class HostBridge(
             "clearUiCache",
             "setExperienceFlag",
             "assistantSend",
+            "assistantStream",
+            "modelCenter",
         )
     }
 }

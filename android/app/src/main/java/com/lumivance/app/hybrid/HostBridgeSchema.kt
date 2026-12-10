@@ -13,6 +13,7 @@ object HostBridgeSchema {
     private val VOICE_ACTIONS = setOf("start", "stop", "pause", "resume", "toggle", "query")
     private val SANDBOX_COMPONENT_TYPES = setOf("title", "text", "list", "note")
     private val PROJECTION_RESOURCES = setOf("today", "life", "memory", "me", "experience")
+    private val MODEL_CENTER_ACTIONS = setOf("listProviders", "listModels", "usage", "route")
 
     fun validate(type: String, json: JSONObject): Boolean {
         if (type !in HostBridge.ALLOWED_TYPES) return false
@@ -57,6 +58,18 @@ object HostBridgeSchema {
                 val text = json.optString("text").trim()
                 text.isNotEmpty() && text.length <= 4000
             }
+            "assistantStream" -> {
+                val action = json.optString("action").ifBlank { "send" }
+                when (action) {
+                    "cancel" -> true
+                    "send" -> {
+                        val text = json.optString("text").trim()
+                        text.isNotEmpty() && text.length <= 4000
+                    }
+                    else -> false
+                }
+            }
+            "modelCenter" -> json.optString("action") in MODEL_CENTER_ACTIONS
             else -> false
         }
     }
