@@ -88,5 +88,6 @@ dependencies {
     implementation("androidx.fragment:fragment-ktx:1.8.5")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
+    testImplementation("org.json:json:20240303")
     testImplementation("junit:junit:4.13.2")
 }
