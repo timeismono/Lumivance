@@ -9,7 +9,8 @@
 |---|---|
 | Baseline HEAD | `aad96b3371dd199af58b526dc6cb7f60cb6e4e89` |
 | Branch | `feature/u07-living-light-ultimate-polish` |
-| U07 HEAD | `025d5290b2f365e80e99ed08d35e24a7ab792886` |
+| U07 feature commit | `1f9ab6e922384d1461f8b5ddc322c32b3c6c43bc` |
+| Branch tip | `git rev-parse HEAD` on `feature/u07-living-light-ultimate-polish` |
 | Feature freeze | 是（无云同步/市场/多端/支付） |
 | U07 APK | `docs/ui3/evidence/u07/Lumivance-u07-debug.apk` |
 | SHA-256 | `AB3E87FDB76CAA2E982616D8E4AF8EB733B34B5B056117804596D0AD50311C51` |
