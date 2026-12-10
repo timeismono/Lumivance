@@ -4,8 +4,14 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { AiService } from '../ai/ai.service';
 import { GatewayService } from '../ai/gateway.service';
 import { ModulesService } from '../modules/modules.service';
+import {
+  studioProposeSystemPrompt,
+  templateFallback,
+  tryParseModelProposal,
+} from './studio.propose-ai';
 import { proposeFromRequirement } from './studio.propose';
 import * as store from './studio.store';
 
@@ -14,24 +20,28 @@ export class StudioService {
   constructor(
     private readonly modulesService: ModulesService,
     private readonly gatewayService: GatewayService,
+    private readonly aiService: AiService,
   ) {}
 
   policy() {
     return {
-      stage: 'Personal Studio β (P24)',
+      stage: 'Lumi Studio Engine (U05-E)',
       publishAvailable: true,
       testInstallAvailable: true,
       rollbackAvailable: true,
+      aiPropose: this.aiService.isConfigured(),
       notes: [
-        'Requirement → Test install → approval → production publish',
-        'Test records stay in env=test; prod writes use env=prod',
+        'NL → real model structured candidate (preferred) OR labeled template_fallback',
+        'Server Schema validation required before preview/install',
+        'Preview/test env isolated from prod records',
+        'User confirm required before formal module version changes',
         'Rejecting publish leaves official core and prod data unchanged',
-        'PD-09 unlocked for “可发布私人功能” after this gate',
       ],
     };
   }
 
   propose(spaceId: string, requirement: string) {
+    // Sync path: deterministic template (explicitly labeled). Prefer proposeAi.
     const result = proposeFromRequirement(requirement);
     if (!result.ok || !result.candidate) {
       throw new BadRequestException({
@@ -51,6 +61,77 @@ export class StudioService {
       candidateId: saved.id,
       status: saved.status,
       publishAvailable: true,
+      generationSource: 'template' as const,
+      note: 'Sync template path — use POST /v1/studio/propose-ai for model invent',
+    };
+  }
+
+  async proposeAi(spaceId: string, requirement: string, model?: string) {
+    const text = requirement.trim();
+    if (text.length < 2) {
+      throw new BadRequestException({ code: 'EMPTY_REQUIREMENT' });
+    }
+
+    let result = templateFallback(text);
+    if (this.aiService.isConfigured()) {
+      try {
+        const chat = await this.aiService.chat(
+          [
+            { role: 'system', content: studioProposeSystemPrompt() },
+            { role: 'user', content: text.slice(0, 2000) },
+          ],
+          model,
+          { maxTokens: 1200 },
+        );
+        const parsed = tryParseModelProposal(
+          text,
+          chat.content,
+          chat.model || model,
+        );
+        if (parsed?.ok && parsed.candidate) {
+          result = parsed;
+        } else {
+          result = {
+            ...templateFallback(text),
+            meta: {
+              generationSource: 'template_fallback',
+              model: chat.model || model,
+              rawPreview: chat.content.slice(0, 400),
+            },
+          };
+        }
+      } catch {
+        result = templateFallback(text);
+      }
+    }
+
+    if (!result.ok || !result.candidate) {
+      throw new BadRequestException({
+        code: 'PROPOSAL_REJECTED',
+        reason: result.reason,
+        validation: result.validation,
+        disclaimer: result.disclaimer,
+        generationSource: result.meta.generationSource,
+      });
+    }
+
+    const saved = store.saveCandidate({
+      spaceId,
+      requirement: result.requirement,
+      manifest: result.candidate,
+    });
+    return {
+      ok: result.ok,
+      requirement: result.requirement,
+      candidate: result.candidate,
+      validation: result.validation,
+      disclaimer: result.disclaimer,
+      candidateId: saved.id,
+      status: saved.status,
+      publishAvailable: true,
+      generationSource: result.meta.generationSource,
+      model: result.meta.model,
+      rawPreview: result.meta.rawPreview,
     };
   }
 

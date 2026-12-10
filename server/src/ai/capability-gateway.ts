@@ -1,24 +1,28 @@
 import { createHash, randomBytes, randomUUID } from 'crypto';
 import * as lifeStore from '../life/life.store';
 import * as memoryStore from '../memory/memory.store';
+import * as modulesStore from '../modules/modules.store';
 import * as sensitiveStore from '../sensitive/sensitive.store';
+import {
+  CAPABILITIES,
+  DISALLOWED_CAPABILITIES,
+  type AutonomyLevel,
+  type CapabilityDef,
+  type CapabilityRisk,
+} from './capability-registry';
 
-export type AutonomyLevel =
-  | 'answer_only'
-  | 'suggest'
-  | 'approve_each'
-  | 'limited_preauth';
+export type {
+  AutonomyLevel,
+  CapabilityDef,
+  CapabilityRisk,
+} from './capability-registry';
 
-export type CapabilityRisk = 'low' | 'medium' | 'high';
-
-export type CapabilityDef = {
-  id: string;
-  description: string;
-  dataDomains: string[];
-  risk: CapabilityRisk;
-  requiresApproval: boolean;
-  paramsSchema: Record<string, unknown>;
-};
+export type ApprovalStatus =
+  | 'pending'
+  | 'used'
+  | 'revoked'
+  | 'expired'
+  | 'denied';
 
 export type ApprovalToken = {
   id: string;
@@ -27,11 +31,17 @@ export type ApprovalToken = {
   userId: string;
   spaceId: string;
   capabilityId: string;
+  params: Record<string, unknown>;
   paramsHash: string;
   artifactVersion: string;
+  resourceScope: string[];
+  riskLevel: CapabilityRisk;
   expiresAt: Date;
   revokedAt?: Date;
   usedAt?: Date;
+  deniedAt?: Date;
+  denyReason?: string;
+  createdAt: Date;
 };
 
 export type AuditEvent = {
@@ -40,164 +50,72 @@ export type AuditEvent = {
   userId: string;
   spaceId: string;
   capabilityId: string;
-  decision: 'issued' | 'executed' | 'denied' | 'revoked';
+  decision:
+    | 'issued'
+    | 'executed'
+    | 'denied'
+    | 'revoked'
+    | 'expired'
+    | 'idempotent_hit';
   reason?: string;
   requestId?: string;
 };
-
-const CAPABILITIES: CapabilityDef[] = [
-  {
-    id: 'safe.query.status',
-    description: 'Safe status query',
-    dataDomains: ['system'],
-    risk: 'low',
-    requiresApproval: false,
-    paramsSchema: { type: 'object', properties: {} },
-  },
-  {
-    id: 'todo.suggest',
-    description: 'Generate a candidate todo (no write)',
-    dataDomains: ['todo'],
-    risk: 'low',
-    requiresApproval: false,
-    paramsSchema: {
-      type: 'object',
-      required: ['title'],
-      properties: { title: { type: 'string', maxLength: 200 } },
-    },
-  },
-  {
-    id: 'todo.create',
-    description: 'Persist a todo after explicit approval',
-    dataDomains: ['todo'],
-    risk: 'medium',
-    requiresApproval: true,
-    paramsSchema: {
-      type: 'object',
-      required: ['title'],
-      properties: { title: { type: 'string', maxLength: 200 } },
-    },
-  },
-  {
-    id: 'finance.expense.create',
-    description: 'Create a finance expense after approval',
-    dataDomains: ['finance'],
-    risk: 'high',
-    requiresApproval: true,
-    paramsSchema: {
-      type: 'object',
-      required: ['amountCents', 'category'],
-      properties: {
-        amountCents: { type: 'number' },
-        category: { type: 'string', maxLength: 40 },
-        currency: { type: 'string', maxLength: 8 },
-        note: { type: 'string', maxLength: 200 },
-      },
-    },
-  },
-  {
-    id: 'finance.expense.delete',
-    description: 'Delete a finance expense after approval',
-    dataDomains: ['finance'],
-    risk: 'high',
-    requiresApproval: true,
-    paramsSchema: {
-      type: 'object',
-      required: ['expenseId'],
-      properties: { expenseId: { type: 'string' } },
-    },
-  },
-  {
-    id: 'health.metric.create',
-    description: 'Create a personal health metric after approval (not diagnosis)',
-    dataDomains: ['health'],
-    risk: 'high',
-    requiresApproval: true,
-    paramsSchema: {
-      type: 'object',
-      required: ['kind'],
-      properties: {
-        kind: { type: 'string' },
-        value: { type: 'number' },
-        note: { type: 'string', maxLength: 200 },
-      },
-    },
-  },
-  {
-    id: 'health.metric.delete',
-    description: 'Delete a health metric after approval',
-    dataDomains: ['health'],
-    risk: 'high',
-    requiresApproval: true,
-    paramsSchema: {
-      type: 'object',
-      required: ['metricId'],
-      properties: { metricId: { type: 'string' } },
-    },
-  },
-  {
-    id: 'memory.write',
-    description: 'Write long-term memory after enable + approval',
-    dataDomains: ['memory'],
-    risk: 'high',
-    requiresApproval: true,
-    paramsSchema: {
-      type: 'object',
-      required: ['content'],
-      properties: {
-        content: { type: 'string', maxLength: 2000 },
-        purpose: { type: 'string', maxLength: 80 },
-        sensitivity: { type: 'string' },
-      },
-    },
-  },
-  {
-    id: 'module.publish',
-    description: 'Publish a personal test module to production',
-    dataDomains: ['modules'],
-    risk: 'high',
-    requiresApproval: true,
-    paramsSchema: {
-      type: 'object',
-      required: ['moduleId'],
-      properties: {
-        moduleId: { type: 'string' },
-        candidateId: { type: 'string' },
-      },
-    },
-  },
-  {
-    id: 'module.rollback',
-    description: 'Rollback a published personal module',
-    dataDomains: ['modules'],
-    risk: 'high',
-    requiresApproval: true,
-    paramsSchema: {
-      type: 'object',
-      required: ['moduleId'],
-      properties: { moduleId: { type: 'string' } },
-    },
-  },
-];
 
 function hash(value: string) {
   return createHash('sha256').update(value).digest('hex');
 }
 
 function stableParamsHash(params: Record<string, unknown>) {
-  return hash(JSON.stringify(params, Object.keys(params).sort()));
+  const keys = Object.keys(params).sort();
+  const ordered: Record<string, unknown> = {};
+  for (const k of keys) ordered[k] = params[k];
+  return hash(JSON.stringify(ordered));
+}
+
+function isHighOrDisallowed(risk: CapabilityRisk) {
+  return risk === 'HIGH' || risk === 'DISALLOWED';
+}
+
+function defaultStartAt() {
+  const d = new Date();
+  d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7));
+  d.setHours(10, 0, 0, 0);
+  return d.toISOString();
 }
 
 export class CapabilityGateway {
   private approvals = new Map<string, ApprovalToken>();
   private audit: AuditEvent[] = [];
   private todos = new Map<string, Array<{ id: string; title: string; spaceId: string }>>();
+  /** client_key → result for write idempotency */
+  private idempotency = new Map<string, { result: unknown; at: string }>();
 
   listCapabilities() {
-    return CAPABILITIES;
+    return CAPABILITIES.map((c) => ({
+      capabilityId: c.id,
+      version: c.version,
+      title: c.title,
+      description: c.description,
+      inputSchema: c.inputSchema,
+      outputSchema: c.outputSchema,
+      permissionScope: c.permissionScope,
+      resourceScope: c.resourceScope,
+      riskLevel: c.risk,
+      approvalPolicy: c.approvalPolicy,
+      timeout: c.timeoutMs,
+      retryPolicy: c.retryPolicy,
+      idempotencyPolicy: c.idempotencyPolicy,
+      auditPolicy: c.auditPolicy,
+      requiresApproval: c.requiresApproval,
+      dataDomains: c.dataDomains,
+      // legacy fields for older clients / agent
+      id: c.id,
+      risk: c.legacyRisk,
+      paramsSchema: c.paramsSchema,
+    }));
   }
 
-  getCapability(id: string) {
+  getCapability(id: string): CapabilityDef | undefined {
     return CAPABILITIES.find((c) => c.id === id);
   }
 
@@ -213,6 +131,9 @@ export class CapabilityGateway {
     if (!capability) {
       return { ok: false as const, reason: 'unknown_capability' };
     }
+    if (capability.risk === 'DISALLOWED' || capability.approvalPolicy === 'disallowed') {
+      return { ok: false as const, reason: 'capability_disallowed' };
+    }
     if (!capability.requiresApproval) {
       return { ok: false as const, reason: 'approval_not_required' };
     }
@@ -226,9 +147,13 @@ export class CapabilityGateway {
       userId: input.userId,
       spaceId: input.spaceId,
       capabilityId: input.capabilityId,
+      params: { ...input.params },
       paramsHash: stableParamsHash(input.params),
       artifactVersion: input.artifactVersion ?? 'v0',
+      resourceScope: capability.resourceScope,
+      riskLevel: capability.risk,
       expiresAt: new Date(Date.now() + (input.ttlMs ?? 10 * 60 * 1000)),
+      createdAt: new Date(),
     };
     this.approvals.set(row.id, row);
     this.pushAudit({
@@ -242,6 +167,11 @@ export class CapabilityGateway {
       approvalId: row.id,
       approvalToken: token,
       expiresAt: row.expiresAt.toISOString(),
+      capabilityId: row.capabilityId,
+      riskLevel: row.riskLevel,
+      params: row.params,
+      resourceScope: row.resourceScope,
+      artifactVersion: row.artifactVersion,
     };
   }
 
@@ -258,6 +188,93 @@ export class CapabilityGateway {
     return true;
   }
 
+  denyApproval(approvalId: string, userId: string, reason?: string) {
+    const row = this.approvals.get(approvalId);
+    if (!row || row.userId !== userId) {
+      return { ok: false as const, reason: 'approval_not_found' };
+    }
+    if (row.usedAt) return { ok: false as const, reason: 'approval_used' };
+    row.deniedAt = new Date();
+    row.denyReason = reason ?? 'user_denied';
+    row.revokedAt = new Date();
+    this.pushAudit({
+      userId,
+      spaceId: row.spaceId,
+      capabilityId: row.capabilityId,
+      decision: 'denied',
+      reason: row.denyReason,
+    });
+    return { ok: true as const };
+  }
+
+  private statusOf(row: ApprovalToken): ApprovalStatus {
+    if (row.deniedAt) return 'denied';
+    if (row.revokedAt) return 'revoked';
+    if (row.usedAt) return 'used';
+    if (row.expiresAt.getTime() < Date.now()) return 'expired';
+    return 'pending';
+  }
+
+  listApprovals(userId: string, spaceId: string, filter?: { status?: ApprovalStatus }) {
+    const now = Date.now();
+    const items = [...this.approvals.values()]
+      .filter((a) => a.userId === userId && a.spaceId === spaceId)
+      .map((a) => {
+        const status = this.statusOf(a);
+        if (status === 'expired' && !a.revokedAt && !a.usedAt && !a.deniedAt) {
+          // soft-mark for audit once
+          if (!this.audit.some((e) => e.capabilityId === a.capabilityId && e.decision === 'expired' && e.reason === a.id)) {
+            this.pushAudit({
+              userId: a.userId,
+              spaceId: a.spaceId,
+              capabilityId: a.capabilityId,
+              decision: 'expired',
+              reason: a.id,
+            });
+          }
+        }
+        return {
+          approvalId: a.id,
+          capabilityId: a.capabilityId,
+          status,
+          params: a.params,
+          resourceScope: a.resourceScope,
+          riskLevel: a.riskLevel,
+          artifactVersion: a.artifactVersion,
+          expiresAt: a.expiresAt.toISOString(),
+          createdAt: a.createdAt.toISOString(),
+          usedAt: a.usedAt?.toISOString() ?? null,
+          revokedAt: a.revokedAt?.toISOString() ?? null,
+          deniedAt: a.deniedAt?.toISOString() ?? null,
+          denyReason: a.denyReason ?? null,
+          // never expose raw token in list
+          expired: a.expiresAt.getTime() < now,
+        };
+      })
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+    if (filter?.status) {
+      return items.filter((i) => i.status === filter.status);
+    }
+    return items;
+  }
+
+  getApproval(approvalId: string, userId: string, spaceId: string) {
+    const row = this.approvals.get(approvalId);
+    if (!row || row.userId !== userId || row.spaceId !== spaceId) return null;
+    return {
+      approvalId: row.id,
+      capabilityId: row.capabilityId,
+      status: this.statusOf(row),
+      params: row.params,
+      resourceScope: row.resourceScope,
+      riskLevel: row.riskLevel,
+      artifactVersion: row.artifactVersion,
+      expiresAt: row.expiresAt.toISOString(),
+      createdAt: row.createdAt.toISOString(),
+    };
+  }
+
   execute(input: {
     userId: string;
     spaceId: string;
@@ -266,7 +283,6 @@ export class CapabilityGateway {
     autonomy: AutonomyLevel;
     approvalToken?: string;
     requestId?: string;
-    /** When set with limited_preauth, may skip per-call token for non-high risk. */
     preauth?: {
       grantId: string;
       allowedCapabilities: string[];
@@ -274,6 +290,18 @@ export class CapabilityGateway {
       revoked?: boolean;
     };
   }) {
+    if (
+      (DISALLOWED_CAPABILITIES as readonly string[]).includes(input.capabilityId) ||
+      ['sql.execute', 'shell.exec', 'net.fetch_arbitrary'].includes(input.capabilityId)
+    ) {
+      this.pushAudit({
+        ...input,
+        decision: 'denied',
+        reason: 'forbidden_capability',
+      });
+      return { ok: false as const, reason: 'forbidden_capability' };
+    }
+
     const capability = this.getCapability(input.capabilityId);
     if (!capability) {
       this.pushAudit({
@@ -284,18 +312,13 @@ export class CapabilityGateway {
       return { ok: false as const, reason: 'unknown_capability' };
     }
 
-    // Forbidden raw powers — never registered
-    if (
-      ['sql.execute', 'shell.exec', 'net.fetch_arbitrary'].includes(
-        input.capabilityId,
-      )
-    ) {
+    if (capability.risk === 'DISALLOWED') {
       this.pushAudit({
         ...input,
         decision: 'denied',
-        reason: 'forbidden_capability',
+        reason: 'capability_disallowed',
       });
-      return { ok: false as const, reason: 'forbidden_capability' };
+      return { ok: false as const, reason: 'capability_disallowed' };
     }
 
     this.validateParams(capability, input.params);
@@ -316,7 +339,7 @@ export class CapabilityGateway {
         !input.preauth.revoked &&
         new Date(input.preauth.expiresAt).getTime() > Date.now() &&
         input.preauth.allowedCapabilities.includes(input.capabilityId) &&
-        capability.risk !== 'high';
+        !isHighOrDisallowed(capability.risk);
 
       if (!preauthOk) {
         if (!input.approvalToken) {
@@ -343,10 +366,54 @@ export class CapabilityGateway {
           return approved;
         }
       }
-      // preauthOk: skip per-call token; high risk already excluded above
     }
 
-    if (input.capabilityId === 'todo.suggest') {
+    // Idempotency for write caps with client_key
+    if (
+      capability.idempotencyPolicy === 'client_key' &&
+      typeof input.params.idempotencyKey === 'string' &&
+      input.params.idempotencyKey.length > 0
+    ) {
+      const key = `${input.spaceId}:${input.capabilityId}:${input.params.idempotencyKey}`;
+      const hit = this.idempotency.get(key);
+      if (hit) {
+        this.pushAudit({
+          ...input,
+          decision: 'idempotent_hit',
+          reason: key,
+        });
+        return { ok: true as const, result: hit.result, idempotent: true as const };
+      }
+      const result = this.dispatch(capability, input);
+      if (result.ok) {
+        this.idempotency.set(key, {
+          result: result.result,
+          at: new Date().toISOString(),
+        });
+      }
+      return result;
+    }
+
+    return this.dispatch(capability, input);
+  }
+
+  private dispatch(
+    capability: CapabilityDef,
+    input: {
+      userId: string;
+      spaceId: string;
+      capabilityId: string;
+      params: Record<string, unknown>;
+      requestId?: string;
+    },
+  ) {
+    const id = input.capabilityId;
+
+    if (id === 'safe.query.status') {
+      return { ok: true as const, result: { status: 'ok' } };
+    }
+
+    if (id === 'todo.suggest') {
       return {
         ok: true as const,
         result: {
@@ -356,106 +423,104 @@ export class CapabilityGateway {
       };
     }
 
-    if (input.capabilityId === 'todo.create') {
+    if (id === 'todo.query') {
+      const limit =
+        typeof input.params.limit === 'number' ? Math.min(100, input.params.limit) : 50;
+      const items = lifeStore.listTodos(input.spaceId).slice(0, limit);
+      return { ok: true as const, result: { items, written: false } };
+    }
+
+    if (id === 'todo.create') {
       const todo = lifeStore.createTodo({
         spaceId: input.spaceId,
         title: String(input.params.title),
         dueDate:
-          typeof input.params.dueDate === 'string'
-            ? input.params.dueDate
-            : null,
+          typeof input.params.dueDate === 'string' ? input.params.dueDate : null,
         source: 'ai_approved',
       });
-      // Keep gateway mirror for legacy /v1/gateway/todos callers
       const list = this.todos.get(input.spaceId) ?? [];
-      list.unshift({
-        id: todo.id,
-        title: todo.title,
-        spaceId: todo.spaceId,
-      });
+      list.unshift({ id: todo.id, title: todo.title, spaceId: todo.spaceId });
       this.todos.set(input.spaceId, list);
       this.pushAudit({ ...input, decision: 'executed' });
       return { ok: true as const, result: { todo, written: true } };
     }
 
-    if (input.capabilityId === 'finance.expense.create') {
-      const expense = sensitiveStore.createExpense({
+    if (id === 'todo.update') {
+      const patch: { title?: string; done?: boolean; dueDate?: string | null } = {};
+      if (typeof input.params.title === 'string') patch.title = input.params.title;
+      if (typeof input.params.done === 'boolean') patch.done = input.params.done;
+      if (typeof input.params.dueDate === 'string' || input.params.dueDate === null) {
+        patch.dueDate = input.params.dueDate as string | null;
+      }
+      const todo = lifeStore.updateTodo(
+        input.spaceId,
+        String(input.params.todoId),
+        patch,
+      );
+      if (!todo) {
+        this.pushAudit({
+          ...input,
+          decision: 'denied',
+          reason: 'todo_not_found_or_cross_space',
+        });
+        return { ok: false as const, reason: 'todo_not_found' };
+      }
+      this.pushAudit({ ...input, decision: 'executed' });
+      return { ok: true as const, result: { todo, written: true } };
+    }
+
+    if (id === 'schedule.query') {
+      const items = lifeStore.listSchedules(input.spaceId);
+      return { ok: true as const, result: { items, written: false } };
+    }
+
+    if (id === 'schedule.create') {
+      const startAt =
+        typeof input.params.startAt === 'string' && input.params.startAt
+          ? input.params.startAt
+          : defaultStartAt();
+      const schedule = lifeStore.createSchedule({
         spaceId: input.spaceId,
-        amountCents: Number(input.params.amountCents),
-        currency:
-          typeof input.params.currency === 'string'
-            ? input.params.currency
-            : 'CNY',
-        category: String(input.params.category),
-        note:
-          typeof input.params.note === 'string' ? input.params.note : null,
+        title: String(input.params.title),
+        startAt,
+        endAt:
+          typeof input.params.endAt === 'string' ? input.params.endAt : null,
+        note: typeof input.params.note === 'string' ? input.params.note : null,
         source: 'ai_approved',
       });
-      this.pushAudit({
-        ...input,
-        decision: 'executed',
-        reason: `expense:${sensitiveStore.redactSensitive(expense.id)}`,
-      });
+      this.pushAudit({ ...input, decision: 'executed' });
+      return { ok: true as const, result: { schedule, written: true } };
+    }
+
+    if (id === 'memory.query') {
+      if (!memoryStore.getSettings(input.spaceId).enabled) {
+        return {
+          ok: true as const,
+          result: { items: [], written: false, memoryEnabled: false },
+        };
+      }
+      const q =
+        typeof input.params.query === 'string' ? input.params.query.trim() : '';
+      const all = memoryStore.listMemories(input.spaceId);
+      const items = q
+        ? all.filter((m) => m.content.includes(q) || m.purpose.includes(q))
+        : all;
       return {
         ok: true as const,
         result: {
-          expenseId: expense.id,
-          written: true,
-          amountRedacted: true,
+          items: items.map((m) => ({
+            id: m.id,
+            purpose: m.purpose,
+            content: m.content,
+            status: m.status,
+          })),
+          written: false,
+          memoryEnabled: true,
         },
       };
     }
 
-    if (input.capabilityId === 'finance.expense.delete') {
-      this.pushAudit({
-        ...input,
-        decision: 'executed',
-        reason: 'expense_delete_authorized',
-      });
-      return {
-        ok: true as const,
-        result: { authorized: true, expenseId: String(input.params.expenseId) },
-      };
-    }
-
-    if (input.capabilityId === 'health.metric.create') {
-      const metric = sensitiveStore.createHealthMetric({
-        spaceId: input.spaceId,
-        kind: String(input.params.kind) as
-          | 'weight_kg'
-          | 'steps'
-          | 'sleep_hours'
-          | 'note',
-        value:
-          typeof input.params.value === 'number' ? input.params.value : null,
-        note:
-          typeof input.params.note === 'string' ? input.params.note : null,
-        source: 'ai_approved',
-      });
-      this.pushAudit({
-        ...input,
-        decision: 'executed',
-        reason: `health:${sensitiveStore.redactSensitive(metric.id)}`,
-      });
-      return {
-        ok: true as const,
-        result: { metricId: metric.id, written: true, valueRedacted: true },
-      };
-    }
-
-    if (input.capabilityId === 'health.metric.delete') {
-      this.pushAudit({
-        ...input,
-        decision: 'executed',
-        reason: 'health_delete_authorized',
-      });
-      return {
-        ok: true as const,
-        result: { authorized: true, metricId: String(input.params.metricId) },
-      };
-    }
-
-    if (input.capabilityId === 'memory.write') {
+    if (id === 'memory.write') {
       if (!memoryStore.getSettings(input.spaceId).enabled) {
         this.pushAudit({
           ...input,
@@ -480,11 +545,172 @@ export class CapabilityGateway {
         status: 'confirmed',
       });
       this.pushAudit({ ...input, decision: 'executed' });
-      return { ok: true as const, result: { memoryId: memory.id, written: true } };
+      return {
+        ok: true as const,
+        result: { memoryId: memory.id, written: true },
+      };
     }
 
-    if (input.capabilityId === 'module.publish') {
-      this.pushAudit({ ...input, decision: 'executed', reason: 'publish_authorized' });
+    if (id === 'life.records.query') {
+      const today = lifeStore.today(input.spaceId);
+      const counts = lifeStore.counts(input.spaceId);
+      return {
+        ok: true as const,
+        result: { today, counts, written: false },
+      };
+    }
+
+    if (id === 'stats.query') {
+      const todos = lifeStore.listTodos(input.spaceId);
+      const done = todos.filter((t) => t.done).length;
+      return {
+        ok: true as const,
+        result: {
+          todosTotal: todos.length,
+          todosDone: done,
+          todosOpen: todos.length - done,
+          schedules: lifeStore.listSchedules(input.spaceId).length,
+          written: false,
+        },
+      };
+    }
+
+    if (id === 'plan.save') {
+      const title = String(input.params.title);
+      const summary =
+        typeof input.params.summary === 'string' ? input.params.summary : '';
+      const todo = lifeStore.createTodo({
+        spaceId: input.spaceId,
+        title: summary ? `${title} — ${summary.slice(0, 80)}` : title,
+        source: 'ai_approved',
+      });
+      this.pushAudit({ ...input, decision: 'executed' });
+      return { ok: true as const, result: { todo, written: true } };
+    }
+
+    if (id === 'module.query') {
+      const items = modulesStore.listModules(input.spaceId).map((m) => ({
+        moduleId: m.manifest.id,
+        title: m.manifest.displayName,
+        version: m.manifest.version,
+        status: m.status,
+        namespace: m.manifest.storageNamespace,
+      }));
+      return { ok: true as const, result: { items, written: false } };
+    }
+
+    if (id === 'module.record.create') {
+      const moduleId = String(input.params.moduleId);
+      const mod = modulesStore.getModule(input.spaceId, moduleId);
+      if (!mod) {
+        this.pushAudit({
+          ...input,
+          decision: 'denied',
+          reason: 'module_not_found',
+        });
+        return { ok: false as const, reason: 'module_not_found' };
+      }
+      const values =
+        input.params.values && typeof input.params.values === 'object'
+          ? (input.params.values as Record<string, unknown>)
+          : {};
+      const record = modulesStore.createRecord({
+        spaceId: input.spaceId,
+        moduleId,
+        namespace: mod.manifest.storageNamespace,
+        env: mod.status === 'test' ? 'test' : 'prod',
+        values,
+      });
+      this.pushAudit({ ...input, decision: 'executed' });
+      return { ok: true as const, result: { record, written: true } };
+    }
+
+    if (id === 'finance.expense.create') {
+      const expense = sensitiveStore.createExpense({
+        spaceId: input.spaceId,
+        amountCents: Number(input.params.amountCents),
+        currency:
+          typeof input.params.currency === 'string'
+            ? input.params.currency
+            : 'CNY',
+        category: String(input.params.category),
+        note: typeof input.params.note === 'string' ? input.params.note : null,
+        source: 'ai_approved',
+      });
+      this.pushAudit({
+        ...input,
+        decision: 'executed',
+        reason: `expense:${sensitiveStore.redactSensitive(expense.id)}`,
+      });
+      return {
+        ok: true as const,
+        result: {
+          expenseId: expense.id,
+          written: true,
+          amountRedacted: true,
+        },
+      };
+    }
+
+    if (id === 'finance.expense.delete') {
+      this.pushAudit({
+        ...input,
+        decision: 'executed',
+        reason: 'expense_delete_authorized',
+      });
+      return {
+        ok: true as const,
+        result: {
+          authorized: true,
+          expenseId: String(input.params.expenseId),
+        },
+      };
+    }
+
+    if (id === 'health.metric.create') {
+      const metric = sensitiveStore.createHealthMetric({
+        spaceId: input.spaceId,
+        kind: String(input.params.kind) as
+          | 'weight_kg'
+          | 'steps'
+          | 'sleep_hours'
+          | 'note',
+        value: typeof input.params.value === 'number' ? input.params.value : null,
+        note: typeof input.params.note === 'string' ? input.params.note : null,
+        source: 'ai_approved',
+      });
+      this.pushAudit({
+        ...input,
+        decision: 'executed',
+        reason: `health:${sensitiveStore.redactSensitive(metric.id)}`,
+      });
+      return {
+        ok: true as const,
+        result: { metricId: metric.id, written: true, valueRedacted: true },
+      };
+    }
+
+    if (id === 'health.metric.delete') {
+      this.pushAudit({
+        ...input,
+        decision: 'executed',
+        reason: 'health_delete_authorized',
+      });
+      return {
+        ok: true as const,
+        result: {
+          authorized: true,
+          metricId: String(input.params.metricId),
+        },
+      };
+    }
+
+    if (id === 'module.publish') {
+      this.pushAudit({
+        ...input,
+        decision: 'executed',
+        reason: 'publish_authorized',
+      });
       return {
         ok: true as const,
         result: {
@@ -497,18 +723,19 @@ export class CapabilityGateway {
       };
     }
 
-    if (input.capabilityId === 'module.rollback') {
-      this.pushAudit({ ...input, decision: 'executed', reason: 'rollback_authorized' });
+    if (id === 'module.rollback') {
+      this.pushAudit({
+        ...input,
+        decision: 'executed',
+        reason: 'rollback_authorized',
+      });
       return {
         ok: true as const,
         result: { authorized: true, moduleId: String(input.params.moduleId) },
       };
     }
 
-    if (input.capabilityId === 'safe.query.status') {
-      return { ok: true as const, result: { status: 'ok' } };
-    }
-
+    void capability;
     return { ok: false as const, reason: 'unhandled_capability' };
   }
 
@@ -521,6 +748,10 @@ export class CapabilityGateway {
     }));
     if (persisted.length > 0) return persisted;
     return this.todos.get(spaceId) ?? [];
+  }
+
+  listSchedules(spaceId: string) {
+    return lifeStore.listSchedules(spaceId);
   }
 
   listAudit(userId: string) {
@@ -539,6 +770,7 @@ export class CapabilityGateway {
       (a) => a.tokenHash === tokenHash,
     );
     if (!row) return { ok: false as const, reason: 'approval_not_found' };
+    if (row.deniedAt) return { ok: false as const, reason: 'approval_denied' };
     if (row.revokedAt) return { ok: false as const, reason: 'approval_revoked' };
     if (row.usedAt) return { ok: false as const, reason: 'approval_used' };
     if (row.expiresAt.getTime() < Date.now()) {

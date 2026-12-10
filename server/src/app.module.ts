@@ -7,6 +7,7 @@ import { DevModule } from './dev/dev.module';
 import { ExportModule } from './export/export.module';
 import { IdentityModule } from './identity/identity.module';
 import { AgentModule } from './agent/agent.module';
+import { AutomationModule } from './automation/automation.module';
 import { BillingModule } from './billing/billing.module';
 import { ExperienceModule } from './experience/experience.module';
 import { ExtensionsModule } from './extensions/extensions.module';
@@ -21,6 +22,7 @@ import { SecurityModule } from './security/security.module';
 import { StudioModule } from './studio/studio.module';
 import { SuggestModule } from './suggest/suggest.module';
 import { UiSchemaModule } from './ui-schema/ui-schema.module';
+import { WorkflowModule } from './workflow/workflow.module';
 
 @Module({
   imports: [
@@ -40,6 +42,8 @@ import { UiSchemaModule } from './ui-schema/ui-schema.module';
     ModulesModule,
     StudioModule,
     AgentModule,
+    WorkflowModule,
+    AutomationModule,
     ExtensionsModule,
     SecurityModule,
     BillingModule,

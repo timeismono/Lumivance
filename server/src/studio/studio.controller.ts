@@ -30,6 +30,19 @@ export class StudioController {
     return this.studioService.propose(me.spaceId, body.requirement ?? '');
   }
 
+  @Post('propose-ai')
+  async proposeAi(
+    @Headers('authorization') authorization: string | undefined,
+    @Body() body: { requirement: string; model?: string },
+  ) {
+    const me = await this.identityService.me(authorization);
+    return this.studioService.proposeAi(
+      me.spaceId,
+      body.requirement ?? '',
+      body.model,
+    );
+  }
+
   @Get('candidates')
   async list(@Headers('authorization') authorization?: string) {
     const me = await this.identityService.me(authorization);

@@ -120,6 +120,12 @@ export function listRuns(spaceId: string, userId: string) {
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
+export function listAllRuns(spaceId: string) {
+  return [...bucket(ensureDb(), spaceId).runs].sort((a, b) =>
+    b.updatedAt.localeCompare(a.updatedAt),
+  );
+}
+
 export function __resetForTests() {
   if (existsSync(DB_FILE)) writeFileSync(DB_FILE, '{}', 'utf8');
 }

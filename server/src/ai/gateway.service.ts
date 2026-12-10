@@ -97,4 +97,28 @@ export class GatewayService {
   listAudit(userId: string) {
     return this.capabilities.listAudit(userId);
   }
+
+  listApprovals(
+    userId: string,
+    spaceId: string,
+    filter?: { status?: 'pending' | 'used' | 'revoked' | 'expired' | 'denied' },
+  ) {
+    return this.capabilities.listApprovals(userId, spaceId, filter);
+  }
+
+  getApproval(userId: string, spaceId: string, approvalId: string) {
+    return this.capabilities.getApproval(approvalId, userId, spaceId);
+  }
+
+  revokeApproval(userId: string, approvalId: string) {
+    return this.capabilities.revokeApproval(approvalId, userId);
+  }
+
+  denyApproval(userId: string, approvalId: string, reason?: string) {
+    return this.capabilities.denyApproval(approvalId, userId, reason);
+  }
+
+  listSchedules(spaceId: string) {
+    return this.capabilities.listSchedules(spaceId);
+  }
 }

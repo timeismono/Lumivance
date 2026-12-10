@@ -88,15 +88,23 @@ export class AiService implements OnModuleInit {
     }
   }
 
-  async chat(messages: ChatMessage[], model?: string) {
+  async chat(
+    messages: ChatMessage[],
+    model?: string,
+    opts?: { maxTokens?: number },
+  ) {
     if (!this.adapter) {
       throw new ServiceUnavailableException({ code: 'AI_NOT_CONFIGURED' });
     }
     return this.adapter.chat({
       model: model ?? this.env.defaultModel,
       messages,
-      maxTokens: 512,
+      maxTokens: opts?.maxTokens ?? 512,
     });
+  }
+
+  isConfigured() {
+    return !!this.adapter;
   }
 
   streamChat(

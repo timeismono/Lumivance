@@ -3,6 +3,8 @@ import {
   Controller,
   Get,
   Headers,
+  NotFoundException,
+  Param,
   Post,
   Query,
 } from '@nestjs/common';
@@ -62,6 +64,13 @@ class ExecuteDto {
   @IsString()
   @MaxLength(200)
   approvalToken?: string;
+}
+
+class DenyApprovalDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  reason?: string;
 }
 
 @Controller('v1/gateway')
@@ -126,6 +135,63 @@ export class GatewayController {
     );
   }
 
+  /** Approval Center: list pending / history for current identity. */
+  @Get('approvals')
+  async listApprovals(
+    @Headers('authorization') authorization: string | undefined,
+    @Query('status')
+    status?: 'pending' | 'used' | 'revoked' | 'expired' | 'denied',
+  ) {
+    const me = await this.identityService.me(authorization);
+    return {
+      items: this.gatewayService.listApprovals(
+        me.userId,
+        me.spaceId,
+        status ? { status } : undefined,
+      ),
+    };
+  }
+
+  @Get('approvals/:approvalId')
+  async getApproval(
+    @Headers('authorization') authorization: string | undefined,
+    @Param('approvalId') approvalId: string,
+  ) {
+    const me = await this.identityService.me(authorization);
+    const row = this.gatewayService.getApproval(
+      me.userId,
+      me.spaceId,
+      approvalId,
+    );
+    if (!row) throw new NotFoundException({ code: 'APPROVAL_NOT_FOUND' });
+    return row;
+  }
+
+  @Post('approvals/:approvalId/revoke')
+  async revokeApproval(
+    @Headers('authorization') authorization: string | undefined,
+    @Param('approvalId') approvalId: string,
+  ) {
+    const me = await this.identityService.me(authorization);
+    const ok = this.gatewayService.revokeApproval(me.userId, approvalId);
+    if (!ok) throw new NotFoundException({ code: 'APPROVAL_NOT_FOUND' });
+    return { ok: true };
+  }
+
+  @Post('approvals/:approvalId/deny')
+  async denyApproval(
+    @Headers('authorization') authorization: string | undefined,
+    @Param('approvalId') approvalId: string,
+    @Body() body: DenyApprovalDto,
+  ) {
+    const me = await this.identityService.me(authorization);
+    return this.gatewayService.denyApproval(
+      me.userId,
+      approvalId,
+      body.reason,
+    );
+  }
+
   @Post('execute')
   async execute(
     @Headers('authorization') authorization: string | undefined,
@@ -147,6 +213,12 @@ export class GatewayController {
   async todos(@Headers('authorization') authorization?: string) {
     const me = await this.identityService.me(authorization);
     return { items: this.gatewayService.listTodos(me.spaceId) };
+  }
+
+  @Get('schedules')
+  async schedules(@Headers('authorization') authorization?: string) {
+    const me = await this.identityService.me(authorization);
+    return { items: this.gatewayService.listSchedules(me.spaceId) };
   }
 
   @Get('audit')

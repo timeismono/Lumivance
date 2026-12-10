@@ -20,8 +20,9 @@ import androidx.compose.ui.unit.dp
 import com.lumivance.app.data.LocalLifeStore
 
 /**
- * Agent Runtime (P25) — local policy demo.
- * Real runs go through server /v1/agent (preauth + morning-brief + tick).
+ * Agent Engine (U05-B) — local policy demo + pointers to server.
+ * Real runs: /v1/agent (plan, morning-brief, tick, pause, resume).
+ * Status SUCCEEDED only from Capability Gateway results — never model prose alone.
  * High-risk capabilities never auto-run.
  */
 @Composable
@@ -67,7 +68,7 @@ fun AgentPanel(
         }
         Text(log, style = MaterialTheme.typography.bodySmall)
         Text(
-            "服务端：POST /v1/agent/preauth · /runs/morning-brief · /runs/:id/tick",
+            "服务端：/v1/agent/plan · /runs/morning-brief · /runs/:id/tick|pause|resume · 审批 /v1/gateway/approvals",
             style = MaterialTheme.typography.bodySmall,
         )
     }

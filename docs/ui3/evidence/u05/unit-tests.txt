@@ -1,0 +1,6 @@
+
+Test Suites: 7 passed, 7 total
+Tests:       26 passed, 26 total
+Snapshots:   0 total
+Time:        2.657 s, estimated 3 s
+Ran all test suites matching src/agent|src/ai/capability-gateway.spec.ts|src/workflow|src/automation|src/studio|src/modules.

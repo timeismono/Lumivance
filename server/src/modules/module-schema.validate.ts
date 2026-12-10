@@ -1,10 +1,19 @@
 const ALLOWED_FIELD_TYPES = new Set([
   'string',
+  'text',
   'number',
+  'money',
   'boolean',
   'date',
+  'time',
   'attachment',
   'enum',
+  'multi_enum',
+  'tags',
+  'image_ref',
+  'file_ref',
+  'relation',
+  'computed',
 ]);
 
 const ALLOWED_ACTIONS = new Set([

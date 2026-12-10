@@ -68,6 +68,7 @@ export function installModule(
   spaceId: string,
   manifest: ModuleManifest,
   status: InstalledModule['status'] = 'active',
+  opts?: { snapshotPrevious?: boolean },
 ) {
   const db = ensureDb();
   const b = bucket(db, spaceId);
@@ -76,6 +77,12 @@ export function installModule(
   const resolvedStatus: InstalledModule['status'] = manifest.testOnly
     ? 'test'
     : status;
+  const prev =
+    existing >= 0 && opts?.snapshotPrevious
+      ? structuredClone(b.modules[existing].manifest)
+      : existing >= 0
+        ? b.modules[existing].previousManifest ?? null
+        : null;
   const row: InstalledModule = {
     spaceId,
     manifest,
@@ -85,8 +92,7 @@ export function installModule(
     publishedAt: existing >= 0 ? b.modules[existing].publishedAt ?? null : null,
     publishedVersion:
       existing >= 0 ? b.modules[existing].publishedVersion ?? null : null,
-    previousManifest:
-      existing >= 0 ? b.modules[existing].previousManifest ?? null : null,
+    previousManifest: prev,
   };
   if (existing >= 0) b.modules[existing] = row;
   else b.modules.unshift(row);

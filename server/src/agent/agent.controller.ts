@@ -68,13 +68,41 @@ export class AgentController {
     @Body()
     body: {
       title: string;
-      steps: Array<{ capabilityId: string; params?: Record<string, unknown> }>;
+      goal?: string;
+      steps: Array<{
+        capabilityId: string;
+        params?: Record<string, unknown>;
+        idempotencyKey?: string;
+      }>;
       preauthGrantId?: string;
       maxWrites?: number;
+      maxSteps?: number;
+      maxToolCalls?: number;
+      maxRetries?: number;
+      maxDurationMs?: number;
+      maxTokenBudget?: number;
     },
   ) {
     const me = await this.identityService.me(authorization);
     return this.agentService.createCustomRun(me.spaceId, me.userId, body);
+  }
+
+  @Post('plan')
+  async proposePlan(
+    @Headers('authorization') authorization: string | undefined,
+    @Body() body: { goal: string },
+  ) {
+    const me = await this.identityService.me(authorization);
+    return this.agentService.proposePlan(me.spaceId, me.userId, body.goal);
+  }
+
+  @Post('runs/from-goal')
+  async fromGoal(
+    @Headers('authorization') authorization: string | undefined,
+    @Body() body: { goal: string; title?: string; includeWrite?: boolean },
+  ) {
+    const me = await this.identityService.me(authorization);
+    return this.agentService.createFromGoal(me.spaceId, me.userId, body);
   }
 
   @Get('runs')
@@ -109,5 +137,23 @@ export class AgentController {
   ) {
     const me = await this.identityService.me(authorization);
     return this.agentService.cancel(me.spaceId, me.userId, id);
+  }
+
+  @Post('runs/:id/pause')
+  async pause(
+    @Headers('authorization') authorization: string | undefined,
+    @Param('id') id: string,
+  ) {
+    const me = await this.identityService.me(authorization);
+    return this.agentService.pause(me.spaceId, me.userId, id);
+  }
+
+  @Post('runs/:id/resume')
+  async resume(
+    @Headers('authorization') authorization: string | undefined,
+    @Param('id') id: string,
+  ) {
+    const me = await this.identityService.me(authorization);
+    return this.agentService.resume(me.spaceId, me.userId, id);
   }
 }

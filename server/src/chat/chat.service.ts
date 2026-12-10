@@ -539,8 +539,12 @@ export class ChatService {
             action: {
               actionId: 'todo.create',
               capabilityId: 'todo.create',
-              params: { title: '周末家庭活动（预算800）' },
+              params: {
+                title: '周末家庭活动（预算800）',
+                idempotencyKey: 'genui-weekend-todo-v1',
+              },
               requiresApproval: true,
+              note: 'artifact.created ≠ executed; must approve via Capability Gateway',
             },
           },
           {
@@ -551,8 +555,17 @@ export class ChatService {
             action: {
               actionId: 'schedule.create',
               capabilityId: 'schedule.create',
-              params: { title: '周末家庭活动' },
+              params: {
+                title: '周末家庭活动',
+                startAt: new Date(
+                  Date.now() + ((6 - new Date().getDay() + 7) % 7 || 7) * 86400000,
+                )
+                  .toISOString()
+                  .replace(/T.*/, 'T10:00:00.000Z'),
+                idempotencyKey: 'genui-weekend-schedule-v1',
+              },
               requiresApproval: true,
+              note: 'artifact.created ≠ executed; must approve via Capability Gateway',
             },
           },
         ],
@@ -597,8 +610,12 @@ export class ChatService {
             action: {
               actionId: 'todo.create',
               capabilityId: 'todo.create',
-              params: { title: '七天学习计划' },
+              params: {
+                title: '七天学习计划',
+                idempotencyKey: 'genui-study-7day-todo-v1',
+              },
               requiresApproval: true,
+              note: 'artifact.created ≠ executed; must approve via Capability Gateway',
             },
           },
         ],

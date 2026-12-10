@@ -4,6 +4,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import {
+  applyLogicalMigration,
+  planMigration,
+} from './module-migration';
 import { validateModuleManifest } from './module-schema.validate';
 import * as store from './modules.store';
 
@@ -15,10 +19,14 @@ export class ModulesService {
       executableCode: false,
       personalTestIsolated: true,
       publishAvailable: true,
+      versioning: true,
+      migration: true,
       notes: [
         'E3 declarative module-schema runtime (ADR-005)',
         'Test records (env=test) never mix into prod listings by default',
         'Publish/rollback require capability approval (P24)',
+        'Upgrade requires explicit confirm; permissions cannot silently expand',
+        'Uninstall without deleteData retains records',
       ],
     };
   }
@@ -138,6 +146,83 @@ export class ModulesService {
       module: rolled,
       prodRecordCount: store.listRecords(spaceId, moduleId, 'prod').length,
       note: 'Prod records retained; module restored to previousManifest or disabled',
+    };
+  }
+
+  previewUpgrade(spaceId: string, moduleId: string, nextManifest: unknown) {
+    const mod = store.getModule(spaceId, moduleId);
+    if (!mod) throw new NotFoundException({ code: 'MODULE_NOT_FOUND' });
+    const validated = validateModuleManifest(nextManifest);
+    if (!validated.ok || !validated.normalized) {
+      throw new BadRequestException({
+        code: 'INVALID_MANIFEST',
+        issues: validated.issues,
+      });
+    }
+    if (validated.normalized.id !== moduleId) {
+      throw new BadRequestException({ code: 'MODULE_ID_MISMATCH' });
+    }
+    const plan = planMigration(mod.manifest, validated.normalized);
+    const oldPerms = new Set(
+      (mod.manifest.permissions ?? []).map((p) => JSON.stringify(p)),
+    );
+    const newPerms = (validated.normalized.permissions ?? []).filter(
+      (p) => !oldPerms.has(JSON.stringify(p)),
+    );
+    return {
+      plan,
+      permissionExpansion: newPerms,
+      requiresPermissionReconfirm: newPerms.length > 0,
+      recordCounts: {
+        prod: store.listRecords(spaceId, moduleId, 'prod').length,
+        test: store.listRecords(spaceId, moduleId, 'test').length,
+      },
+      nextManifest: validated.normalized,
+    };
+  }
+
+  confirmUpgrade(
+    spaceId: string,
+    moduleId: string,
+    nextManifest: unknown,
+    opts?: { confirmDestructive?: boolean; confirmPermissionExpansion?: boolean },
+  ) {
+    const preview = this.previewUpgrade(spaceId, moduleId, nextManifest);
+    if (preview.plan.destructive && !opts?.confirmDestructive) {
+      throw new BadRequestException({
+        code: 'DESTRUCTIVE_MIGRATION_NEEDS_CONFIRM',
+        plan: preview.plan,
+      });
+    }
+    if (
+      preview.requiresPermissionReconfirm &&
+      !opts?.confirmPermissionExpansion
+    ) {
+      throw new BadRequestException({
+        code: 'PERMISSION_EXPANSION_NEEDS_CONFIRM',
+        permissionExpansion: preview.permissionExpansion,
+      });
+    }
+    const mod = store.getModule(spaceId, moduleId)!;
+    store.installModule(
+      spaceId,
+      {
+        ...preview.nextManifest,
+        testOnly: mod.manifest.testOnly,
+      },
+      mod.status === 'test' ? 'test' : 'active',
+      { snapshotPrevious: true },
+    );
+    const prod = store.listRecords(spaceId, moduleId, 'prod');
+    const applied = applyLogicalMigration(
+      prod.map((r) => ({ values: r.values })),
+      preview.plan,
+    );
+    return {
+      module: store.getModule(spaceId, moduleId),
+      plan: preview.plan,
+      migration: applied,
+      note: 'Logical schema upgrade; orphaned values retained on remove',
     };
   }
 }

@@ -144,4 +144,90 @@ describe('CapabilityGateway', () => {
     });
     expect(ok.ok).toBe(true);
   });
+
+  it('lists capability metadata with riskLevel and approvalPolicy', () => {
+    const caps = gw.listCapabilities();
+    const schedule = caps.find((c) => c.capabilityId === 'schedule.create');
+    expect(schedule?.riskLevel).toBe('MEDIUM');
+    expect(schedule?.approvalPolicy).toBe('confirm_params_bound');
+    expect(schedule?.version).toBe('1.0.0');
+  });
+
+  it('creates schedule via approval and isolates spaces', () => {
+    const params = {
+      title: '周末家庭活动',
+      startAt: '2026-05-10T10:00:00.000Z',
+      idempotencyKey: 'genui-weekend-schedule-v1',
+    };
+    const issued = gw.issueApproval({
+      userId: 'u1',
+      spaceId: 's1',
+      capabilityId: 'schedule.create',
+      params,
+    });
+    expect(issued.ok).toBe(true);
+    if (!issued.ok) return;
+
+    const ok = gw.execute({
+      userId: 'u1',
+      spaceId: 's1',
+      capabilityId: 'schedule.create',
+      params,
+      autonomy: 'approve_each',
+      approvalToken: issued.approvalToken,
+    });
+    expect(ok.ok).toBe(true);
+    expect(gw.listSchedules('s1')).toHaveLength(1);
+    expect(gw.listSchedules('s2')).toHaveLength(0);
+
+    // re-issue + execute same idempotency key must not duplicate
+    const issued2 = gw.issueApproval({
+      userId: 'u1',
+      spaceId: 's1',
+      capabilityId: 'schedule.create',
+      params,
+    });
+    expect(issued2.ok).toBe(true);
+    if (!issued2.ok) return;
+    const again = gw.execute({
+      userId: 'u1',
+      spaceId: 's1',
+      capabilityId: 'schedule.create',
+      params,
+      autonomy: 'approve_each',
+      approvalToken: issued2.approvalToken,
+    });
+    expect(again.ok).toBe(true);
+    if (again.ok) expect(again.idempotent).toBe(true);
+    expect(gw.listSchedules('s1')).toHaveLength(1);
+  });
+
+  it('supports approval center list/deny without exposing raw token', () => {
+    const issued = gw.issueApproval({
+      userId: 'u1',
+      spaceId: 's1',
+      capabilityId: 'todo.create',
+      params: { title: '审批中心' },
+    });
+    expect(issued.ok).toBe(true);
+    if (!issued.ok) return;
+
+    const pending = gw.listApprovals('u1', 's1', { status: 'pending' });
+    expect(pending.length).toBeGreaterThanOrEqual(1);
+    expect((pending[0] as { approvalToken?: string }).approvalToken).toBeUndefined();
+    expect(pending[0].params).toEqual({ title: '审批中心' });
+
+    const denied = gw.denyApproval(issued.approvalId, 'u1', 'user_cancel');
+    expect(denied.ok).toBe(true);
+
+    const exec = gw.execute({
+      userId: 'u1',
+      spaceId: 's1',
+      capabilityId: 'todo.create',
+      params: { title: '审批中心' },
+      autonomy: 'approve_each',
+      approvalToken: issued.approvalToken,
+    });
+    expect(exec.ok).toBe(false);
+  });
 });

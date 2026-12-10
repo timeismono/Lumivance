@@ -8,10 +8,12 @@ import { __resetForTests as resetModules, listRecords } from '../modules/modules
 describe('Studio publish / rollback', () => {
   const modules = new ModulesService();
   // AiService needs env; GatewayService only needs it for routing — construct lightly
-  const gateway = new GatewayService({
+  const ai = {
     listModels: () => [],
-  } as unknown as AiService);
-  const studio = new StudioService(modules, gateway);
+    isConfigured: () => false,
+  } as unknown as AiService;
+  const gateway = new GatewayService(ai);
+  const studio = new StudioService(modules, gateway, ai);
 
   beforeEach(() => {
     resetStudio();

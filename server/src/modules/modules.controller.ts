@@ -101,4 +101,36 @@ export class ModulesController {
     const me = await this.identityService.me(authorization);
     return this.modulesService.deleteRecord(me.spaceId, moduleId, recordId);
   }
+
+  @Post(':moduleId/upgrade/preview')
+  async previewUpgrade(
+    @Headers('authorization') authorization: string | undefined,
+    @Param('moduleId') moduleId: string,
+    @Body() body: { manifest: unknown },
+  ) {
+    const me = await this.identityService.me(authorization);
+    return this.modulesService.previewUpgrade(
+      me.spaceId,
+      moduleId,
+      body.manifest,
+    );
+  }
+
+  @Post(':moduleId/upgrade/confirm')
+  async confirmUpgrade(
+    @Headers('authorization') authorization: string | undefined,
+    @Param('moduleId') moduleId: string,
+    @Body()
+    body: {
+      manifest: unknown;
+      confirmDestructive?: boolean;
+      confirmPermissionExpansion?: boolean;
+    },
+  ) {
+    const me = await this.identityService.me(authorization);
+    return this.modulesService.confirmUpgrade(me.spaceId, moduleId, body.manifest, {
+      confirmDestructive: body.confirmDestructive,
+      confirmPermissionExpansion: body.confirmPermissionExpansion,
+    });
+  }
 }
