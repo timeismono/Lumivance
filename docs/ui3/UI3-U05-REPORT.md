@@ -2,6 +2,7 @@
 
 **基线**: `3024bae` (`feature/u04.1-intelligence-acceptance`)  
 **分支**: `feature/u05-agent-studio-engine`  
+**HEAD**: `e72f10c`（主实现 `92c3908`）  
 **发布**: `paymentsEnabled=false` · `NO_GO_PUBLIC` · **STOP_NO_U06**
 
 ## 阶段结论
