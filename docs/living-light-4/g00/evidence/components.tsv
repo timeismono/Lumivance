@@ -1,0 +1,111 @@
+surface	name	source
+Compose	AgentPanel	android/app/src/main/java/com/lumivance/app/ui/agent/AgentPanel.kt
+Compose	EmptyState	android/app/src/main/java/com/lumivance/app/ui/components/StateBlocks.kt
+Compose	ErrorState	android/app/src/main/java/com/lumivance/app/ui/components/StateBlocks.kt
+Compose	OfflineBanner	android/app/src/main/java/com/lumivance/app/ui/components/StateBlocks.kt
+Compose	LoadingBlock	android/app/src/main/java/com/lumivance/app/ui/components/StateBlocks.kt
+Compose	DemoBadge	android/app/src/main/java/com/lumivance/app/ui/components/StateBlocks.kt
+Compose	ExperienceSettings	android/app/src/main/java/com/lumivance/app/ui/experience/ExperienceSettings.kt
+Compose	GenerativeUiRenderer	android/app/src/main/java/com/lumivance/app/ui/generative/GenerativeUiRenderer.kt
+Compose	RenderComponent	android/app/src/main/java/com/lumivance/app/ui/generative/GenerativeUiRenderer.kt
+Compose	SourceTag	android/app/src/main/java/com/lumivance/app/ui/generative/GenerativeUiRenderer.kt
+Compose	BudgetTableView	android/app/src/main/java/com/lumivance/app/ui/generative/GenerativeUiRenderer.kt
+Compose	ItineraryView	android/app/src/main/java/com/lumivance/app/ui/generative/GenerativeUiRenderer.kt
+Compose	FormBlockView	android/app/src/main/java/com/lumivance/app/ui/generative/GenerativeUiRenderer.kt
+Compose	ActionCard	android/app/src/main/java/com/lumivance/app/ui/generative/GenerativeUiRenderer.kt
+Compose	LegalPanel	android/app/src/main/java/com/lumivance/app/ui/legal/LegalPanel.kt
+Compose	LifeHomeScreen	android/app/src/main/java/com/lumivance/app/ui/life/LifeHomeScreen.kt
+Compose	PersonalMemoryScreen	android/app/src/main/java/com/lumivance/app/ui/personal/PersonalMemoryScreen.kt
+Compose	PrivacyPanel	android/app/src/main/java/com/lumivance/app/ui/privacy/PrivacyPanel.kt
+Compose	SensitiveScreen	android/app/src/main/java/com/lumivance/app/ui/sensitive/SensitiveScreen.kt
+Compose	AppShell	android/app/src/main/java/com/lumivance/app/ui/shell/AppShell.kt
+Compose	DestinationScreen	android/app/src/main/java/com/lumivance/app/ui/shell/AppShell.kt
+Compose	StudioPanel	android/app/src/main/java/com/lumivance/app/ui/studio/StudioScreen.kt
+Compose	LumivanceTheme	android/app/src/main/java/com/lumivance/app/ui/theme/Theme.kt
+Compose	TodayScreen	android/app/src/main/java/com/lumivance/app/ui/today/TodayScreen.kt
+Compose	LumiPageScaffold	android/app/src/main/java/com/lumivance/app/ui/designsystem/components/LumiComponents.kt
+Compose	LumiTopBar	android/app/src/main/java/com/lumivance/app/ui/designsystem/components/LumiComponents.kt
+Compose	LumiSectionHeader	android/app/src/main/java/com/lumivance/app/ui/designsystem/components/LumiComponents.kt
+Compose	LumiSurface	android/app/src/main/java/com/lumivance/app/ui/designsystem/components/LumiComponents.kt
+Compose	LumiGlassSurface	android/app/src/main/java/com/lumivance/app/ui/designsystem/components/LumiComponents.kt
+Compose	LumiButton	android/app/src/main/java/com/lumivance/app/ui/designsystem/components/LumiComponents.kt
+Compose	LumiIconButton	android/app/src/main/java/com/lumivance/app/ui/designsystem/components/LumiComponents.kt
+Compose	LumiTextField	android/app/src/main/java/com/lumivance/app/ui/designsystem/components/LumiComponents.kt
+Compose	LumiListRow	android/app/src/main/java/com/lumivance/app/ui/designsystem/components/LumiComponents.kt
+Compose	LumiSettingsRow	android/app/src/main/java/com/lumivance/app/ui/designsystem/components/LumiComponents.kt
+Compose	LumiSwitch	android/app/src/main/java/com/lumivance/app/ui/designsystem/components/LumiComponents.kt
+Compose	LumiCheckbox	android/app/src/main/java/com/lumivance/app/ui/designsystem/components/LumiComponents.kt
+Compose	LumiRadio	android/app/src/main/java/com/lumivance/app/ui/designsystem/components/LumiComponents.kt
+Compose	LumiSlider	android/app/src/main/java/com/lumivance/app/ui/designsystem/components/LumiComponents.kt
+Compose	LumiSelect	android/app/src/main/java/com/lumivance/app/ui/designsystem/components/LumiComponents.kt
+Compose	LumiChip	android/app/src/main/java/com/lumivance/app/ui/designsystem/components/LumiComponents.kt
+Compose	LumiDialog	android/app/src/main/java/com/lumivance/app/ui/designsystem/components/LumiComponents.kt
+Compose	LumiBottomSheet	android/app/src/main/java/com/lumivance/app/ui/designsystem/components/LumiComponents.kt
+Compose	LumiSkeleton	android/app/src/main/java/com/lumivance/app/ui/designsystem/components/LumiComponents.kt
+Compose	LumiEmptyState	android/app/src/main/java/com/lumivance/app/ui/designsystem/components/LumiComponents.kt
+Compose	LumiErrorState	android/app/src/main/java/com/lumivance/app/ui/designsystem/components/LumiComponents.kt
+Compose	LumiLoadingState	android/app/src/main/java/com/lumivance/app/ui/designsystem/components/LumiComponents.kt
+Compose	LumiStatusMark	android/app/src/main/java/com/lumivance/app/ui/designsystem/components/LumiComponents.kt
+Compose	DesignGalleryScreen	android/app/src/main/java/com/lumivance/app/ui/designsystem/gallery/DesignGalleryScreen.kt
+Compose	LumivanceTheme	android/app/src/main/java/com/lumivance/app/ui/designsystem/theme/LumiTheme.kt
+Living shell JS	host	android/app/src/main/assets/living/living-shell.js
+Living shell JS	post	android/app/src/main/assets/living/living-shell.js
+Living shell JS	esc	android/app/src/main/assets/living/living-shell.js
+Living shell JS	toast	android/app/src/main/assets/living/living-shell.js
+Living shell JS	friendlyError	android/app/src/main/assets/living/living-shell.js
+Living shell JS	activeConfig	android/app/src/main/assets/living/living-shell.js
+Living shell JS	applyPersonalTokens	android/app/src/main/assets/living/living-shell.js
+Living shell JS	applyExperienceFlags	android/app/src/main/assets/living/living-shell.js
+Living shell JS	pcLoad	android/app/src/main/assets/living/living-shell.js
+Living shell JS	promptSheet	android/app/src/main/assets/living/living-shell.js
+Living shell JS	ingestProjection	android/app/src/main/assets/living/living-shell.js
+Living shell JS	requestCore	android/app/src/main/assets/living/living-shell.js
+Living shell JS	requestHeavy	android/app/src/main/assets/living/living-shell.js
+Living shell JS	requestAll	android/app/src/main/assets/living/living-shell.js
+Living shell JS	mapPage	android/app/src/main/assets/living/living-shell.js
+Living shell JS	saveScroll	android/app/src/main/assets/living/living-shell.js
+Living shell JS	restoreScroll	android/app/src/main/assets/living/living-shell.js
+Living shell JS	section	android/app/src/main/assets/living/living-shell.js
+Living shell JS	ic	android/app/src/main/assets/living/living-shell.js
+Living shell JS	orb	android/app/src/main/assets/living/living-shell.js
+Living shell JS	art	android/app/src/main/assets/living/living-shell.js
+Living shell JS	emptyState	android/app/src/main/assets/living/living-shell.js
+Living shell JS	uxStatus	android/app/src/main/assets/living/living-shell.js
+Living shell JS	renderToday	android/app/src/main/assets/living/living-shell.js
+Living shell JS	renderLife	android/app/src/main/assets/living/living-shell.js
+Living shell JS	renderAssistant	android/app/src/main/assets/living/living-shell.js
+Living shell JS	renderMemory	android/app/src/main/assets/living/living-shell.js
+Living shell JS	renderProfile	android/app/src/main/assets/living/living-shell.js
+Living shell JS	rowGo	android/app/src/main/assets/living/living-shell.js
+Living shell JS	installRenderers	android/app/src/main/assets/living/living-shell.js
+Living shell JS	renderAudioDiag	android/app/src/main/assets/living/living-shell.js
+Living shell JS	applyAudioDiag	android/app/src/main/assets/living/living-shell.js
+Living shell JS	renderModelCenter	android/app/src/main/assets/living/living-shell.js
+Living shell JS	providerRow	android/app/src/main/assets/living/living-shell.js
+Living shell JS	safeRender	android/app/src/main/assets/living/living-shell.js
+Living shell JS	mountUiPlans	android/app/src/main/assets/living/living-shell.js
+Living shell JS	renderUiPlanSafe	android/app/src/main/assets/living/living-shell.js
+Living shell JS	wireDom	android/app/src/main/assets/living/living-shell.js
+Living shell JS	wireU07	android/app/src/main/assets/living/living-shell.js
+Living shell JS	wireU06	android/app/src/main/assets/living/living-shell.js
+Living shell JS	wireU05	android/app/src/main/assets/living/living-shell.js
+Living shell JS	currentAssistantMsg	android/app/src/main/assets/living/living-shell.js
+Living shell JS	publishLumiTask	android/app/src/main/assets/living/living-shell.js
+Living shell JS	publishLumiVoice	android/app/src/main/assets/living/living-shell.js
+Living shell JS	applyVoiceState	android/app/src/main/assets/living/living-shell.js
+Living shell JS	sendChat	android/app/src/main/assets/living/living-shell.js
+Living shell JS	stopStream	android/app/src/main/assets/living/living-shell.js
+Living shell JS	finishStreamError	android/app/src/main/assets/living/living-shell.js
+Living shell JS	finishStreamDone	android/app/src/main/assets/living/living-shell.js
+Living shell JS	appendStreamDelta	android/app/src/main/assets/living/living-shell.js
+Living shell JS	refreshModelCenter	android/app/src/main/assets/living/living-shell.js
+Living shell JS	patchNav	android/app/src/main/assets/living/living-shell.js
+Living shell JS	visualLabPage	android/app/src/main/assets/living/living-shell.js
+Living shell JS	statusMark	android/app/src/main/assets/living/living-shell.js
+Living shell JS	renderAgentWorkbench	android/app/src/main/assets/living/living-shell.js
+Living shell JS	renderStudioWorkbench	android/app/src/main/assets/living/living-shell.js
+Living shell JS	renderDesignStudio	android/app/src/main/assets/living/living-shell.js
+Living shell JS	renderLayoutStudio	android/app/src/main/assets/living/living-shell.js
+Living shell JS	renderAiDesigner	android/app/src/main/assets/living/living-shell.js
+Living shell JS	installVisualLab	android/app/src/main/assets/living/living-shell.js
+Living shell JS	boot	android/app/src/main/assets/living/living-shell.js

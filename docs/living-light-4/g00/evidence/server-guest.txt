@@ -1,0 +1,1 @@
+{"environment":"isolated temp directory, loopback, no database, no provider invocation","guestHttp":201,"guestKind":"guest","durable":false,"unauthenticated":401,"modelCenter":200,"createChat":201,"listChat":200}

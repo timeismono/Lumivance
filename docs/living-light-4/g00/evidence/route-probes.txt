@@ -1,0 +1,13 @@
+profile | 我的 / 我的设置 / YOUR SPACE / 你好，访客
+appearance | 返回 / 外观与动效 / 外观设置 / PERSONAL / VISUAL SYSTEM
+about | 返回 / 关于与合规 / 外观设置 / Lumivance
+privacy | 返回 / 隐私与数据 / 外观设置 / DATA / YOUR CONTROL
+modelCenter | 返回 / 模型中心 / 外观设置 / AI 服务
+voice | 返回 / 语音交流 / 外观设置 / LIVE · 真实会话
+audioDiag | 返回 / 音频诊断 / 外观设置 / INTERNAL · AUDIO DIAG
+visualLab | 返回 / 视觉实验室 / 外观设置 / PREVIEW / SIMULATION · 不发真实 AI · 不开麦克风
+agent | 返回 / Agent 任务 / 外观设置 / AGENT / WORKBENCH
+studio | 返回 / Studio 创造 / 外观设置 / STUDIO / CREATION
+designStudio | 返回 / 视觉设计 / 外观设置 / U06 · VISUAL DESIGN STUDIO
+layoutStudio | 返回 / 布局编辑 / 外观设置 / U06 · PERSONAL LAYOUT STUDIO
+aiDesigner | 返回 / AI 设计 / 外观设置 / U06 · AI PERSONAL DESIGNER

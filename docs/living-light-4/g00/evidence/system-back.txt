@@ -1,0 +1,2 @@
+topResumedActivity=ActivityRecord{e9d3bf4 u0 com.lumivance.app/.hybrid.HybridActivity t352}
+      topResumedActivity=ActivityRecord{be3d3b5 u0 app.lawnchair/.LawnchairLauncher t2}

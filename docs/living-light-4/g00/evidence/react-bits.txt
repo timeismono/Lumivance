@@ -1,0 +1,14 @@
+Strands | 23389 | https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Animations/Strands/Strands.jsx
+ElectricBorder | 27681 | https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Animations/ElectricBorder/ElectricBorder.jsx
+GlassSurface | 59228 | https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Components/GlassSurface/GlassSurface.jsx
+MagicBento | 39585 | https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Components/MagicBento/MagicBento.jsx
+GooeyNav | 27225 | https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Components/GooeyNav/GooeyNav.jsx
+GradualBlur | 8634 | https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Animations/GradualBlur/GradualBlur.jsx
+SpotlightCard | 10294 | https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Components/SpotlightCard/SpotlightCard.jsx
+GlareHover | 9501 | https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Animations/GlareHover/GlareHover.jsx
+AnimatedList | 20579 | https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Components/AnimatedList/AnimatedList.jsx
+FadeContent | 12255 | https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Animations/FadeContent/FadeContent.jsx
+BlurText | 12715 | https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/TextAnimations/BlurText/BlurText.jsx
+Silk | 19876 | https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Backgrounds/Silk/Silk.jsx
+Iridescence | 17448 | https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Backgrounds/Iridescence/Iridescence.jsx
+Aurora | 16380 | https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Backgrounds/Aurora/Aurora.jsx

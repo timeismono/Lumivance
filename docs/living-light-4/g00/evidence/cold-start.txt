@@ -1,0 +1,24 @@
+Stopping: com.lumivance.app
+Starting: Intent { cmp=com.lumivance.app/.identity.IdentityExperienceActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 3809
+WaitTime: 3814
+Complete
+Stopping: com.lumivance.app
+Starting: Intent { cmp=com.lumivance.app/.identity.IdentityExperienceActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 3431
+WaitTime: 3438
+Complete
+Stopping: com.lumivance.app
+Starting: Intent { cmp=com.lumivance.app/.identity.IdentityExperienceActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 3321
+WaitTime: 3325
+Complete

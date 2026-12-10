@@ -1,0 +1,47 @@
+surface	route	label
+identity	welcome	品牌欢迎
+identity	intro	首次引导
+identity	methods	身份选择
+identity	guest	访客体验
+identity	email	邮箱登录
+identity	code	验证码
+identity	recovery	账户恢复
+identity	authLoading	验证中
+identity	authSuccess	验证成功
+identity	authError	验证失败
+identity	upgrade	账户升级
+identity	identity	身份中心
+identity	devices	设备会话
+identity	security	账户安全
+identity	privacy	数据隐私
+identity	migrate	数据迁移
+identity	profileEdit	资料编辑
+identity	lock	本机解锁
+living	today	今天
+living	life	生活
+living	assistant	助手
+living	memory	记忆
+living	profile	我的
+living	voice	语音交流
+living	agent	Agent 任务
+living	studio	Studio 创造
+living	privacy	隐私与数据
+living	appearance	外观与动效
+living	about	关于与合规
+visualparity	today	今天
+visualparity	life	生活
+visualparity	assistant	助手
+visualparity	memory	记忆
+visualparity	profile	我的
+visualparity	voice	语音交流
+visualparity	agent	Agent 任务
+visualparity	studio	Studio 创造
+visualparity	privacy	隐私与数据
+visualparity	appearance	外观与动效
+visualparity	about	关于与合规
+living overlay	aiDesigner	动态注册
+living overlay	audioDiag	动态注册
+living overlay	designStudio	动态注册
+living overlay	layoutStudio	动态注册
+living overlay	modelCenter	动态注册
+living overlay	visualLab	动态注册
