@@ -9,7 +9,8 @@
 | 项 | 值 |
 |---|---|
 | Branch | `feature/u09-final-rc` |
-| U09 HEAD | `8293e7929ee6f07e94437200e33222ca5f391920` |
+| U09 tip | `git rev-parse v1.0.0-rc.1`（封存标签） |
+| Delivery commit | `8293e7929ee6f07e94437200e33222ca5f391920` |
 | Baseline U08 tip | `16454193f70b75422d9fa5066b79555a3af4dfa4` |
 | U08 delivery | `81586baae3461cdf30b455fe3eb2428eb782e066` |
 | Feature freeze | 严格（仅交付阻塞、审计、版本、构建、文档、门禁、备份回滚） |
