@@ -31,6 +31,20 @@
     error: "",
     records: null,
   };
+  var pcUi = {
+    mode: "simple",
+    applied: null,
+    draft: null,
+    design: null,
+    history: [],
+    themes: [],
+    pack: null,
+    busy: false,
+    error: "",
+    requirement: "把整体界面换成深海蓝色。",
+    editPage: "today",
+    undo: [],
+  };
   var scrollMap = {};
   var chat = [];
   var chatPending = false;
@@ -128,8 +142,57 @@
     }, 2600);
   }
 
+  function activeConfig() {
+    return pcUi.draft || pcUi.applied || null;
+  }
+
+  function applyPersonalTokens(cfg) {
+    if (!cfg || !cfg.colors) return;
+    var phone = document.getElementById("phone");
+    if (!phone) return;
+    phone.style.setProperty("--bg", cfg.colors.background);
+    phone.style.setProperty("--accent", cfg.colors.primary);
+    phone.style.setProperty("--surface", cfg.colors.card);
+    phone.style.setProperty("--ink", cfg.colors.text);
+    phone.style.setProperty("--line", cfg.colors.border);
+    if (cfg.material) {
+      phone.style.setProperty("--lumi-glass", String(cfg.material.glassOpacity));
+    }
+    if (cfg.typography && cfg.typography.fontScale) {
+      phone.style.fontSize = 100 * cfg.typography.fontScale + "%";
+    }
+    if (window.LumiEngine && cfg.orb) {
+      try {
+        LumiEngine.setConfig(
+          {
+            reduceMotion: !!(cfg.motion && cfg.motion.reduceMotion),
+            aurora: cfg.orb.aurora,
+            glassOpacity: cfg.material && cfg.material.glassOpacity,
+            primary: cfg.orb.primary,
+            secondary: cfg.orb.secondary,
+            breath: cfg.orb.breath,
+            speed: cfg.orb.speed,
+            quality: cfg.orb.quality === "high" ? "High" : cfg.orb.quality === "low" ? "Eco" : "Balanced",
+          },
+          false,
+        );
+      } catch (e) {}
+    }
+  }
+
   function applyExperienceFlags() {
     var ex = proj.experience || (proj.me && proj.me.experience) || {};
+    var cfg = activeConfig();
+    if (cfg) {
+      applyPersonalTokens(cfg);
+      if (cfg.themeMode === "dark") ex.themeMode = "DARK";
+      if (cfg.themeMode === "light") ex.themeMode = "LIGHT";
+      if (cfg.accessibility) {
+        if (cfg.accessibility.highContrast) ex.highContrast = true;
+        if (cfg.accessibility.reduceMotion) ex.reduceMotion = true;
+        if (cfg.accessibility.largeText) ex.largeText = true;
+      }
+    }
     var large = !!(ex.largeText || (typeof state !== "undefined" && state.large));
     document.body.classList.toggle("u02-reduce", !!ex.reduceMotion);
     document.body.classList.toggle("u02-large", large);
@@ -150,6 +213,22 @@
       if (ex.themeMode === "LIGHT" && !ex.highContrast) state.theme = "light";
       if (large) state.large = true;
     }
+  }
+
+  function pcLoad(cb) {
+    pcUi.busy = true;
+    post({ type: "personalConfig", action: "get" }, function (res) {
+      pcUi.busy = false;
+      if (res && res.ok !== false && res.applied) {
+        pcUi.applied = res.applied;
+        pcUi.draft = res.draft || null;
+        applyExperienceFlags();
+      } else if (res && res.code) {
+        pcUi.error = res.message || res.code;
+      }
+      if (cb) cb(res);
+      safeRender(false);
+    });
   }
 
   function promptSheet(title, placeholder, cb) {
@@ -1184,6 +1263,279 @@
       });
     }
     wireU05();
+    wireU06();
+  }
+
+  function wireU06() {
+    document.querySelectorAll("[data-u06]").forEach(function (el) {
+      if (el.__u06) return;
+      el.__u06 = true;
+      el.addEventListener("click", function () {
+        var act = el.getAttribute("data-u06");
+        var id = el.getAttribute("data-id");
+        if (act === "load") return pcLoad();
+        if (act === "mode") {
+          pcUi.mode = el.getAttribute("data-mode") || "simple";
+          safeRender(false);
+          return;
+        }
+        if (act === "preset") {
+          pcUi.busy = true;
+          safeRender(false);
+          post(
+            { type: "personalConfig", action: "preset", presetId: id },
+            function (res) {
+              pcUi.busy = false;
+              if (res && res.applied) {
+                pcUi.applied = res.applied;
+                pcUi.draft = null;
+                toast("已应用官方预设 · " + id);
+                applyExperienceFlags();
+              } else toast((res && (res.message || res.code)) || "预设失败");
+              safeRender(false);
+            },
+          );
+          return;
+        }
+        if (act === "draft-color") {
+          var key = el.getAttribute("data-key");
+          var val = el.getAttribute("data-val");
+          var base = JSON.parse(JSON.stringify(activeConfig() || {}));
+          base.colors = base.colors || {};
+          base.colors[key] = val;
+          pcUi.undo.push(pcUi.draft);
+          pcUi.busy = true;
+          post({ type: "personalConfig", action: "saveDraft", patch: { colors: base.colors, themePresetId: null } }, function (res) {
+            pcUi.busy = false;
+            if (res && res.draft) {
+              pcUi.draft = res.draft;
+              applyExperienceFlags();
+              toast("预览色已更新（未应用）");
+            }
+            safeRender(false);
+          });
+          return;
+        }
+        if (act === "apply") {
+          pcUi.busy = true;
+          post({ type: "personalConfig", action: "apply", name: "u06-apply" }, function (res) {
+            pcUi.busy = false;
+            if (res && res.applied) {
+              pcUi.applied = res.applied;
+              pcUi.draft = null;
+              pcUi.design = null;
+              toast("配置已应用 · v" + res.applied.version);
+              applyExperienceFlags();
+            } else toast((res && (res.message || res.code)) || "应用失败");
+            safeRender(false);
+          });
+          return;
+        }
+        if (act === "cancel") {
+          post({ type: "personalConfig", action: "cancelDraft" }, function (res) {
+            pcUi.draft = null;
+            pcUi.design = null;
+            if (res && res.applied) pcUi.applied = res.applied;
+            applyExperienceFlags();
+            toast("已取消预览");
+            safeRender(false);
+          });
+          return;
+        }
+        if (act === "reset") {
+          post({ type: "personalConfig", action: "reset" }, function (res) {
+            if (res && res.applied) {
+              pcUi.applied = res.applied;
+              pcUi.draft = null;
+              applyExperienceFlags();
+              toast("已恢复官方默认");
+            }
+            safeRender(false);
+          });
+          return;
+        }
+        if (act === "design") {
+          var req = (document.getElementById("pcDesignReq") || {}).value || pcUi.requirement;
+          pcUi.requirement = String(req || "").trim();
+          if (!pcUi.requirement) return toast("请描述设计需求");
+          pcUi.busy = true;
+          safeRender(false);
+          post(
+            { type: "personalConfig", action: "design", requirement: pcUi.requirement },
+            function (res) {
+              pcUi.busy = false;
+              if (!res || res.ok === false) {
+                pcUi.error = (res && (res.message || res.code)) || "设计失败";
+                toast(pcUi.error);
+              } else {
+                pcUi.design = res;
+                pcUi.draft = res.preview || res.draft || pcUi.draft;
+                applyExperienceFlags();
+                toast("设计方案 · " + (res.generationSource || "heuristic"));
+              }
+              safeRender(false);
+            },
+          );
+          return;
+        }
+        if (act === "history") {
+          post({ type: "personalConfig", action: "history" }, function (res) {
+            pcUi.history = (res && res.items) || [];
+            safeRender(false);
+          });
+          return;
+        }
+        if (act === "restore") {
+          post({ type: "personalConfig", action: "restore", snapshotId: id }, function (res) {
+            if (res && res.applied) {
+              pcUi.applied = res.applied;
+              pcUi.draft = null;
+              applyExperienceFlags();
+              toast("已回滚历史版本");
+            } else toast("回滚失败");
+            safeRender(false);
+          });
+          return;
+        }
+        if (act === "export") {
+          post({ type: "personalConfig", action: "exportPack", name: "U06 Theme" }, function (res) {
+            pcUi.pack = res && res.pack;
+            toast(pcUi.pack ? "主题包已导出（无密钥）" : "导出失败");
+            safeRender(false);
+          });
+          return;
+        }
+        if (act === "import") {
+          if (!pcUi.pack) return toast("先导出或粘贴主题包");
+          post(
+            { type: "personalConfig", action: "importPack", pack: pcUi.pack, apply: false },
+            function (res) {
+              if (res && res.config) {
+                pcUi.draft = res.config;
+                applyExperienceFlags();
+                toast("主题包已进入预览");
+              } else toast((res && (res.message || res.code)) || "导入拒绝");
+              safeRender(false);
+            },
+          );
+          return;
+        }
+        if (act === "save-theme") {
+          promptSheet("私人主题名称", "我的主题", function (name) {
+            if (!name) return;
+            post({ type: "personalConfig", action: "saveTheme", name: name }, function (res) {
+              toast(res && res.id ? "已保存私人主题" : "保存失败");
+              post({ type: "personalConfig", action: "themes" }, function (t) {
+                pcUi.themes = (t && t.items) || [];
+                safeRender(false);
+              });
+            });
+          });
+          return;
+        }
+        if (act === "layout-hide") {
+          var cfg = JSON.parse(JSON.stringify(activeConfig() || {}));
+          var page = pcUi.editPage || "today";
+          cfg.layouts = (cfg.layouts || []).map(function (l) {
+            if (l.page !== page) return l;
+            return {
+              page: l.page,
+              components: (l.components || []).map(function (c) {
+                return c.id === id ? Object.assign({}, c, { hidden: true }) : c;
+              }),
+            };
+          });
+          post({ type: "personalConfig", action: "saveDraft", patch: { layouts: cfg.layouts } }, function (res) {
+            if (res && res.draft) pcUi.draft = res.draft;
+            toast("组件已隐藏（预览）");
+            safeRender(false);
+          });
+          return;
+        }
+        if (act === "layout-up" || act === "layout-down") {
+          var cfg2 = JSON.parse(JSON.stringify(activeConfig() || {}));
+          var page2 = pcUi.editPage || "today";
+          cfg2.layouts = (cfg2.layouts || []).map(function (l) {
+            if (l.page !== page2) return l;
+            var comps = (l.components || []).slice();
+            var ix = comps.findIndex(function (c) {
+              return c.id === id;
+            });
+            if (ix < 0) return l;
+            var j = act === "layout-up" ? ix - 1 : ix + 1;
+            if (j < 0 || j >= comps.length) return l;
+            var tmp = comps[ix];
+            comps[ix] = comps[j];
+            comps[j] = tmp;
+            return { page: l.page, components: comps };
+          });
+          post({ type: "personalConfig", action: "saveDraft", patch: { layouts: cfg2.layouts } }, function (res) {
+            if (res && res.draft) pcUi.draft = res.draft;
+            safeRender(false);
+          });
+          return;
+        }
+        if (act === "module-pin") {
+          var cur = activeConfig() || { modulePreferences: { pinned: [], hidden: [], favorites: [], order: [] } };
+          var pinned = (cur.modulePreferences && cur.modulePreferences.pinned) || [];
+          if (pinned.indexOf(id) < 0) pinned = pinned.concat([id]);
+          post(
+            {
+              type: "personalConfig",
+              action: "saveDraft",
+              patch: { modulePreferences: Object.assign({}, cur.modulePreferences, { pinned: pinned }) },
+            },
+            function (res) {
+              if (res && res.draft) pcUi.draft = res.draft;
+              toast("已固定模块（预览）");
+              safeRender(false);
+            },
+          );
+          return;
+        }
+        if (act === "module-hide") {
+          var cur2 = activeConfig() || { modulePreferences: { hidden: [] } };
+          var hidden = ((cur2.modulePreferences && cur2.modulePreferences.hidden) || []).concat([id]);
+          post(
+            {
+              type: "personalConfig",
+              action: "saveDraft",
+              patch: { modulePreferences: Object.assign({}, cur2.modulePreferences, { hidden: hidden }) },
+            },
+            function (res) {
+              if (res && res.draft) pcUi.draft = res.draft;
+              toast("已隐藏模块（非删除）");
+              safeRender(false);
+            },
+          );
+        }
+      });
+    });
+    document.querySelectorAll("[data-u06-range]").forEach(function (el) {
+      if (el.__u06r) return;
+      el.__u06r = true;
+      el.addEventListener("change", function () {
+        var path = el.getAttribute("data-u06-range");
+        var v = Number(el.value);
+        var patch = {};
+        if (path === "orb.sizeScale") patch = { orb: Object.assign({}, (activeConfig() || {}).orb, { sizeScale: v / 100 }) };
+        if (path === "orb.aurora") patch = { orb: Object.assign({}, (activeConfig() || {}).orb, { aurora: v / 100 }) };
+        if (path === "orb.breath") patch = { orb: Object.assign({}, (activeConfig() || {}).orb, { breath: v / 100 }) };
+        if (path === "material.glassOpacity")
+          patch = { material: Object.assign({}, (activeConfig() || {}).material, { glassOpacity: v / 100 }) };
+        if (path === "typography.fontScale")
+          patch = { typography: Object.assign({}, (activeConfig() || {}).typography, { fontScale: v / 100 }) };
+        if (path === "motion.speed")
+          patch = { motion: Object.assign({}, (activeConfig() || {}).motion, { speed: v / 100 }) };
+        post({ type: "personalConfig", action: "saveDraft", patch: patch }, function (res) {
+          if (res && res.draft) {
+            pcUi.draft = res.draft;
+            applyExperienceFlags();
+          }
+          safeRender(false);
+        });
+      });
+    });
   }
 
   function wireU05() {
@@ -1990,6 +2342,245 @@
     return html;
   }
 
+  function renderDesignStudio() {
+    var cfg = activeConfig() || {};
+    var colors = cfg.colors || {};
+    var presets = [
+      "Living Light",
+      "Deep Ocean",
+      "Aurora",
+      "Golden Hour",
+      "Obsidian",
+      "Minimal",
+    ];
+    var html =
+      '<div class="eyebrow">U06 · VISUAL DESIGN STUDIO</div><h1>视觉设计工作室。</h1>' +
+      '<div class="muted">预览与正式配置隔离 · 确认后才持久化 · 非云同步</div>' +
+      '<div class="segments">' +
+      '<button class="' +
+      (pcUi.mode === "simple" ? "selected" : "") +
+      '" data-u06="mode" data-mode="simple">简单</button>' +
+      '<button class="' +
+      (pcUi.mode === "advanced" ? "selected" : "") +
+      '" data-u06="mode" data-mode="advanced">高级</button></div>' +
+      section("官方预设（不可被私人覆盖）") +
+      '<div class="lab-grid">' +
+      presets
+        .map(function (p) {
+          return (
+            '<button class="secondary" data-u06="preset" data-id="' +
+            esc(p) +
+            '">' +
+            esc(p) +
+            "</button>"
+          );
+        })
+        .join("") +
+      "</div>" +
+      section("颜色（实时预览）") +
+      '<div class="swatches">' +
+      [
+        ["background", colors.background || "#0b1c28"],
+        ["primary", colors.primary || "#3d7ea6"],
+        ["secondary", colors.secondary || "#1e4d6b"],
+        ["card", colors.card || "#132836"],
+        ["text", colors.text || "#e6f2f8"],
+      ]
+        .map(function (pair) {
+          return (
+            '<button class="swatch" style="background:' +
+            esc(pair[1]) +
+            '" data-u06="draft-color" data-key="' +
+            pair[0] +
+            '" data-val="' +
+            esc(pair[1]) +
+            '" title="' +
+            pair[0] +
+            '"></button>'
+          );
+        })
+        .join("") +
+      '<button class="secondary" data-u06="draft-color" data-key="background" data-val="#0b1c28">深海蓝底</button>' +
+      '<button class="secondary" data-u06="draft-color" data-key="primary" data-val="#3d7ea6">主色</button>' +
+      '<button class="secondary" data-u06="draft-color" data-key="text" data-val="#e6f2f8">文字</button></div>' +
+      section("材质 / 生命球 / 字号") +
+      '<div class="controlrow"><label>玻璃透明度</label></div>' +
+      '<input class="range" type="range" min="10" max="95" value="' +
+      Math.round(((cfg.material && cfg.material.glassOpacity) || 0.7) * 100) +
+      '" data-u06-range="material.glassOpacity" />' +
+      '<div class="controlrow"><label>生命球尺寸</label></div>' +
+      '<input class="range" type="range" min="50" max="150" value="' +
+      Math.round(((cfg.orb && cfg.orb.sizeScale) || 1) * 100) +
+      '" data-u06-range="orb.sizeScale" />' +
+      '<div class="controlrow"><label>极光强度</label></div>' +
+      '<input class="range" type="range" min="0" max="100" value="' +
+      Math.round(((cfg.orb && cfg.orb.aurora) || 0.3) * 100) +
+      '" data-u06-range="orb.aurora" />' +
+      '<div class="controlrow"><label>呼吸幅度</label></div>' +
+      '<input class="range" type="range" min="0" max="100" value="' +
+      Math.round(((cfg.orb && cfg.orb.breath) || 0.4) * 100) +
+      '" data-u06-range="orb.breath" />' +
+      '<div class="controlrow"><label>字号缩放</label></div>' +
+      '<input class="range" type="range" min="85" max="140" value="' +
+      Math.round(((cfg.typography && cfg.typography.fontScale) || 1) * 100) +
+      '" data-u06-range="typography.fontScale" />' +
+      '<div class="controlrow"><label>动效速度</label></div>' +
+      '<input class="range" type="range" min="25" max="150" value="' +
+      Math.round(((cfg.motion && cfg.motion.speed) || 1) * 100) +
+      '" data-u06-range="motion.speed" />' +
+      '<div class="block" style="margin-top:12px"><div style="height:120px;position:relative" class="orbbutton">' +
+      '<canvas class="orbcanvas" width="180" height="180"></canvas></div>' +
+      '<div class="muted">生命球预览 · 参数已夹紧安全范围</div></div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">' +
+      '<button class="primary" data-u06="apply"' +
+      (pcUi.busy ? " disabled" : "") +
+      ">应用并保存</button>" +
+      '<button class="secondary" data-u06="cancel">取消预览</button>' +
+      '<button class="secondary" data-u06="save-theme">存为私人主题</button>' +
+      '<button class="secondary" data-u06="reset">恢复默认</button>' +
+      '<button class="secondary" data-go="layoutStudio">布局编辑</button>' +
+      '<button class="secondary" data-go="aiDesigner">AI 设计</button></div>' +
+      '<p class="note">官方预设只读克隆；私人主题不可覆盖官方。安全页结构不可改。</p>';
+    return html;
+  }
+
+  function renderLayoutStudio() {
+    var cfg = activeConfig() || {};
+    var page = pcUi.editPage || "today";
+    var layout = (cfg.layouts || []).find(function (l) {
+      return l.page === page;
+    }) || { components: [] };
+    var mods = cfg.modulePreferences || { pinned: [], hidden: [] };
+    var html =
+      '<div class="eyebrow">U06 · PERSONAL LAYOUT STUDIO</div><h1>页面布局工作室。</h1>' +
+      '<div class="muted">受控 Bento · 声明式 Schema · 上移/下移可访问替代</div>' +
+      '<div class="segments">' +
+      ["today", "life", "assistant", "memory", "me"]
+        .map(function (p) {
+          return (
+            '<button class="' +
+            (page === p ? "selected" : "") +
+            '" data-go="layoutStudio" data-u06-page="' +
+            p +
+            '">' +
+            p +
+            "</button>"
+          );
+        })
+        .join("") +
+      "</div>" +
+      section("组件顺序") +
+      (layout.components || [])
+        .map(function (c) {
+          return (
+            '<div class="row"><div class="grow"><strong>' +
+            esc(c.type) +
+            "</strong><div class=\"muted\">" +
+            esc(c.id) +
+            " · " +
+            esc(c.size || "m") +
+            (c.hidden ? " · 已隐藏" : "") +
+            '</div></div><button class="secondary" data-u06="layout-up" data-id="' +
+            esc(c.id) +
+            '">上移</button><button class="secondary" data-u06="layout-down" data-id="' +
+            esc(c.id) +
+            '">下移</button><button class="secondary" data-u06="layout-hide" data-id="' +
+            esc(c.id) +
+            '">隐藏</button></div>'
+          );
+        })
+        .join("") +
+      section("Life 模块偏好") +
+      '<div class="row"><div class="grow"><strong>财务</strong></div><button class="secondary" data-u06="module-pin" data-id="wallet">固定</button><button class="secondary" data-u06="module-hide" data-id="wallet">隐藏</button></div>' +
+      '<div class="row"><div class="grow"><strong>家庭</strong></div><button class="secondary" data-u06="module-pin" data-id="family">固定</button><button class="secondary" data-u06="module-hide" data-id="family">隐藏</button></div>' +
+      '<div class="row"><div class="grow"><strong>钓鱼</strong></div><button class="secondary" data-u06="module-pin" data-id="personal.fishing_log">固定</button></div>' +
+      '<div class="muted">已固定: ' +
+      esc((mods.pinned || []).join(", ") || "无") +
+      " · 已隐藏: " +
+      esc((mods.hidden || []).join(", ") || "无") +
+      "</div>" +
+      '<div style="display:flex;gap:8px;margin-top:14px">' +
+      '<button class="primary" data-u06="apply">保存布局</button>' +
+      '<button class="secondary" data-u06="cancel">取消</button>' +
+      '<button class="secondary" data-u06="reset">恢复默认布局</button></div>' +
+      '<p class="note">禁止永久隐藏全部设置/恢复/安全入口。隐藏 ≠ 删除业务数据。</p>';
+    return html;
+  }
+
+  function renderAiDesigner() {
+    var d = pcUi.design;
+    var html =
+      '<div class="eyebrow">U06 · AI PERSONAL DESIGNER</div><h1>自然语言界面设计。</h1>' +
+      '<div class="muted">真实模型生成结构化补丁 → Schema 校验 → 预览 → 你确认后应用</div>' +
+      '<div class="block"><textarea class="input" id="pcDesignReq" rows="4" placeholder="例如：让首页更简洁，减小生命球…">' +
+      esc(pcUi.requirement) +
+      "</textarea>" +
+      '<div style="display:flex;gap:8px;margin-top:10px">' +
+      '<button class="primary" data-u06="design"' +
+      (pcUi.busy ? " disabled" : "") +
+      ">生成设计方案</button>" +
+      '<button class="secondary" data-u06="load">刷新配置</button></div></div>';
+    if (d) {
+      html +=
+        section("变更影响") +
+        '<div class="block"><div class="tag">' +
+        esc(d.generationSource || "") +
+        "</div>" +
+        "<p class=\"muted\">修改数 " +
+        ((d.changes && d.changes.length) || 0) +
+        " · 隐藏入口 " +
+        esc(((d.impact && d.impact.hidesEntries) || []).join(", ") || "无") +
+        " · 无障碍 " +
+        (d.impact && d.impact.touchesAccessibility ? "是" : "否") +
+        "</p>" +
+        "<p class=\"muted\">" +
+        esc((d.impact && d.impact.restoreHint) || "") +
+        "</p>" +
+        (d.modelPreview
+          ? '<pre style="white-space:pre-wrap;font-size:11px;max-height:120px;overflow:auto">' +
+            esc(d.modelPreview) +
+            "</pre>"
+          : "") +
+        '<p class="note">' +
+        esc(d.disclaimer || "") +
+        "</p>" +
+        '<div style="display:flex;gap:8px">' +
+        '<button class="primary" data-u06="apply">确认应用</button>' +
+        '<button class="secondary" data-u06="cancel">放弃</button></div></div>';
+    }
+    html +=
+      section("版本 / 主题包") +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px">' +
+      '<button class="secondary" data-u06="history">加载历史</button>' +
+      '<button class="secondary" data-u06="export">导出主题包</button>' +
+      '<button class="secondary" data-u06="import">导入预览</button></div>';
+    if (pcUi.history && pcUi.history.length) {
+      html += pcUi.history
+        .slice(0, 8)
+        .map(function (h) {
+          return (
+            '<div class="row"><div class="grow"><strong>' +
+            esc(h.name) +
+            '</strong><div class="muted">' +
+            esc(h.createdAt) +
+            '</div></div><button class="secondary" data-u06="restore" data-id="' +
+            esc(h.id) +
+            '">回滚</button></div>'
+          );
+        })
+        .join("");
+    }
+    if (pcUi.pack) {
+      html +=
+        '<div class="note">已缓存主题包 ' +
+        esc(pcUi.pack.displayName) +
+        " · format " +
+        esc(pcUi.pack.format) +
+        " · 无 token</div>";
+    }
+    return html;
+  }
+
   function installVisualLab() {
     if (typeof pages === "undefined" || typeof renderers === "undefined") return;
     if (!pages.some(function (p) {
@@ -2025,11 +2616,25 @@
         "内部测试；不存原始音频。",
       ]);
     }
+    [
+      ["designStudio", "视觉设计", "settings", "Tokens · Presets · Preview", "U06 Visual Design Studio"],
+      ["layoutStudio", "布局编辑", "grid", "Bento · Schema · A11y", "U06 Personal Layout Studio"],
+      ["aiDesigner", "AI 设计", "spark", "NL → Patch → Preview", "U06 AI Personal Designer"],
+    ].forEach(function (row) {
+      if (!pages.some(function (p) {
+        return p[0] === row[0];
+      })) {
+        pages.push(row);
+      }
+    });
     renderers.visualLab = visualLabPage;
     renderers.modelCenter = renderModelCenter;
     renderers.audioDiag = renderAudioDiag;
     renderers.agent = renderAgentWorkbench;
     renderers.studio = renderStudioWorkbench;
+    renderers.designStudio = renderDesignStudio;
+    renderers.layoutStudio = renderLayoutStudio;
+    renderers.aiDesigner = renderAiDesigner;
     // Me → lab entry via settings patch
     var origProfile = renderers.profile;
     if (origProfile && !origProfile.__lumiPatched) {
@@ -2037,10 +2642,23 @@
         var html = origProfile();
         return (
           html +
-          '<div style="margin-top:12px"><button class="secondary" style="width:100%" data-go="visualLab">打开 Lumi Visual Lab</button></div>'
+          '<div style="margin-top:12px"><button class="secondary" style="width:100%" data-go="designStudio">U06 视觉设计工作室</button></div>' +
+          '<div style="margin-top:8px"><button class="secondary" style="width:100%" data-go="layoutStudio">U06 布局工作室</button></div>' +
+          '<div style="margin-top:8px"><button class="secondary" style="width:100%" data-go="aiDesigner">U06 AI 个人设计师</button></div>' +
+          '<div style="margin-top:8px"><button class="secondary" style="width:100%" data-go="visualLab">打开 Lumi Visual Lab</button></div>'
         );
       };
       renderers.profile.__lumiPatched = true;
+    }
+    var origAppearance = renderers.appearance;
+    if (origAppearance && !origAppearance.__u06Patched) {
+      renderers.appearance = function () {
+        return (
+          origAppearance() +
+          '<div style="margin-top:12px"><button class="primary" style="width:100%" data-go="designStudio">进入完整视觉工作室</button></div>'
+        );
+      };
+      renderers.appearance.__u06Patched = true;
     }
   }
 
@@ -2053,6 +2671,7 @@
     patchNav();
     applyExperienceFlags();
     requestAll();
+    pcLoad();
     post({ type: "ready", page: (window.state && state.page) || "today" });
     safeRender(false);
     if (window.LumiEngine && typeof LumiEngine.bootstrap === "function") {
@@ -2060,7 +2679,14 @@
         LumiEngine.bootstrap();
       } catch (e) {}
     }
-    // Pause expensive orb when tab hidden
+    document.addEventListener("click", function (ev) {
+      var t = ev.target.closest && ev.target.closest("[data-u06-page]");
+      if (t) {
+        pcUi.editPage = t.getAttribute("data-u06-page") || "today";
+        if (typeof state !== "undefined") state.page = "layoutStudio";
+        safeRender(false);
+      }
+    });
     document.addEventListener("visibilitychange", function () {
       if (document.hidden && typeof cancelAnimationFrame === "function") {
         /* orb loops cancel inside preview when canvas missing */

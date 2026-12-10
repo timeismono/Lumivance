@@ -17,6 +17,9 @@ class ServerApi(
     fun post(path: String, body: JSONObject = JSONObject()): JSONObject =
         request("POST", path, body)
 
+    fun put(path: String, body: JSONObject = JSONObject()): JSONObject =
+        request("PUT", path, body)
+
     fun delete(path: String): JSONObject = request("DELETE", path, null)
 
     private fun request(method: String, path: String, body: JSONObject?): JSONObject {

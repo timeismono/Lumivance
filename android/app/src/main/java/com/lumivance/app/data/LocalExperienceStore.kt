@@ -159,6 +159,29 @@ class LocalExperienceStore(context: Context) {
         prefs.edit().clear().apply()
     }
 
+    /**
+     * Space-scoped applied PersonalConfig JSON cache (U06).
+     * Device-level flags above remain; private config never crosses spaceId.
+     * Not cloud sync — local only.
+     */
+    fun personalConfigJson(spaceId: String): String? {
+        if (spaceId.isBlank()) return null
+        return prefs.getString(KEY_PC_PREFIX + spaceId, null)
+    }
+
+    fun setPersonalConfigJson(spaceId: String, json: String?) {
+        if (spaceId.isBlank()) return
+        val ed = prefs.edit()
+        if (json.isNullOrBlank()) ed.remove(KEY_PC_PREFIX + spaceId)
+        else ed.putString(KEY_PC_PREFIX + spaceId, json.take(200_000))
+        ed.apply()
+    }
+
+    fun clearPersonalConfigForSpace(spaceId: String) {
+        if (spaceId.isBlank()) return
+        prefs.edit().remove(KEY_PC_PREFIX + spaceId).apply()
+    }
+
     companion object {
         const val PROTECTED_ME = "nav.me"
         val DEFAULT_NAV = listOf(
@@ -181,5 +204,6 @@ class LocalExperienceStore(context: Context) {
         private const val KEY_NAV_ORDER = "navOrder"
         private const val KEY_HIDDEN = "hiddenNav"
         private const val KEY_HOME = "homeSections"
+        private const val KEY_PC_PREFIX = "pc.json."
     }
 }

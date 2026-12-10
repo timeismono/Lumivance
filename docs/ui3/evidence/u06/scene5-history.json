@@ -1,0 +1,44 @@
+{
+  "items": [
+    {
+      "id": "7d1e779b-325f-4816-8bf5-ba80162bfc54",
+      "name": "ai-design-confirm",
+      "kind": "history",
+      "createdAt": "2026-12-10T03:37:42.151Z",
+      "version": 5,
+      "themePresetId": "Deep Ocean"
+    },
+    {
+      "id": "1ba43a26-6760-44d4-96f1-2e5497b4915c",
+      "name": "life-space",
+      "kind": "history",
+      "createdAt": "2026-12-10T03:36:55.869Z",
+      "version": 4,
+      "themePresetId": "Deep Ocean"
+    },
+    {
+      "id": "37d674d0-8c41-44af-9af4-c501d658ec78",
+      "name": "today-layout",
+      "kind": "history",
+      "createdAt": "2026-12-10T03:36:55.851Z",
+      "version": 3,
+      "themePresetId": "Deep Ocean"
+    },
+    {
+      "id": "b9a33e93-db24-4da0-8cb4-e9283fd9e208",
+      "name": "deep-ocean-custom",
+      "kind": "history",
+      "createdAt": "2026-12-10T03:36:55.826Z",
+      "version": 2,
+      "themePresetId": "Deep Ocean"
+    },
+    {
+      "id": "7df200f5-1f40-4b6b-8658-93b7bee5d343",
+      "name": "preset:Deep Ocean",
+      "kind": "history",
+      "createdAt": "2026-12-10T03:36:55.801Z",
+      "version": 1,
+      "themePresetId": "Living Light"
+    }
+  ]
+}

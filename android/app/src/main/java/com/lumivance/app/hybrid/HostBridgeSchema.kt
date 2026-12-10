@@ -36,6 +36,11 @@ object HostBridgeSchema {
     private val MODULES_ACTIONS = setOf(
         "list", "records", "createRecord", "upgradePreview", "upgradeConfirm", "uninstall",
     )
+    private val PERSONAL_CONFIG_ACTIONS = setOf(
+        "policy", "get", "saveDraft", "cancelDraft", "apply", "reset", "preset",
+        "history", "restore", "themes", "saveTheme", "applyTheme", "deleteTheme",
+        "exportPack", "importPack", "recover", "diff", "design",
+    )
 
     fun validate(type: String, json: JSONObject): Boolean {
         if (type !in HostBridge.ALLOWED_TYPES) return false
@@ -138,6 +143,17 @@ object HostBridgeSchema {
                     (!json.has("moduleId") || json.optString("moduleId").length <= 96) &&
                     (!json.has("manifest") || json.opt("manifest") is JSONObject) &&
                     (!json.has("values") || json.opt("values") is JSONObject)
+            }
+            "personalConfig" -> {
+                val action = json.optString("action")
+                action in PERSONAL_CONFIG_ACTIONS &&
+                    (!json.has("requirement") || json.optString("requirement").length <= 2000) &&
+                    (!json.has("name") || json.optString("name").length <= 80) &&
+                    (!json.has("presetId") || json.optString("presetId").length <= 40) &&
+                    (!json.has("themeId") || json.optString("themeId").length <= 64) &&
+                    (!json.has("snapshotId") || json.optString("snapshotId").length <= 64) &&
+                    (!json.has("patch") || json.opt("patch") is JSONObject) &&
+                    (!json.has("pack") || json.opt("pack") is JSONObject)
             }
             else -> false
         }

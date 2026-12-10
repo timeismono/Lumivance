@@ -1,0 +1,155 @@
+{
+  "layer": "Personal Configuration Engine (U06)",
+  "syncDefault": false,
+  "cloudSync": false,
+  "protectedNav": [
+    "nav.me"
+  ],
+  "canHideCoreExit": false,
+  "priority": [
+    "platform_safety",
+    "official_defaults",
+    "user_applied",
+    "edit_preview"
+  ],
+  "notes": [
+    "Theme / layout / nav / AI prefs are user overlays on a single store",
+    "Hiding a nav/module never deletes business data",
+    "nav.me cannot be hidden — recovery & restore defaults live there",
+    "AI designer returns draft patches only; apply requires user confirm",
+    "Theme packs never include tokens/secrets/business records",
+    "Cloud sync not implemented — local persistence only"
+  ],
+  "officialPresets": [
+    "Living Light",
+    "Deep Ocean",
+    "Aurora",
+    "Golden Hour",
+    "Obsidian",
+    "Minimal"
+  ],
+  "layoutComponents": [
+    {
+      "type": "LumiOrb",
+      "title": "Lumi Orb",
+      "pages": [
+        "today",
+        "assistant"
+      ],
+      "available": true
+    },
+    {
+      "type": "DateGreeting",
+      "title": "日期与问候",
+      "pages": [
+        "today"
+      ],
+      "available": true
+    },
+    {
+      "type": "TodayTodos",
+      "title": "今日待办",
+      "pages": [
+        "today"
+      ],
+      "available": true
+    },
+    {
+      "type": "ScheduleTimeline",
+      "title": "日程时间线",
+      "pages": [
+        "today"
+      ],
+      "available": true
+    },
+    {
+      "type": "LifeSuggestions",
+      "title": "生活建议",
+      "pages": [
+        "today"
+      ],
+      "available": true
+    },
+    {
+      "type": "RecentMemory",
+      "title": "近期记忆",
+      "pages": [
+        "today",
+        "memory"
+      ],
+      "available": true
+    },
+    {
+      "type": "AiQuickAsk",
+      "title": "AI 快捷提问",
+      "pages": [
+        "today",
+        "assistant"
+      ],
+      "available": true
+    },
+    {
+      "type": "PersonalModuleEntry",
+      "title": "私人模块入口",
+      "pages": [
+        "today",
+        "life"
+      ],
+      "available": true
+    },
+    {
+      "type": "AgentStatus",
+      "title": "Agent 状态",
+      "pages": [
+        "today",
+        "assistant"
+      ],
+      "available": true
+    },
+    {
+      "type": "StatsCard",
+      "title": "统计卡片",
+      "pages": [
+        "today",
+        "me"
+      ],
+      "available": true
+    },
+    {
+      "type": "AutomationShortcut",
+      "title": "自动化快捷入口",
+      "pages": [
+        "today",
+        "me"
+      ],
+      "available": true
+    },
+    {
+      "type": "ImageCard",
+      "title": "图片卡片",
+      "pages": [
+        "memory",
+        "today"
+      ],
+      "available": false,
+      "note": "附件引用能力有限"
+    },
+    {
+      "type": "TextCard",
+      "title": "文本卡片",
+      "pages": [
+        "today",
+        "me"
+      ],
+      "available": true
+    },
+    {
+      "type": "LifeModuleGrid",
+      "title": "Life 模块网格",
+      "pages": [
+        "life"
+      ],
+      "available": true
+    }
+  ]
+}

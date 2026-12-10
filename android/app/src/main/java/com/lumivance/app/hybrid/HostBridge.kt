@@ -259,7 +259,7 @@ class HostBridge(
                     reply(diag.handle(action, text).put("ok", true).toString())
                 }
             }
-            "agent", "studio", "approvals", "automation", "modules" -> {
+            "agent", "studio", "approvals", "automation", "modules", "personalConfig" -> {
                 val action = json.optString("action")
                 io.execute {
                     audit("ok", type, action)
@@ -423,6 +423,7 @@ class HostBridge(
                 "approvals" -> runApprovals(api, json)
                 "automation" -> runAutomation(api, json)
                 "modules" -> runModules(api, json)
+                "personalConfig" -> runPersonalConfig(api, json)
                 else -> JSONObject().put("ok", false).put("code", "type_not_allowed")
             }
             out.put("type", type).put("ok", out.optBoolean("ok", true))
@@ -436,6 +437,9 @@ class HostBridge(
             }
             if (type == "approvals") {
                 onHostEvent(JSONObject().put("type", "projectionDirty").put("resource", "approvals"))
+            }
+            if (type == "personalConfig") {
+                onHostEvent(JSONObject().put("type", "projectionDirty").put("resource", "experience"))
             }
             out.toString()
         } catch (e: Exception) {
@@ -627,6 +631,115 @@ class HostBridge(
             )
             else -> JSONObject().put("ok", false).put("code", "unknown_action")
         }
+    }
+
+    private fun cacheAppliedConfig(out: JSONObject) {
+        val applied = out.optJSONObject("applied") ?: out.optJSONObject("config")
+        val spaceId = sessionStore.read()?.spaceId
+        if (applied != null && !spaceId.isNullOrBlank()) {
+            experienceStore.setPersonalConfigJson(spaceId, applied.toString())
+            when (applied.optString("themeMode")) {
+                "light" -> experienceStore.setThemeMode(LocalExperienceStore.ThemeMode.LIGHT)
+                "dark" -> experienceStore.setThemeMode(LocalExperienceStore.ThemeMode.DARK)
+                "system" -> experienceStore.setThemeMode(LocalExperienceStore.ThemeMode.SYSTEM)
+            }
+            val typo = applied.optJSONObject("typography")
+            if (typo != null) {
+                experienceStore.setDensity(
+                    if (typo.optString("density") == "compact") {
+                        LocalExperienceStore.Density.COMPACT
+                    } else {
+                        LocalExperienceStore.Density.COMFORTABLE
+                    },
+                )
+            }
+            val a11y = applied.optJSONObject("accessibility")
+            if (a11y != null) {
+                experienceStore.setHighContrast(a11y.optBoolean("highContrast"))
+                experienceStore.setReduceMotion(a11y.optBoolean("reduceMotion"))
+            }
+            val motion = applied.optJSONObject("motion")
+            if (motion != null) {
+                experienceStore.setLowPowerVisuals(motion.optBoolean("lowPowerVisuals"))
+                if (motion.optBoolean("reduceMotion")) experienceStore.setReduceMotion(true)
+            }
+            val nav = applied.optJSONObject("navigation")
+            if (nav != null) {
+                val order = nav.optJSONArray("order")
+                if (order != null) {
+                    val list = (0 until order.length()).map { order.getString(it) }
+                    experienceStore.setNavOrder(list)
+                }
+            }
+        }
+    }
+
+    private fun runPersonalConfig(api: ServerApi, json: JSONObject): JSONObject {
+        val out = when (json.getString("action")) {
+            "policy" -> api.get("/v1/experience/policy")
+            "get" -> api.get("/v1/experience/config")
+            "saveDraft" -> api.put(
+                "/v1/experience/config/draft",
+                json.optJSONObject("patch") ?: JSONObject(),
+            )
+            "cancelDraft" -> api.post("/v1/experience/config/draft/cancel", JSONObject())
+            "apply" -> {
+                val body = JSONObject()
+                if (json.has("name")) body.put("name", json.getString("name"))
+                if (json.has("patch")) body.put("patch", json.getJSONObject("patch"))
+                api.post("/v1/experience/config/apply", body)
+            }
+            "reset" -> api.post("/v1/experience/config/reset", JSONObject())
+            "preset" -> {
+                val id = java.net.URLEncoder.encode(json.getString("presetId"), "UTF-8")
+                api.post("/v1/experience/config/presets/$id", JSONObject())
+            }
+            "history" -> api.get("/v1/experience/config/history")
+            "restore" -> api.post(
+                "/v1/experience/config/history/${json.getString("snapshotId")}/restore",
+                JSONObject(),
+            )
+            "themes" -> api.get("/v1/experience/themes")
+            "saveTheme" -> api.post(
+                "/v1/experience/themes",
+                JSONObject().put("name", json.optString("name", "私人主题")),
+            )
+            "applyTheme" -> api.post(
+                "/v1/experience/themes/${json.getString("themeId")}/apply",
+                JSONObject(),
+            )
+            "deleteTheme" -> api.delete("/v1/experience/themes/${json.getString("themeId")}")
+            "exportPack" -> {
+                val name = json.optString("name")
+                val q = if (name.isBlank()) "" else "?name=${java.net.URLEncoder.encode(name, "UTF-8")}"
+                api.get("/v1/experience/theme-pack$q")
+            }
+            "importPack" -> api.post(
+                "/v1/experience/theme-pack/import",
+                JSONObject()
+                    .put("pack", json.optJSONObject("pack") ?: JSONObject())
+                    .put("apply", json.optBoolean("apply", false)),
+            )
+            "recover" -> api.post("/v1/experience/config/recover", JSONObject())
+            "diff" -> api.post(
+                "/v1/experience/config/diff",
+                JSONObject().put("other", json.optJSONObject("other") ?: JSONObject.NULL),
+            )
+            "design" -> {
+                val body = JSONObject().put("requirement", json.getString("requirement"))
+                val model = json.optString("model").trim()
+                if (model.isNotEmpty()) body.put("model", model)
+                api.post("/v1/experience/design", body)
+            }
+            else -> JSONObject().put("ok", false).put("code", "unknown_action")
+        }
+        if (json.optString("action") in setOf(
+                "get", "apply", "reset", "preset", "restore", "applyTheme", "recover", "importPack",
+            )
+        ) {
+            cacheAppliedConfig(out)
+        }
+        return out
     }
 
     private fun ensureChatSession(api: ChatApi): String {
@@ -1180,6 +1293,7 @@ class HostBridge(
             "approvals",
             "automation",
             "modules",
+            "personalConfig",
         )
     }
 }

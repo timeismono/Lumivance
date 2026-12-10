@@ -303,8 +303,15 @@ object ShellProjections {
             .put("lowPowerVisuals", experience.lowPowerVisuals())
             .put("density", experience.density().name)
             .put("navOrder", JSONArray(experience.navOrder()))
-            .put("navContract", JSONObject()
-                .put("editable", true)
-                .put("protected", JSONArray(listOf(LocalExperienceStore.PROTECTED_ME)))
-                .put("note", "U02 仅建立扩展契约；完整编辑器属 U06"))
+            .put("hiddenNav", JSONArray(experience.hiddenNav().toList()))
+            .put("homeSections", JSONArray(experience.homeSections()))
+            .put(
+                "navContract",
+                JSONObject()
+                    .put("editable", true)
+                    .put("protected", JSONArray(listOf(LocalExperienceStore.PROTECTED_ME)))
+                    .put("note", "U06 Personal Config · nav.me 不可隐藏 · 非云同步"),
+            )
+            .put("personalConfigEngine", true)
+            .put("cloudSync", false)
 }

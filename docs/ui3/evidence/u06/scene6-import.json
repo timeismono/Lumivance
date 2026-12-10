@@ -1,0 +1,5 @@
+{
+  "rejected": "POST /v1/experience/theme-pack/import 400 {\"code\":\"THEME_PACK_REJECTED\",\"reason\":\"forbidden_secret_in_pack\"}",
+  "previewImportOk": true,
+  "applyOnB": "Deep Ocean"
+}

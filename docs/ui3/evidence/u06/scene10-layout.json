@@ -1,0 +1,55 @@
+{
+  "page": "today",
+  "components": [
+    {
+      "id": "orb",
+      "type": "LumiOrb",
+      "size": "m",
+      "hidden": false,
+      "pinned": false,
+      "props": {}
+    },
+    {
+      "id": "greet",
+      "type": "DateGreeting",
+      "size": "wide",
+      "hidden": false,
+      "pinned": false,
+      "props": {}
+    },
+    {
+      "id": "todos",
+      "type": "TodayTodos",
+      "size": "wide",
+      "hidden": false,
+      "pinned": false,
+      "props": {}
+    },
+    {
+      "id": "sched",
+      "type": "ScheduleTimeline",
+      "size": "wide",
+      "hidden": false,
+      "pinned": false,
+      "props": {}
+    },
+    {
+      "id": "suggest",
+      "type": "LifeSuggestions",
+      "size": "m",
+      "hidden": false,
+      "pinned": false,
+      "props": {}
+    },
+    {
+      "id": "mod-studio",
+      "type": "PersonalModuleEntry",
+      "size": "m",
+      "hidden": false,
+      "pinned": false,
+      "props": {
+        "moduleId": "personal.personal_fishing_records"
+      }
+    }
+  ]
+}

@@ -186,4 +186,44 @@ class HostBridgeSchemaTest {
             ),
         )
     }
+
+    @Test
+    fun acceptsPersonalConfigActions() {
+        assertTrue(
+            HostBridgeSchema.validate(
+                "personalConfig",
+                JSONObject().put("action", "get"),
+            ),
+        )
+        assertTrue(
+            HostBridgeSchema.validate(
+                "personalConfig",
+                JSONObject()
+                    .put("action", "design")
+                    .put("requirement", "换成深海蓝主题"),
+            ),
+        )
+        assertTrue(
+            HostBridgeSchema.validate(
+                "personalConfig",
+                JSONObject()
+                    .put("action", "saveDraft")
+                    .put("patch", JSONObject().put("themeMode", "dark")),
+            ),
+        )
+        assertFalse(
+            HostBridgeSchema.validate(
+                "personalConfig",
+                JSONObject().put("action", "eval"),
+            ),
+        )
+        assertFalse(
+            HostBridgeSchema.validate(
+                "personalConfig",
+                JSONObject()
+                    .put("action", "design")
+                    .put("requirement", "x".repeat(2001)),
+            ),
+        )
+    }
 }

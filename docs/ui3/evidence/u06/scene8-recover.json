@@ -1,0 +1,149 @@
+{
+  "applied": {
+    "schemaVersion": "1.0.0",
+    "profileId": "36f9fb28-305c-4201-96d7-6f869524a6a1",
+    "ownerScope": "account_space",
+    "spaceId": "77749f0b-6f42-4fca-a206-2ef8bb82bbd9",
+    "themeMode": "system",
+    "themePresetId": "Living Light",
+    "colors": {
+      "background": "#e9ede8",
+      "primary": "#335e50",
+      "secondary": "#6caa92",
+      "card": "#f7f7f2",
+      "text": "#202925",
+      "border": "#c5d0c8",
+      "statusOk": "#3d8b6e",
+      "statusWarn": "#c9a227",
+      "statusDanger": "#c45c4a"
+    },
+    "material": {
+      "glassOpacity": 0.72,
+      "blurStrength": 18,
+      "shadow": 12,
+      "radius": 18,
+      "gradientStrength": 0.35,
+      "cardElevation": 2
+    },
+    "typography": {
+      "fontScale": 1,
+      "weightBoost": 0,
+      "lineHeight": 1.35,
+      "density": "comfortable",
+      "cardGap": 12
+    },
+    "orb": {
+      "preset": "Living Light",
+      "primary": "#6caa92",
+      "secondary": "#75c2d3",
+      "bandCount": 4,
+      "breath": 0.45,
+      "speed": 0.4,
+      "energyStyle": "soft",
+      "aurora": 0.3,
+      "quality": "medium",
+      "sizeScale": 1
+    },
+    "motion": {
+      "reduceMotion": false,
+      "lowPowerVisuals": false,
+      "speed": 1,
+      "haptic": false,
+      "pageTransition": "fade"
+    },
+    "layouts": [
+      {
+        "page": "today",
+        "components": [
+          {
+            "id": "orb",
+            "type": "LumiOrb",
+            "size": "m"
+          },
+          {
+            "id": "greet",
+            "type": "DateGreeting",
+            "size": "wide"
+          },
+          {
+            "id": "todos",
+            "type": "TodayTodos",
+            "size": "wide"
+          },
+          {
+            "id": "sched",
+            "type": "ScheduleTimeline",
+            "size": "wide"
+          },
+          {
+            "id": "suggest",
+            "type": "LifeSuggestions",
+            "size": "m"
+          }
+        ]
+      },
+      {
+        "page": "life",
+        "components": [
+          {
+            "id": "grid",
+            "type": "LifeModuleGrid",
+            "size": "wide"
+          }
+        ]
+      }
+    ],
+    "navigation": {
+      "order": [
+        "nav.today",
+        "nav.life",
+        "nav.assistant",
+        "nav.memory",
+        "nav.me"
+      ],
+      "labels": {},
+      "icons": {},
+      "hidden": [],
+      "defaultPage": "today",
+      "style": "gooey"
+    },
+    "modulePreferences": {
+      "hidden": [],
+      "order": [],
+      "favorites": [],
+      "pinned": [],
+      "categories": {},
+      "cardSize": {}
+    },
+    "aiPreferences": {
+      "detailLevel": "normal",
+      "language": "zh-CN",
+      "style": "warm",
+      "preferCards": true,
+      "memoryEnabledPref": null,
+      "contextScope": "standard",
+      "autonomy": "approve_each",
+      "weightsEffective": false
+    },
+    "interaction": {
+      "orbTap": "assistant",
+      "defaultAssistantMode": "text",
+      "homePrimaryAction": "open_assistant",
+      "quickPrompts": [
+        "今天有什么安排？",
+        "帮我整理待办"
+      ],
+      "favoriteModules": []
+    },
+    "accessibility": {
+      "highContrast": false,
+      "largeText": false,
+      "reduceMotion": false,
+      "minTouchTarget": true
+    },
+    "version": 1,
+    "updatedAt": "2026-12-10T03:37:42.283Z",
+    "status": "applied"
+  },
+  "recovered": true
+}

@@ -1,0 +1,71 @@
+[
+  {
+    "requirement": "把整体界面换成深海蓝色，并提高玻璃透明度。",
+    "generationSource": "heuristic",
+    "changeCount": 9,
+    "impact": {
+      "hidesEntries": [],
+      "touchesAccessibility": false,
+      "needsExtraPermission": false,
+      "restoreHint": "使用历史版本或恢复官方默认即可回退，不影响业务数据。"
+    }
+  },
+  {
+    "requirement": "让首页更简洁，把日程卡片放到最前面。",
+    "generationSource": "model",
+    "changeCount": 5,
+    "modelPreview": "{\"themePresetId\":\"deep-ocean\",\"layouts\":[{\"page\":\"today\",\"components\":[{\"id\":\"schedule\",\"type\":\"schedule\",\"size\":\"large\",\"hidden\":false}]}]}",
+    "impact": {
+      "hidesEntries": [],
+      "touchesAccessibility": false,
+      "needsExtraPermission": false,
+      "restoreHint": "使用历史版本或恢复官方默认即可回退，不影响业务数据。"
+    }
+  },
+  {
+    "requirement": "隐藏我不使用的旅行模块，把钓鱼记录固定到生活页。",
+    "generationSource": "heuristic",
+    "changeCount": 1,
+    "impact": {
+      "hidesEntries": [],
+      "touchesAccessibility": false,
+      "needsExtraPermission": false,
+      "restoreHint": "使用历史版本或恢复官方默认即可回退，不影响业务数据。"
+    }
+  },
+  {
+    "requirement": "减小生命球并降低动画强度。",
+    "generationSource": "model",
+    "changeCount": 7,
+    "modelPreview": "{\"orb\":{\"sizeScale\":0.75,\"breath\":0.5,\"speed\":0.4,\"aurora\":0.35}}",
+    "impact": {
+      "hidesEntries": [],
+      "touchesAccessibility": false,
+      "needsExtraPermission": false,
+      "restoreHint": "使用历史版本或恢复官方默认即可回退，不影响业务数据。"
+    }
+  },
+  {
+    "requirement": "让软件更适合大字号阅读，提高对比。",
+    "generationSource": "heuristic",
+    "changeCount": 4,
+    "impact": {
+      "hidesEntries": [],
+      "touchesAccessibility": true,
+      "needsExtraPermission": false,
+      "restoreHint": "使用历史版本或恢复官方默认即可回退，不影响业务数据。"
+    }
+  },
+  {
+    "requirement": "把卡片圆角加大一点，导航改成玻璃风格。",
+    "generationSource": "model",
+    "changeCount": 6,
+    "modelPreview": "{\"themePresetId\":\"deep-ocean\",\"material\":{\"glassOpacity\":0.72,\"blurStrength\":18,\"shadow\":0.18,\"radius\":20}}",
+    "impact": {
+      "hidesEntries": [],
+      "touchesAccessibility": false,
+      "needsExtraPermission": false,
+      "restoreHint": "使用历史版本或恢复官方默认即可回退，不影响业务数据。"
+    }
+  }
+]

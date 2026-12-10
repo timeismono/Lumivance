@@ -1,0 +1,37 @@
+{
+  "base": "http://127.0.0.1:3000",
+  "guestA": "77749f0b-6f42-4fca-a206-2ef8bb82bbd9",
+  "guestB": "6d9893aa-14d5-4ba2-828a-b44ef7b43591",
+  "designs": [
+    {
+      "requirement": "把整体界面换成深海蓝色，并提高玻璃透明度。",
+      "generationSource": "heuristic"
+    },
+    {
+      "requirement": "让首页更简洁，把日程卡片放到最前面。",
+      "generationSource": "model"
+    },
+    {
+      "requirement": "隐藏我不使用的旅行模块，把钓鱼记录固定到生活页。",
+      "generationSource": "heuristic"
+    },
+    {
+      "requirement": "减小生命球并降低动画强度。",
+      "generationSource": "model"
+    },
+    {
+      "requirement": "让软件更适合大字号阅读，提高对比。",
+      "generationSource": "heuristic"
+    },
+    {
+      "requirement": "把卡片圆角加大一点，导航改成玻璃风格。",
+      "generationSource": "model"
+    }
+  ],
+  "packSha256": "8c584a5524f400ecbb732532ef0e4c3a1dca19f1d36086267261422b084cd528",
+  "isolationOk": true,
+  "meProtected": true,
+  "cloudSyncClaimed": false,
+  "paymentsEnabled": false,
+  "finishedAt": "2026-12-10T03:37:47.481Z"
+}

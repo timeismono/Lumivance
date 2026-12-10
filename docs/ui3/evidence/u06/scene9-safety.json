@@ -1,0 +1,8 @@
+{
+  "hidden": [
+    "nav.life",
+    "nav.assistant",
+    "nav.memory"
+  ],
+  "meProtected": true
+}
