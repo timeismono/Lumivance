@@ -1,0 +1,5 @@
+{
+  "ok": false,
+  "code": "PROVIDER_UNSUPPORTED",
+  "message": "Image generation endpoint not available on configured gateway (404). Do not use stock photos as fake generations."
+}

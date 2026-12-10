@@ -1,0 +1,7 @@
+Invoke-WebRequest : Object reference not set to an instance of an object.
+At D:\Lumivance\tools\u041_ai_memory_tests.ps1:42 char:11
++ $stream = Invoke-WebRequest -Method Post -Uri "$Base/v1/chat/sessions ...
++           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [Invoke-WebRequest], NullReferenceException
+    + FullyQualifiedErrorId : System.NullReferenceException,Microsoft.PowerShell.Commands.InvokeWebRequestCommand
+ 

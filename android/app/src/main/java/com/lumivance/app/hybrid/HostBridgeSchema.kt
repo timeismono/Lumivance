@@ -11,6 +11,10 @@ object HostBridgeSchema {
         "token", "password", "secret", "apikey", "api_key", "authorization", "cookie",
     )
     private val VOICE_ACTIONS = setOf("start", "stop", "pause", "resume", "toggle", "query")
+    private val AUDIO_DIAG_ACTIONS = setOf(
+        "query", "snapshot", "startCapture", "stopCapture",
+        "startAsr", "stopAsr", "speak", "stopTts", "release",
+    )
     private val SANDBOX_COMPONENT_TYPES = setOf("title", "text", "list", "note")
     private val PROJECTION_RESOURCES = setOf("today", "life", "memory", "me", "experience")
     private val MODEL_CENTER_ACTIONS = setOf("listProviders", "listModels", "usage", "route")
@@ -75,6 +79,11 @@ object HostBridgeSchema {
                 mime.length <= 80
             }
             "clearAttachment" -> true
+            "audioDiag" -> {
+                val action = json.optString("action", "query")
+                action in AUDIO_DIAG_ACTIONS &&
+                    (!json.has("text") || json.optString("text").length <= 400)
+            }
             else -> false
         }
     }

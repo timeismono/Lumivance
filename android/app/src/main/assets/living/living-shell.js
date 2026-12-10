@@ -25,6 +25,24 @@
   };
   var modelCenter = { loading: false, error: null, data: null };
   var pendingAttachment = null;
+  var audioDiagUi = {
+    micPermission: null,
+    captureStatus: "idle",
+    sampleRate: 0,
+    channelCount: 0,
+    pcmValid: false,
+    frames: 0,
+    rms: 0,
+    asrAvailable: null,
+    asrStatus: "idle",
+    asrPartial: "",
+    asrFinal: "",
+    ttsReady: null,
+    ttsStatus: "idle",
+    audioFocus: "none",
+    lastError: "",
+    classificationHints: null,
+  };
 
   function host() {
     return window.LumivanceHost;
@@ -517,6 +535,7 @@
       '<div class="list">' +
       rowGo("settings", "外观与个性化", "主题 · 动效 · 高对比度", "appearance") +
       rowGo("spark", "模型中心", "Provider · 路由 · 用量（密钥不回传）", "modelCenter") +
+      rowGo("spark", "音频诊断", "内部测试 · PCM/ASR/TTS · 不存原始音频", "audioDiag") +
       rowGo("layers", "Agent 任务", "执行 · 审批 · 记录", "agent") +
       rowGo("grid", "Studio 创造", "私人模块 · 版本管理", "studio") +
       "</div>" +
@@ -604,6 +623,96 @@
     };
     renderers.modelCenter = renderModelCenter;
     return true;
+  }
+
+  function renderAudioDiag() {
+    var d = audioDiagUi;
+    var rmsPct = Math.round((Number(d.rms) || 0) * 100);
+    return (
+      '<div class="eyebrow">INTERNAL · AUDIO DIAG</div><h1>音频诊断</h1>' +
+      '<p class="muted">仅测试用。不默认录音、不保存原始 PCM、不展示凭证。与 Visual Lab 模拟隔离。</p>' +
+      '<div class="card" style="margin:12px 0">' +
+      "<div><strong>麦克风授权</strong> · " +
+      esc(String(d.micPermission)) +
+      "</div><div class=\"muted\">采集=" +
+      esc(d.captureStatus || "") +
+      " · " +
+      esc(String(d.sampleRate || 0)) +
+      "Hz · ch=" +
+      esc(String(d.channelCount || 0)) +
+      " · pcmValid=" +
+      esc(String(!!d.pcmValid)) +
+      " · frames=" +
+      esc(String(d.frames || 0)) +
+      '</div><div style="height:10px;border-radius:999px;background:rgba(0,0,0,.08);margin:10px 0;overflow:hidden">' +
+      '<div id="diagRmsBar" style="height:100%;width:' +
+      rmsPct +
+      '%;background:linear-gradient(90deg,#6db39a,#3d7a64)"></div></div>' +
+      "<div>RMS " +
+      rmsPct +
+      "%</div></div>" +
+      '<div class="card" style="margin:12px 0"><div><strong>ASR</strong> available=' +
+      esc(String(d.asrAvailable)) +
+      " · " +
+      esc(d.asrStatus || "") +
+      '</div><div class="muted">partial: ' +
+      esc(d.asrPartial || "—") +
+      "</div><div>final: " +
+      esc(d.asrFinal || "—") +
+      "</div></div>" +
+      '<div class="card" style="margin:12px 0"><div><strong>TTS</strong> ready=' +
+      esc(String(d.ttsReady)) +
+      " · " +
+      esc(d.ttsStatus || "") +
+      '</div><div class="muted">focus=' +
+      esc(d.audioFocus || "") +
+      "</div></div>" +
+      (d.lastError
+        ? '<div class="note" style="color:#a33">最近错误：' + esc(d.lastError) + "</div>"
+        : "") +
+      '<div class="prompt-actions" style="flex-wrap:wrap;gap:8px;margin-top:12px">' +
+      '<button class="primary" data-u02="adiag-capture">1. 采集 PCM</button>' +
+      '<button class="secondary" data-u02="adiag-stop-capture">停止采集</button>' +
+      '<button class="primary" data-u02="adiag-asr">2. ASR</button>' +
+      '<button class="secondary" data-u02="adiag-stop-asr">停止 ASR</button>' +
+      '<button class="primary" data-u02="adiag-tts">3. TTS</button>' +
+      '<button class="secondary" data-u02="adiag-stop-tts">停止 TTS</button>' +
+      '<button class="secondary" data-u02="adiag-refresh">刷新</button>' +
+      '<button class="secondary" data-u02="adiag-release">释放</button>' +
+      "</div>" +
+      '<p class="note">分类提示：A 宿主麦路由 · B 权限 · C AudioRecord 能量 · D SpeechRecognizer · E ASR 网络 · F TTS 引擎 · G 应用代码</p>' +
+      '<button class="secondary" style="width:100%;margin-top:10px" data-go="profile">返回我的</button>'
+    );
+  }
+
+  function applyAudioDiag(res) {
+    if (!res) return;
+    [
+      "micPermission",
+      "captureStatus",
+      "sampleRate",
+      "channelCount",
+      "pcmValid",
+      "frames",
+      "rms",
+      "asrAvailable",
+      "asrStatus",
+      "asrPartial",
+      "asrFinal",
+      "ttsReady",
+      "ttsStatus",
+      "audioFocus",
+      "lastError",
+      "classificationHints",
+    ].forEach(function (k) {
+      if (res[k] !== undefined && res[k] !== null) audioDiagUi[k] = res[k];
+    });
+    if (typeof res.audioLevel === "number") audioDiagUi.rms = res.audioLevel;
+    var bar = document.getElementById("diagRmsBar");
+    if (bar) bar.style.width = Math.round((Number(audioDiagUi.rms) || 0) * 100) + "%";
+    if (audioDiagUi.captureStatus === "recording" || audioDiagUi.asrStatus === "listening") {
+      publishLumiVoice("LISTENING", audioDiagUi.rms);
+    }
   }
 
   function renderModelCenter() {
@@ -921,6 +1030,55 @@
           });
         } else if (act === "model-refresh") {
           refreshModelCenter();
+        } else if (act === "adiag-capture") {
+          toast("将请求麦克风权限：仅用于诊断采集，不保存原始音频");
+          post({ type: "audioDiag", action: "startCapture" }, function (res) {
+            applyAudioDiag(res);
+            if (typeof state !== "undefined" && state.page === "audioDiag") safeRender(false);
+          });
+        } else if (act === "adiag-stop-capture") {
+          post({ type: "audioDiag", action: "stopCapture" }, function (res) {
+            applyAudioDiag(res);
+            publishLumiVoice("IDLE", 0);
+            if (typeof state !== "undefined" && state.page === "audioDiag") safeRender(false);
+          });
+        } else if (act === "adiag-asr") {
+          toast("ASR 诊断：依赖系统识别服务");
+          post({ type: "audioDiag", action: "startAsr" }, function (res) {
+            applyAudioDiag(res);
+            if (typeof state !== "undefined" && state.page === "audioDiag") safeRender(false);
+          });
+        } else if (act === "adiag-stop-asr") {
+          post({ type: "audioDiag", action: "stopAsr" }, function (res) {
+            applyAudioDiag(res);
+            if (typeof state !== "undefined" && state.page === "audioDiag") safeRender(false);
+          });
+        } else if (act === "adiag-tts") {
+          post(
+            { type: "audioDiag", action: "speak", text: "这是 Lumivance 中文语音合成诊断。" },
+            function (res) {
+              applyAudioDiag(res);
+              if (res && res.ttsStatus === "speaking") publishLumiVoice("SPEAKING", 0);
+              if (typeof state !== "undefined" && state.page === "audioDiag") safeRender(false);
+            },
+          );
+        } else if (act === "adiag-stop-tts") {
+          post({ type: "audioDiag", action: "stopTts" }, function (res) {
+            applyAudioDiag(res);
+            publishLumiVoice("IDLE", 0);
+            if (typeof state !== "undefined" && state.page === "audioDiag") safeRender(false);
+          });
+        } else if (act === "adiag-refresh") {
+          post({ type: "audioDiag", action: "query" }, function (res) {
+            applyAudioDiag(res);
+            if (typeof state !== "undefined" && state.page === "audioDiag") safeRender(false);
+          });
+        } else if (act === "adiag-release") {
+          post({ type: "audioDiag", action: "release" }, function (res) {
+            applyAudioDiag(res);
+            publishLumiVoice("IDLE", 0);
+            if (typeof state !== "undefined" && state.page === "audioDiag") safeRender(false);
+          });
         } else if (act === "uiplan-action") {
           var capId = el.getAttribute("data-capability") || "";
           var params = {};
@@ -1200,6 +1358,17 @@
     if (evt.type === "aiState") {
       publishLumiTask(String(evt.state || "IDLE").toUpperCase(), { reason: evt.reason });
     }
+    if (evt.type === "audioDiag") {
+      applyAudioDiag(evt);
+      if (typeof state !== "undefined" && state.page === "audioDiag") {
+        if (evt.reason === "rms" || evt.reason === "asr_rms") {
+          var bar2 = document.getElementById("diagRmsBar");
+          if (bar2) bar2.style.width = Math.round((Number(audioDiagUi.rms) || 0) * 100) + "%";
+        } else {
+          safeRender(false);
+        }
+      }
+    }
     if (evt.type === "attachment") {
       if (evt.ok && evt.status === "selected" && evt.attachment) {
         pendingAttachment = evt.attachment;
@@ -1348,8 +1517,20 @@
         "密钥永不回传 Web；仅 hasApiKey。",
       ]);
     }
+    if (!pages.some(function (p) {
+      return p[0] === "audioDiag";
+    })) {
+      pages.push([
+        "audioDiag",
+        "音频诊断",
+        "mic",
+        "PCM · ASR · TTS",
+        "内部测试；不存原始音频。",
+      ]);
+    }
     renderers.visualLab = visualLabPage;
     renderers.modelCenter = renderModelCenter;
+    renderers.audioDiag = renderAudioDiag;
     // Me → lab entry via settings patch
     var origProfile = renderers.profile;
     if (origProfile && !origProfile.__lumiPatched) {

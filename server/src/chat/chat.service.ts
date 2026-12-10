@@ -543,6 +543,64 @@ export class ChatService {
               requiresApproval: true,
             },
           },
+          {
+            id: 'btn2',
+            type: 'ButtonBlock',
+            source: 'system',
+            props: { label: '写入 Today 日程（需确认）' },
+            action: {
+              actionId: 'schedule.create',
+              capabilityId: 'schedule.create',
+              params: { title: '周末家庭活动' },
+              requiresApproval: true,
+            },
+          },
+        ],
+      };
+    }
+    if (/学习计划|七天|未来7天|未来七天/.test(userText)) {
+      return {
+        schemaVersion: '0.1.0',
+        planId: 'chat-study-7day',
+        source: 'model_heuristic',
+        components: [
+          {
+            id: 't1',
+            type: 'TextBlock',
+            source: 'estimate',
+            props: {
+              text: '已生成未来七天学习计划草案（时长为估算，需你确认后写入待办）。',
+            },
+          },
+          {
+            id: 'list1',
+            type: 'ListBlock',
+            source: 'estimate',
+            props: {
+              style: 'checklist',
+              items: [
+                'D1 明确目标与材料',
+                'D2 核心概念精读',
+                'D3 练习题 30 分钟',
+                'D4 错题复盘',
+                'D5 小结输出',
+                'D6 模拟检测',
+                'D7 复盘与调整',
+              ],
+            },
+          },
+          {
+            id: 'btn1',
+            type: 'ButtonBlock',
+            source: 'system',
+            props: { label: '确认创建「七天学习计划」待办' },
+            action: {
+              actionId: 'todo.create',
+              capabilityId: 'todo.create',
+              params: { title: '七天学习计划' },
+              requiresApproval: true,
+            },
+          },
         ],
       };
     }
@@ -550,6 +608,7 @@ export class ChatService {
       return {
         schemaVersion: '0.1.0',
         planId: 'chat-todo-summary',
+        source: 'auth_gated',
         components: [
           {
             id: 't1',
@@ -566,18 +625,18 @@ export class ChatService {
             props: {
               label: '待办完成率',
               value: '—',
-              note: '需授权 todo.query',
+              note: '需本机授权读取待办投影',
             },
           },
           {
             id: 'btn1',
             type: 'ButtonBlock',
             source: 'system',
-            props: { label: '授权读取待办并生成统计' },
+            props: { label: '保存「复盘一周待办」提醒到待办' },
             action: {
-              actionId: 'todo.query',
-              capabilityId: 'safe.query.status',
-              params: {},
+              actionId: 'todo.create',
+              capabilityId: 'todo.create',
+              params: { title: '复盘一周待办完成情况' },
               requiresApproval: true,
             },
           },

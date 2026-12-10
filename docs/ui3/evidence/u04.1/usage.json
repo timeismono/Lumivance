@@ -1,0 +1,47 @@
+{
+  "day": {
+    "windowStart": "2026-12-09T02:20:30.855Z",
+    "requestCount": 3,
+    "okCount": 3,
+    "failureCount": 0,
+    "promptTokens": 416,
+    "completionTokens": 891,
+    "totalTokens": 1307,
+    "usageUnknownCount": 2,
+    "avgLatencyMs": 8773,
+    "estimatedCostUsd": null,
+    "costNote": "Exact billing unavailable unless provider returns priced usage; totals may be incomplete"
+  },
+  "budget": {
+    "userId": "69428c70-25eb-4202-96eb-e3eb4f23b949",
+    "spaceId": "bd59f69e-d666-418a-aa41-637165009bc7",
+    "maxRequestsPerDay": null,
+    "maxTokensPerDay": null,
+    "warnAtRequestRatio": 0.8,
+    "updatedAt": "2026-12-10T02:20:30.856Z"
+  },
+  "gate": {
+    "allowed": true,
+    "summary": {
+      "windowStart": "2026-12-09T16:00:00Z",
+      "requestCount": 3,
+      "okCount": 3,
+      "failureCount": 0,
+      "promptTokens": 416,
+      "completionTokens": 891,
+      "totalTokens": 1307,
+      "usageUnknownCount": 2,
+      "avgLatencyMs": 8773,
+      "estimatedCostUsd": null,
+      "costNote": "Exact billing unavailable unless provider returns priced usage; totals may be incomplete"
+    },
+    "budget": {
+      "userId": "69428c70-25eb-4202-96eb-e3eb4f23b949",
+      "spaceId": "bd59f69e-d666-418a-aa41-637165009bc7",
+      "maxRequestsPerDay": null,
+      "maxTokensPerDay": null,
+      "warnAtRequestRatio": 0.8,
+      "updatedAt": "2026-12-10T02:20:30.856Z"
+    }
+  }
+}

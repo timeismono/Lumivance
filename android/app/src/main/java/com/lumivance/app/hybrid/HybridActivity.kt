@@ -53,8 +53,10 @@ class HybridActivity : ComponentActivity() {
     private lateinit var pendingStore: PendingCapabilityStore
     private lateinit var executor: CapabilityExecutor
     private lateinit var voice: VoiceSessionController
+    private lateinit var audioDiag: AudioDiagnosticController
     private lateinit var localLock: LocalLockStore
     private var pendingVoiceAfterPermission = false
+    private var pendingAudioDiagAction: String? = null
 
     private val approvalLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -111,8 +113,15 @@ class HybridActivity : ComponentActivity() {
             if (granted && pendingVoiceAfterPermission) {
                 pendingVoiceAfterPermission = false
                 pushHostEvent(voice.handle("start"))
+            } else if (granted && pendingAudioDiagAction != null) {
+                val action = pendingAudioDiagAction
+                pendingAudioDiagAction = null
+                if (::audioDiag.isInitialized && action != null) {
+                    pushHostEvent(audioDiag.handle(action).put("ok", true))
+                }
             } else if (!granted) {
                 pendingVoiceAfterPermission = false
+                pendingAudioDiagAction = null
                 pushHostEvent(
                     JSONObject()
                         .put("type", "voiceState")
@@ -125,6 +134,14 @@ class HybridActivity : ComponentActivity() {
                         .put("mode", "LIVE")
                         .put("audioLevel", 0)
                         .put("caption", "需要麦克风权限才能开始语音会话"),
+                )
+                pushHostEvent(
+                    JSONObject()
+                        .put("type", "audioDiag")
+                        .put("ok", false)
+                        .put("micPermission", false)
+                        .put("captureStatus", "permission_denied")
+                        .put("lastError", "RECORD_AUDIO denied by user"),
                 )
             }
         }
@@ -143,6 +160,9 @@ class HybridActivity : ComponentActivity() {
         executor = CapabilityExecutor(lifeStore, personalStore)
         localLock = LocalLockStore(applicationContext)
         voice = VoiceSessionController(applicationContext) { evt ->
+            runOnUiThread { pushHostEvent(evt) }
+        }
+        audioDiag = AudioDiagnosticController(applicationContext) { evt ->
             runOnUiThread { pushHostEvent(evt) }
         }
         voice.onFinalTranscript = { transcript ->
@@ -167,12 +187,43 @@ class HybridActivity : ComponentActivity() {
                 lifeStore.createTodo(title)
             }
         }
+        if (BuildConfig.DEBUG && intent?.getBooleanExtra(EXTRA_AUDIO_DIAG_AUTO, false) == true) {
+            window.decorView.postDelayed({
+                if (!::audioDiag.isInitialized) return@postDelayed
+                val start = audioDiag.handle("startCapture")
+                pushHostEvent(start.put("ok", true))
+                window.decorView.postDelayed({
+                    val snap = audioDiag.handle("query")
+                    val stop = audioDiag.handle("stopCapture")
+                    val asr = audioDiag.handle("startAsr")
+                    window.decorView.postDelayed({
+                        val asrSnap = audioDiag.handle("query")
+                        audioDiag.handle("stopAsr")
+                        val tts = audioDiag.handle("speak", "音频诊断自动播报")
+                        val report = JSONObject()
+                            .put("captureStart", start)
+                            .put("captureSnap", snap)
+                            .put("captureStop", stop)
+                            .put("asrStart", asr)
+                            .put("asrSnap", asrSnap)
+                            .put("tts", tts)
+                        runCatching {
+                            val f = java.io.File(filesDir, "u041-audio-diag.json")
+                            f.writeText(report.toString(2))
+                        }
+                        pushHostEvent(report.put("type", "audioDiagAuto"))
+                        audioDiag.handle("release")
+                    }, 2500)
+                }, 3500)
+            }, 1500)
+        }
 
         bridge = HostBridge(
             appContext = applicationContext,
             lifeStore = lifeStore,
             pendingStore = pendingStore,
             voice = voice,
+            audioDiag = audioDiag,
             personalStore = personalStore,
             memoryStore = LocalMemoryStore(applicationContext),
             homeStore = LocalHomeStore(applicationContext),
@@ -235,6 +286,9 @@ class HybridActivity : ComponentActivity() {
                 runOnUiThread {
                     if (page != "voice") {
                         voice.handle("stop")
+                    }
+                    if (page != "audioDiag" && ::audioDiag.isInitialized) {
+                        audioDiag.handle("release")
                     }
                 }
             },
@@ -374,11 +428,13 @@ class HybridActivity : ComponentActivity() {
 
     override fun onPause() {
         if (::voice.isInitialized) voice.handle("pause")
+        if (::audioDiag.isInitialized) audioDiag.handle("release")
         super.onPause()
     }
 
     override fun onStop() {
         if (::voice.isInitialized) voice.handle("stop")
+        if (::audioDiag.isInitialized) audioDiag.handle("release")
         // Local lock re-engages when leaving foreground; biometric ≠ server auth.
         val lock = com.lumivance.app.identity.LocalLockStore(applicationContext)
         if (lock.enabled) lock.markLocked()
@@ -424,7 +480,7 @@ class HybridActivity : ComponentActivity() {
                     )
                 }, 1200)
             }
-            "today", "life", "assistant", "memory", "profile", "appearance", "about", "privacy", "visualLab", "modelCenter" -> {
+            "today", "life", "assistant", "memory", "profile", "appearance", "about", "privacy", "visualLab", "modelCenter", "audioDiag" -> {
                 val page = open
                 webView?.postDelayed({
                     webView?.evaluateJavascript(
@@ -538,6 +594,29 @@ class HybridActivity : ComponentActivity() {
                     }
                 }
             }
+            if (json?.optString("type") == "audioDiag") {
+                val action = json.optString("action", "query")
+                if (action == "startCapture" || action == "startAsr") {
+                    val granted = ContextCompat.checkSelfPermission(
+                        this,
+                        Manifest.permission.RECORD_AUDIO,
+                    ) == PackageManager.PERMISSION_GRANTED
+                    if (!granted) {
+                        pendingAudioDiagAction = action
+                        micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                        replyProxy.postMessage(
+                            JSONObject()
+                                .put("type", "audioDiag")
+                                .put("ok", false)
+                                .put("micPermission", false)
+                                .put("captureStatus", "permission_needed")
+                                .put("lastError", "正在请求麦克风权限（诊断页，不默认录音）")
+                                .toString(),
+                        )
+                        return@addWebMessageListener
+                    }
+                }
+            }
             bridge.handle(raw) { response ->
                 runOnUiThread { replyProxy.postMessage(response) }
             }
@@ -645,6 +724,7 @@ class HybridActivity : ComponentActivity() {
 
     override fun onDestroy() {
         if (::voice.isInitialized) voice.release()
+        if (::audioDiag.isInitialized) audioDiag.release()
         webView?.apply {
             stopLoading()
             destroy()
@@ -662,5 +742,6 @@ class HybridActivity : ComponentActivity() {
         const val EXTRA_SEED_TODO = "seedTodo"
         const val EXTRA_SEED_TITLE = "seedTitle"
         const val EXTRA_FROM_IDENTITY = "fromIdentity"
+        const val EXTRA_AUDIO_DIAG_AUTO = "audioDiagAuto"
     }
 }

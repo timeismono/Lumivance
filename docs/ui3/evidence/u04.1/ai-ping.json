@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "model": "MiniMax-M3.1-Flash",
+  "content": "ok",
+  "usage": {
+    "promptTokens": 381,
+    "completionTokens": 14,
+    "totalTokens": 395
+  }
+}

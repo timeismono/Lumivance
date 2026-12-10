@@ -1,0 +1,46 @@
+=== GRANT RECORD_AUDIO ===
+
+
+      android.permission.RECORD_AUDIO
+        android.permission.RECORD_AUDIO: granted=true, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+
+
+=== SPEECH / TTS PACKAGES ===
+
+package:com.sohu.inputmethod.sogou.chuizi
+
+
+=== SETTINGS VOICE ===
+null
+
+null
+
+null
+
+=== INTENT RESOLVE RECOGNIZE ===
+No activities found
+
+No activity found
+
+=== TTS ENGINES ===
+
+
+
+=== AUDIO INPUT DUMP ===
+
+- zen mode:ZEN_MODE_OFF
+- Requested mode = MODE_NORMAL
+- Actual mode = MODE_NORMAL
+  mHdmiCecVolumeControlEnabled=false
+  mic mute FromSwitch=false FromRestrictions=false FromApi=false from system=false
+Audio event log: dynamic policy events (logged when command received by AudioService)
+RecordActivityMonitor dump time: 上午10:12:31
+Audio event log: recording activity received by AudioService
+  mScoAudioMode: SCO_MODE_VIRTUAL_CALL
+
+
+=== MUMU PROP ===
+V2344A
+
+12
+

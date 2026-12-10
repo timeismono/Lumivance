@@ -33,6 +33,7 @@ class HostBridge(
     private val lifeStore: LocalLifeStore,
     private val pendingStore: PendingCapabilityStore,
     private val voice: VoiceSessionController,
+    private val audioDiag: AudioDiagnosticController? = null,
     private val personalStore: LocalPersonalStore,
     private val memoryStore: LocalMemoryStore,
     private val homeStore: LocalHomeStore,
@@ -239,6 +240,23 @@ class HostBridge(
             "clearAttachment" -> {
                 pendingAttachment = null
                 reply(JSONObject().put("type", "attachment").put("ok", true).put("cleared", true).toString())
+            }
+            "audioDiag" -> {
+                val action = json.optString("action", "query")
+                val text = json.optString("text").ifBlank { null }
+                val diag = audioDiag
+                if (diag == null) {
+                    reply(
+                        JSONObject()
+                            .put("type", "audioDiag")
+                            .put("ok", false)
+                            .put("code", "DIAG_UNAVAILABLE")
+                            .toString(),
+                    )
+                } else {
+                    audit("ok", type, action)
+                    reply(diag.handle(action, text).put("ok", true).toString())
+                }
             }
             else -> reply(error("type_not_allowed"))
         }
@@ -853,6 +871,7 @@ class HostBridge(
             "modelCenter",
             "pickAttachment",
             "clearAttachment",
+            "audioDiag",
         )
     }
 }

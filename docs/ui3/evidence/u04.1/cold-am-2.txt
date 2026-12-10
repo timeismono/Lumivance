@@ -1,0 +1,8 @@
+Starting: Intent { cmp=com.lumivance.app/.hybrid.HybridActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 2989
+WaitTime: 2992
+Complete
+

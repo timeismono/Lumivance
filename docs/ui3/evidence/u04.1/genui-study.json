@@ -1,0 +1,117 @@
+{
+  "sessionId": "67300a5a-8573-4602-9301-a03012600dc4",
+  "model": "MiniMax-M3.1-Flash",
+  "routeReason": "system_default",
+  "routeSource": "system_default",
+  "message": {
+    "id": "6366ac6c-897b-4963-8c12-5de41e58ece2",
+    "role": "assistant",
+    "content": "当然可以。为了让计划真正可执行，请先告诉我以下信息：\n\n1. **学习科目和具体内容**\n2. **目标**：例如考试、竞赛、升学、证书或兴趣提升\n3. **当前基础**：零基础 / 入门 / 中等 / 冲刺\n4. **每天可用时间**：例如工作日1小时、周末4小时\n5. **使用的教材、课程或题库**\n6. **固定安排**：哪些时间段不方便学习\n\n如果你暂时不方便提供，我可以先按“**每天2小时、学习一个专题**”设计一份通用计划：\n\n| 天数 | 核心任务 | 具体安排 |\n|---|---|---|\n| 第1天 | 明确范围、诊断基础 | 列出7天要掌握的知识；完成一套基础题；记录错题和薄弱点 |\n| 第2天 | 建立知识框架 | 预习全部内容；整理概念、公式和章节结构；制定每日任务 |\n| 第3天 | 学习重点一 | 观看课程或阅读教材；完成练习；当天回顾知识点 |\n| 第4天 | 学习重点二 | 继续核心内容；做专项练习；整理易错点 |\n| 第5天 | 学习重点三 | 完成剩余内容；进行一次限时训练；分析失分原因 |\n| 第6天 | 综合强化 | 做一套综合题；集中攻克薄弱点；再次复习错题 |\n| 第7天 | 模拟与总结 | 进行模拟测试；复盘错题；总结知识框架；制定下一阶段计划 |\n\n### 每天2小时的参考时间表\n- **10分钟**：回忆前一天内容  \n- **45分钟**：学习新知识  \n- **10分钟**：休息  \n- **45分钟**：完成练习或真题  \n- **10分钟**：订正错题、记录收获  \n\n### 执行规则\n- 每完成一个任务就打勾，避免任务无限扩大。\n- 错题只记录“错因、正确方法、下次提醒”三项。\n- 每天结束前用一句话总结：**今天学会了什么、哪里仍不熟、明天先做什么**。\n- 如果某天时间不足，优先保留“核心学习＋错题复盘”，减少拓展内容。\n- 第七天不要只学习新内容，要以**检测、查漏补缺和总结**为主。\n\n你可以直接回复：  \n**“科目/内容＋目标＋当前基础＋每天可用时间＋教材”**，我就能把它细化成未来七天的具体日程。",
+    "model": "MiniMax-M3.1-Flash",
+    "source": "model",
+    "uiPlan": {
+      "schemaVersion": "0.1.0",
+      "planId": "chat-study-7day",
+      "source": "model_heuristic",
+      "components": [
+        {
+          "id": "t1",
+          "type": "TextBlock",
+          "source": "estimate",
+          "props": {
+            "text": "已生成未来七天学习计划草案（时长为估算，需你确认后写入待办）。"
+          }
+        },
+        {
+          "id": "list1",
+          "type": "ListBlock",
+          "source": "estimate",
+          "props": {
+            "style": "checklist",
+            "items": [
+              "D1 明确目标与材料",
+              "D2 核心概念精读",
+              "D3 练习题 30 分钟",
+              "D4 错题复盘",
+              "D5 小结输出",
+              "D6 模拟检测",
+              "D7 复盘与调整"
+            ]
+          }
+        },
+        {
+          "id": "btn1",
+          "type": "ButtonBlock",
+          "source": "system",
+          "props": {
+            "label": "确认创建「七天学习计划」待办"
+          },
+          "action": {
+            "actionId": "todo.create",
+            "capabilityId": "todo.create",
+            "params": {
+              "title": "七天学习计划"
+            },
+            "requiresApproval": true
+          }
+        }
+      ]
+    },
+    "createdAt": "2026-12-10T02:20:30.645Z"
+  },
+  "usage": {
+    "promptTokens": 416,
+    "completionTokens": 891,
+    "totalTokens": 1307
+  },
+  "toolSuggestion": null,
+  "uiPlan": {
+    "schemaVersion": "0.1.0",
+    "planId": "chat-study-7day",
+    "source": "model_heuristic",
+    "components": [
+      {
+        "id": "t1",
+        "type": "TextBlock",
+        "source": "estimate",
+        "props": {
+          "text": "已生成未来七天学习计划草案（时长为估算，需你确认后写入待办）。"
+        }
+      },
+      {
+        "id": "list1",
+        "type": "ListBlock",
+        "source": "estimate",
+        "props": {
+          "style": "checklist",
+          "items": [
+            "D1 明确目标与材料",
+            "D2 核心概念精读",
+            "D3 练习题 30 分钟",
+            "D4 错题复盘",
+            "D5 小结输出",
+            "D6 模拟检测",
+            "D7 复盘与调整"
+          ]
+        }
+      },
+      {
+        "id": "btn1",
+        "type": "ButtonBlock",
+        "source": "system",
+        "props": {
+          "label": "确认创建「七天学习计划」待办"
+        },
+        "action": {
+          "actionId": "todo.create",
+          "capabilityId": "todo.create",
+          "params": {
+            "title": "七天学习计划"
+          },
+          "requiresApproval": true
+        }
+      }
+    ]
+  },
+  "studioProposal": null
+}

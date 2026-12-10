@@ -1,0 +1,21 @@
+event: response.started
+data: {"conversationId":"851efec3-7d0e-4ed0-893c-e9723bb25052","requestId":"d671b28b-60f2-45f3-8f74-94722ac7d94e","sequence":1,"timestamp":"2026-12-10T02:20:04.018Z","model":"MiniMax-M3.1-Flash","source":"system_default"}
+
+event: response.route
+data: {"conversationId":"851efec3-7d0e-4ed0-893c-e9723bb25052","requestId":"d671b28b-60f2-45f3-8f74-94722ac7d94e","sequence":2,"timestamp":"2026-12-10T02:20:04.018Z","model":"MiniMax-M3.1-Flash","reason":"system_default","source":"system_default","providerId":"system.env"}
+
+event: route
+data: {"conversationId":"851efec3-7d0e-4ed0-893c-e9723bb25052","requestId":"d671b28b-60f2-45f3-8f74-94722ac7d94e","sequence":3,"timestamp":"2026-12-10T02:20:04.018Z","model":"MiniMax-M3.1-Flash","reason":"system_default"}
+
+event: response.text.delta
+data: {"conversationId":"851efec3-7d0e-4ed0-893c-e9723bb25052","requestId":"d671b28b-60f2-45f3-8f74-94722ac7d94e","sequence":4,"timestamp":"2026-12-10T02:20:07.721Z","text":"你好！我在这里。有什么我可以帮你的吗？"}
+
+event: delta
+data: {"conversationId":"851efec3-7d0e-4ed0-893c-e9723bb25052","requestId":"d671b28b-60f2-45f3-8f74-94722ac7d94e","sequence":5,"timestamp":"2026-12-10T02:20:07.721Z","text":"你好！我在这里。有什么我可以帮你的吗？"}
+
+event: response.completed
+data: {"conversationId":"851efec3-7d0e-4ed0-893c-e9723bb25052","requestId":"d671b28b-60f2-45f3-8f74-94722ac7d94e","sequence":6,"timestamp":"2026-12-10T02:20:07.927Z","message":{"id":"5233e2c2-8b07-41f8-974c-d13edae1398c","role":"assistant","content":"你好！我在这里。有什么我可以帮你的吗？","model":"MiniMax-M3.1-Flash","source":"model","requestId":"d671b28b-60f2-45f3-8f74-94722ac7d94e","createdAt":"2026-12-10T02:20:07.927Z"},"toolSuggestion":null,"uiPlan":null,"studioProposal":null}
+
+event: done
+data: {"conversationId":"851efec3-7d0e-4ed0-893c-e9723bb25052","requestId":"d671b28b-60f2-45f3-8f74-94722ac7d94e","sequence":7,"timestamp":"2026-12-10T02:20:07.927Z","message":{"id":"5233e2c2-8b07-41f8-974c-d13edae1398c","role":"assistant","content":"你好！我在这里。有什么我可以帮你的吗？","model":"MiniMax-M3.1-Flash","source":"model","requestId":"d671b28b-60f2-45f3-8f74-94722ac7d94e","createdAt":"2026-12-10T02:20:07.927Z"},"toolSuggestion":null,"uiPlan":null,"studioProposal":null}
+

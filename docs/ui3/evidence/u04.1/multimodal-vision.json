@@ -1,0 +1,5 @@
+{
+  "ok": false,
+  "code": "PROVIDER_UNSUPPORTED",
+  "message": "Vision/image-understanding path not verified on configured gateway yet."
+}

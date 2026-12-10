@@ -1,0 +1,31 @@
+{
+  "ok": false,
+  "issues": [
+    {
+      "code": "UNSUPPORTED_VERSION",
+      "message": "9.9.9"
+    },
+    {
+      "code": "UNKNOWN_TYPE",
+      "path": "x",
+      "message": "EvilScript",
+      "downgrade": "TextBlock"
+    }
+  ],
+  "normalized": {
+    "schemaVersion": "0.1.0",
+    "components": [
+      {
+        "id": "x",
+        "type": "TextBlock",
+        "source": "model",
+        "props": {
+          "text": "未知组件 EvilScript 已降级为文本。"
+        }
+      }
+    ]
+  },
+  "stats": {
+    "count": 1
+  }
+}
