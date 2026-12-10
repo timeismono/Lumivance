@@ -1,6 +1,7 @@
 package com.lumivance.app.identity
 
 import android.content.Context
+import com.lumivance.app.data.ServiceConnection
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 
@@ -41,6 +42,8 @@ class SecureSessionStore(context: Context) {
             ?: prefs.getString(KEY_TOKEN_LEGACY, null)
             ?: return null
         val expiresAt = prefs.getString(KEY_EXPIRES, null) ?: return null
+        val source = prefs.getString(KEY_SOURCE, "server") ?: "server"
+        if (source == "server" && prefs.getString(KEY_SERVER, null) != ServiceConnection.baseUrl) return null
         return Session(
             userId = userId,
             spaceId = spaceId,
@@ -49,7 +52,7 @@ class SecureSessionStore(context: Context) {
             expiresAt = expiresAt,
             refreshExpiresAt = prefs.getString(KEY_REFRESH_EXPIRES, null),
             kind = prefs.getString(KEY_KIND, "guest") ?: "guest",
-            source = prefs.getString(KEY_SOURCE, "server") ?: "server",
+            source = source,
             previousGuestSpaceId = prefs.getString(KEY_PREV_GUEST_SPACE, null),
             previousGuestAccessToken = prefs.getString(KEY_PREV_GUEST_ACCESS, null),
         )
@@ -66,6 +69,7 @@ class SecureSessionStore(context: Context) {
             .putString(KEY_REFRESH_EXPIRES, session.refreshExpiresAt)
             .putString(KEY_KIND, session.kind)
             .putString(KEY_SOURCE, session.source)
+            .putString(KEY_SERVER, ServiceConnection.baseUrl)
             .putString(KEY_PREV_GUEST_SPACE, session.previousGuestSpaceId)
             .putString(KEY_PREV_GUEST_ACCESS, session.previousGuestAccessToken)
             .apply()
@@ -85,6 +89,7 @@ class SecureSessionStore(context: Context) {
         private const val KEY_EXPIRES = "expiresAt"
         private const val KEY_REFRESH_EXPIRES = "refreshExpiresAt"
         private const val KEY_KIND = "kind"
+        private const val KEY_SERVER = "trustedServer"
         private const val KEY_SOURCE = "source"
         private const val KEY_PREV_GUEST_SPACE = "previousGuestSpaceId"
         private const val KEY_PREV_GUEST_ACCESS = "previousGuestAccessToken"

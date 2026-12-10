@@ -52,6 +52,10 @@ class IdentityBridge(
                 reply(JSONObject().put("type", "ack").put("opened", kind).toString())
             }
             "guestEnter" -> {
+                if (localLockStore?.requiresPrompt() == true) {
+                    reply(authError("LOCAL_LOCK_REQUIRED", "请先解锁生活空间"))
+                    return
+                }
                 audit("ok", type, null)
                 io.execute { reply(runGuestEnter()) }
             }
@@ -319,6 +323,11 @@ class IdentityBridge(
                 api.createGuest()
             } catch (e: Exception) {
                 Log.w(TAG, "guest API unavailable, local offline guest: ${e.message}")
+                if (sessionStore.read()?.source == "local_offline") {
+                    onEnterApp("local_offline")
+                    return JSONObject().put("type", "guestResult").put("ok", true)
+                        .put("source", "local_offline").put("allowLocal", true).toString()
+                }
                 api.localOfflineGuest()
             }
             val source = if (bundle.accessToken.startsWith("local.")) "local_offline" else "server"

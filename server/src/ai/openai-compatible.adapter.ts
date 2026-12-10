@@ -1,3 +1,21 @@
+import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+function reserveInternalCall() {
+  const directory = join(process.cwd(), 'data', 'internal-model-quota');
+  mkdirSync(directory, { recursive: true });
+  const file = join(directory, new Date().toISOString().slice(0, 10) + '.log');
+  let used = 0;
+  try {
+    used = readFileSync(file, 'utf8').length;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+  }
+  // Single local server process. Charge attempts before making the upstream call.
+  if (used >= 20) throw new Error('INTERNAL_MODEL_DAILY_LIMIT');
+  appendFileSync(file, '1');
+}
+
 export type ChatMessage = {
   role: 'system' | 'user' | 'assistant';
   content: string;
@@ -20,6 +38,7 @@ export type AiProviderConfig = {
   apiKey: string;
   defaultModel: string;
   timeoutMs?: number;
+  internalQuota?: boolean;
 };
 
 export class OpenAiCompatibleAdapter {
@@ -33,6 +52,7 @@ export class OpenAiCompatibleAdapter {
     maxTokens?: number;
     temperature?: number;
   }): Promise<ChatResult> {
+    if (this.config.internalQuota) reserveInternalCall();
     const model = params.model ?? this.config.defaultModel;
     const url = `${this.config.baseUrl.replace(/\/$/, '')}/chat/completions`;
     const controller = new AbortController();
@@ -44,6 +64,7 @@ export class OpenAiCompatibleAdapter {
     try {
       const response = await fetch(url, {
         method: 'POST',
+        redirect: 'error',
         headers: {
           Authorization: `Bearer ${this.config.apiKey}`,
           'Content-Type': 'application/json',
@@ -51,7 +72,7 @@ export class OpenAiCompatibleAdapter {
         body: JSON.stringify({
           model,
           messages: params.messages,
-          max_tokens: params.maxTokens ?? 256,
+          max_tokens: Math.min(params.maxTokens ?? 256, this.config.internalQuota ? 512 : Infinity),
           temperature: params.temperature ?? 0.2,
         }),
         signal: controller.signal,
@@ -96,10 +117,12 @@ export class OpenAiCompatibleAdapter {
     temperature?: number;
     signal?: AbortSignal;
   }): AsyncGenerator<{ delta?: string; model?: string; done?: boolean }> {
+    if (this.config.internalQuota) reserveInternalCall();
     const model = params.model ?? this.config.defaultModel;
     const url = `${this.config.baseUrl.replace(/\/$/, '')}/chat/completions`;
     const response = await fetch(url, {
       method: 'POST',
+      redirect: 'error',
       headers: {
         Authorization: `Bearer ${this.config.apiKey}`,
         'Content-Type': 'application/json',
@@ -107,7 +130,7 @@ export class OpenAiCompatibleAdapter {
       body: JSON.stringify({
         model,
         messages: params.messages,
-        max_tokens: params.maxTokens ?? 512,
+        max_tokens: Math.min(params.maxTokens ?? 512, this.config.internalQuota ? 512 : Infinity),
         temperature: params.temperature ?? 0.2,
         stream: true,
       }),

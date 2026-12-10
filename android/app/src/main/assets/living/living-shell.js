@@ -562,6 +562,7 @@
       : "";
     return (
       '<div class="segments"><button class="selected" data-go="assistant">对话</button><button data-go="agent">任务</button><button data-go="studio">创造</button></div>' +
+      '<div class="chips"><button class="chip" data-u02="history">对话历史</button><button class="chip" data-u02="new-chat">新对话</button></div>' +
       body +
       '<div class="prompt ' +
       (chatPending || chatStreaming ? "energy" : "") +
@@ -667,6 +668,7 @@
     var simple =
       '<div class="list">' +
       rowGo("settings", "外观与个性化", "换主题、字体与动效", "appearance") +
+      '<button class="secondary" data-u02="connection-settings">服务连接</button>' +
       rowGo("spark", "模型服务", "选择 AI 服务与回答偏好（密钥不会显示在此）", "modelCenter") +
       rowGo("shield", "隐私与数据", "授权范围 · 导出 · 清除", "privacy") +
       "</div>";
@@ -919,6 +921,7 @@
       body +
       '<div style="margin-top:14px;display:flex;gap:8px">' +
       '<button class="primary" data-u02="model-refresh" style="flex:1">刷新服务列表</button>' +
+      '<button class="secondary" data-u02="native-model-settings">配置模型</button>' +
       '<button class="secondary" data-go="profile">返回</button></div>' +
       (uxMode.advanced
         ? '<p class="note">开发者：只读代理 /v1/ai/center/* · hasApiKey 布尔值</p>'
@@ -1102,6 +1105,48 @@
       if (el.__u02) return;
       el.__u02 = true;
       el.addEventListener("click", function (ev) {
+        if (el.dataset.u02 === "history" || el.dataset.u02 === "new-chat") {
+          ev.preventDefault();
+          if (chatPending || chatStreaming) return;
+          var history = el.dataset.u02 === "history";
+          post({ type: "chatHistory", action: history ? "list" : "new" }, function (res) {
+            if (!res || !res.ok) { toast("请先连接服务端访客空间"); return; }
+            if (!history) { chat.length = 0; safeRender(false); return; }
+            var items = res.items || [];
+            if (!items.length) { toast("还没有对话历史"); return; }
+            var modal = document.createElement("div");
+            modal.className = "modal";
+            var panel = document.createElement("div");
+            panel.className = "sheet";
+            modal.appendChild(panel);
+            var close = document.createElement("button");
+            close.textContent = "关闭";
+            close.onclick = function () { modal.remove(); };
+            panel.appendChild(close);
+            items.forEach(function (item) {
+              var button = document.createElement("button");
+              button.className = "secondary";
+              button.textContent = (item.title || "对话") + " " + (item.updatedAt || "").replace("T", " ");
+              button.onclick = function () {
+                post({ type: "chatHistory", action: "open", id: item.id }, function (result) {
+                  if (!result || !result.ok) { toast("无法打开对话"); return; }
+                  chat.length = 0;
+                  (result.messages || []).forEach(function (message) { chat.push(message); });
+                  modal.remove();
+                  safeRender(false);
+                });
+              };
+              panel.appendChild(button);
+            });
+            document.body.appendChild(modal);
+          });
+          return;
+        }
+        if (el.dataset.u02 === "connection-settings" || el.dataset.u02 === "native-model-settings") {
+          ev.preventDefault();
+          post({ type: el.dataset.u02 === "connection-settings" ? "openConnectionSettings" : "openModelSettings" });
+          return;
+        }
         var act = el.getAttribute("data-u02");
         if (act === "todo-toggle") {
           var row = el.closest("[data-todo-id]");
@@ -2049,7 +2094,24 @@
   function patchNav() {
     if (typeof window.goTo !== "function") return;
     var orig = window.goTo;
+    var stack = [];
+    var roots = ["today", "life", "assistant", "memory", "profile"];
+    window.lumiBack = function () {
+      var modal = document.querySelector(".modal");
+      if (modal) { modal.remove(); return true; }
+      if (stack.length) {
+        orig(stack.pop());
+        post({ type: "pageChanged", page: state.page });
+        restoreScroll();
+        wireDom();
+        return true;
+      }
+      return false;
+    };
     window.goTo = function (page) {
+      if (!renderers[page] || page === state.page) return;
+      if (roots.indexOf(page) !== -1) stack = [];
+      else stack.push(state.page);
       saveScroll();
       orig(page);
       post({ type: "pageChanged", page: String(page || "") });

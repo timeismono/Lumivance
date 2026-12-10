@@ -20,11 +20,13 @@ class ServerApi(
     fun put(path: String, body: JSONObject = JSONObject()): JSONObject =
         request("PUT", path, body)
 
+    fun patch(path: String, body: JSONObject): JSONObject = request("PATCH", path, body)
+
     fun delete(path: String): JSONObject = request("DELETE", path, null)
 
     private fun request(method: String, path: String, body: JSONObject?): JSONObject {
         val url = URL(baseUrl.trimEnd('/') + path)
-        val conn = (url.openConnection() as HttpURLConnection).apply {
+        val conn = ServiceConnection.open(url).apply {
             requestMethod = method
             connectTimeout = 15_000
             readTimeout = 120_000

@@ -30,6 +30,7 @@ export class AiService implements OnModuleInit {
       ? new OpenAiCompatibleAdapter({
           baseUrl: this.env.baseUrl,
           apiKey: this.env.apiKey,
+          internalQuota: true,
           defaultModel: this.env.defaultModel,
         })
       : null;

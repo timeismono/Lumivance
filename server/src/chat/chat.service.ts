@@ -423,6 +423,7 @@ export class ChatService {
           providerKind: r.providerKind,
         };
       }
+      return { ok: false, reason: r.reason };
     }
     const decision = this.gatewayService.decideRoute(userId, 'text');
     return {

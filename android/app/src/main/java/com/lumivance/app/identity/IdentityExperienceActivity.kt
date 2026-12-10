@@ -19,7 +19,7 @@ import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
-import com.lumivance.app.BuildConfig
+import com.lumivance.app.data.ServiceConnection
 import com.lumivance.app.hybrid.HybridActivity
 import com.lumivance.app.ui.legal.LegalActivity
 import org.json.JSONObject
@@ -49,29 +49,10 @@ class IdentityExperienceActivity : FragmentActivity() {
         splash.setKeepOnScreenCondition { keepSplash }
 
         WindowCompat.setDecorFitsSystemWindows(window, true)
-        if (BuildConfig.DEBUG) {
-            WebView.setWebContentsDebuggingEnabled(true)
-        }
-
         onboarding = OnboardingStore(applicationContext)
         sessionStore = SecureSessionStore(applicationContext)
         localLock = LocalLockStore(applicationContext)
-
-        if (BuildConfig.DEBUG && intent?.getBooleanExtra(EXTRA_RESET_ONBOARDING, false) == true) {
-            onboarding.resetForDebug()
-            sessionStore.clear()
-            localLock.enabled = false
-            localLock.markLocked()
-        }
-
-        val apiBase = intent?.getStringExtra(EXTRA_API_BASE)?.ifBlank { null }
-            ?: BuildConfig.IDENTITY_API_BASE
-        if (!BuildConfig.DEBUG && apiBase.startsWith("http://")) {
-            Toast.makeText(this, "正式构建禁止明文 HTTP 身份接口", Toast.LENGTH_LONG).show()
-            finish()
-            return
-        }
-        val api = IdentityApi(apiBase)
+        val api = IdentityApi(ServiceConnection.baseUrl)
 
         bridge = IdentityBridge(
             appFilesDir = applicationContext.filesDir,
@@ -139,6 +120,7 @@ class IdentityExperienceActivity : FragmentActivity() {
         }
 
         val forceShow = intent?.getBooleanExtra(EXTRA_FORCE_SHOW, false) == true
+        window.decorView.postDelayed({ keepSplash = false }, 2000)
         if (!forceShow && onboarding.onboardingCompleted && sessionStore.read() != null) {
             bootstrapIo.execute {
                 val ok = bridge.ensureSessionFresh()
@@ -238,14 +220,7 @@ class IdentityExperienceActivity : FragmentActivity() {
 
             override fun onPageFinished(view: WebView, url: String) {
                 keepSplash = false
-                if (BuildConfig.DEBUG && intent?.getBooleanExtra(EXTRA_AUTO_GUEST, false) == true) {
-                    view.postDelayed({
-                        view.evaluateJavascript(
-                            "try{if(typeof requestGuestEntry==='function')requestGuestEntry();}catch(e){}",
-                            null,
-                        )
-                    }, 600)
-                }
+
             }
         }
 
@@ -294,10 +269,8 @@ class IdentityExperienceActivity : FragmentActivity() {
             wv,
             IdentityBridge.CHANNEL_NAME,
             setOf(IdentityBridge.ORIGIN),
-        ) { _, message, sourceOrigin, _, replyProxy ->
-            if (sourceOrigin.toString() != IdentityBridge.ORIGIN &&
-                !sourceOrigin.toString().startsWith(IdentityBridge.ORIGIN)
-            ) {
+        ) { _, message, sourceOrigin, isMainFrame, replyProxy ->
+            if (!isMainFrame || sourceOrigin.toString() != IdentityBridge.ORIGIN) {
                 replyProxy.postMessage(
                     JSONObject().put("type", "error").put("code", "origin_rejected").toString(),
                 )
@@ -338,10 +311,7 @@ class IdentityExperienceActivity : FragmentActivity() {
 
     companion object {
         const val EXTRA_FORCE_SHOW = "forceShow"
-        const val EXTRA_RESET_ONBOARDING = "resetOnboarding"
         const val EXTRA_ROUTE = "route"
-        const val EXTRA_API_BASE = "apiBase"
-        const val EXTRA_AUTO_GUEST = "autoGuest"
         const val EXTRA_THEME = "theme"
         const val EXTRA_REDUCE = "reduce"
         const val EXTRA_LARGE = "large"

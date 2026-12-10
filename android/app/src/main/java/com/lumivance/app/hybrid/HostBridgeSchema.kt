@@ -45,6 +45,7 @@ object HostBridgeSchema {
     fun validate(type: String, json: JSONObject): Boolean {
         if (type !in HostBridge.ALLOWED_TYPES) return false
         return when (type) {
+            "openConnectionSettings", "openModelSettings" -> json.length() == 1
             "ping", "ready", "openComposeLegacy", "openIdentity", "authSnapshot", "clearUiCache" -> true
             "pageChanged" -> {
                 val page = json.optString("page")
@@ -80,6 +81,13 @@ object HostBridgeSchema {
             "setExperienceFlag" -> {
                 json.optString("key") in setOf("reduceMotion", "highContrast", "lowPowerVisuals") &&
                     json.has("value")
+            }
+            "chatHistory" -> when (json.optString("action")) {
+                "list", "new" -> json.length() == 2
+                "open" -> json.length() == 3 && runCatching {
+                    java.util.UUID.fromString(json.getString("id")).toString() == json.getString("id")
+                }.getOrDefault(false)
+                else -> false
             }
             "assistantSend" -> {
                 val text = json.optString("text").trim()

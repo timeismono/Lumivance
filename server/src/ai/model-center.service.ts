@@ -157,6 +157,7 @@ export class ModelCenterService {
       const adapter = new OpenAiCompatibleAdapter({
         baseUrl: env.baseUrl,
         apiKey: env.apiKey,
+        internalQuota: true,
         defaultModel: env.defaultModel,
       });
       try {
@@ -466,6 +467,7 @@ export class ModelCenterService {
       return new OpenAiCompatibleAdapter({
         baseUrl: env.baseUrl,
         apiKey: env.apiKey,
+        internalQuota: true,
         defaultModel: env.defaultModel,
       }) as unknown as ProviderAdapter;
     }

@@ -81,8 +81,8 @@ const DB_FILE = join(DATA_DIR, 'providers.json');
 function masterKey(): Buffer {
   const raw =
     process.env.LUMIVANCE_AI_VAULT_KEY?.trim() ||
-    process.env.LUMIVANCE_AI_API_KEY?.trim() ||
-    'lumivance-dev-vault-key-not-for-production';
+    process.env.LUMIVANCE_AI_API_KEY?.trim();
+  if (!raw || raw.length < 24) throw new Error('AI credential vault is not securely configured');
   return createHash('sha256').update(raw).digest();
 }
 

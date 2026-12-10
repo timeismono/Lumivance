@@ -2,7 +2,7 @@ package com.lumivance.app.hybrid
 
 import android.content.Context
 import android.util.Log
-import com.lumivance.app.BuildConfig
+import com.lumivance.app.data.ServiceConnection
 import com.lumivance.app.data.ChatApi
 import com.lumivance.app.data.LocalExperienceStore
 import com.lumivance.app.data.LocalHomeStore
@@ -44,6 +44,7 @@ class HostBridge(
     private val sessionStore: SecureSessionStore,
     private val onboardingStore: OnboardingStore,
     private val localLockStore: LocalLockStore,
+    private val onOpenSettings: (Boolean) -> Unit = {},
     private val onOpenComposeLegacy: () -> Unit = {},
     private val onRequestApproval: (PendingCapabilityStore.Pending) -> Unit = {},
     private val onOpenIdentity: () -> Unit = {},
@@ -81,7 +82,19 @@ class HostBridge(
             reply(error("schema_invalid"))
             return
         }
+        if (localLockStore.requiresPrompt() && type !in setOf("ping", "ready", "pageChanged")) {
+            reply(error("LOCAL_LOCK_REQUIRED"))
+            return
+        }
         when (type) {
+            "openConnectionSettings", "openModelSettings" -> {
+                if (localLockStore.requiresPrompt()) {
+                    reply(error("LOCAL_LOCK_REQUIRED"))
+                } else {
+                    onOpenSettings(type == "openModelSettings")
+                    reply(JSONObject().put("ok", true).toString())
+                }
+            }
             "ping" -> {
                 audit("ok", type, null)
                 reply(
@@ -176,6 +189,7 @@ class HostBridge(
                 audit("ok", type, "$key=$value")
                 reply(JSONObject().put("type", "ack").put("key", key).put("value", value).toString())
             }
+            "chatHistory" -> io.execute { reply(runChatHistory(json)) }
             "assistantSend" -> {
                 val text = json.getString("text").trim()
                 val stream = json.optBoolean("stream", false)
@@ -331,10 +345,10 @@ class HostBridge(
 
     private fun requireServerApi(): Pair<ChatApi, String>? {
         val session = sessionStore.read()
-        if (session == null || session.source != "server" || session.accessToken.startsWith("local.")) {
+        if (localLockStore.requiresPrompt() || session == null || session.source != "server" || session.accessToken.startsWith("local.")) {
             return null
         }
-        return ChatApi(BuildConfig.IDENTITY_API_BASE, session.accessToken) to session.accessToken
+        return ChatApi(ServiceConnection.baseUrl, session.accessToken) to session.accessToken
     }
 
     private fun mergeServerModules(base: JSONObject): JSONObject {
@@ -378,7 +392,7 @@ class HostBridge(
             return null
         }
         if (localLockStore.requiresPrompt()) return null
-        return ServerApi(BuildConfig.IDENTITY_API_BASE, session.accessToken)
+        return ServerApi(ServiceConnection.baseUrl, session.accessToken)
     }
 
     private fun projectServerResource(resource: String): JSONObject {
@@ -742,12 +756,47 @@ class HostBridge(
         return out
     }
 
+    private fun runChatHistory(json: JSONObject): String {
+        val api = requireServerApi()?.first ?: return error("AUTH_REQUIRED")
+        return runCatching {
+            val result = JSONObject().put("ok", true)
+            when (json.optString("action")) {
+                "new" -> chatSessionId = null
+                "list" -> {
+                    val entries = api.listSessions()
+                    val rows = JSONArray()
+                    for (i in 0 until entries.length()) {
+                        val item = entries.optJSONObject(i) ?: continue
+                        rows.put(JSONObject().put("id", item.optString("id"))
+                            .put("updatedAt", item.optString("updatedAt").take(16)).put("title", item.optString("title").take(80)))
+                    }
+                    result.put("items", rows)
+                }
+                "open" -> {
+                    val id = json.getString("id")
+                    val session = api.getSession(id)
+                    val source = session.optJSONArray("messages") ?: JSONArray()
+                    val messages = JSONArray()
+                    for (i in 0 until source.length()) {
+                        val message = source.optJSONObject(i) ?: continue
+                        val role = message.optString("role")
+                        if (role == "user" || role == "assistant") {
+                            messages.put(JSONObject().put("role", role).put("text", message.optString("content")))
+                        }
+                    }
+                    chatSessionId = id
+                    result.put("messages", messages)
+                }
+            }
+            result.toString()
+        }.getOrElse { error("HISTORY_UNAVAILABLE") }
+    }
+
     private fun ensureChatSession(api: ChatApi): String {
         var sid = chatSessionId
         if (sid.isNullOrBlank()) {
-            sid = api.createSession("Lumivance Assistant").optString("id").ifBlank {
-                api.createSession("Lumivance Assistant").optString("sessionId")
-            }
+            val created = api.createSession("Lumivance Assistant")
+            sid = created.optString("id").ifBlank { created.optString("sessionId") }
             if (sid.isBlank()) throw IllegalStateException("no session id")
             chatSessionId = sid
         }
@@ -1283,8 +1332,11 @@ class HostBridge(
             "clearUiCache",
             "setExperienceFlag",
             "assistantSend",
+            "chatHistory",
             "assistantStream",
             "modelCenter",
+            "openConnectionSettings",
+            "openModelSettings",
             "pickAttachment",
             "clearAttachment",
             "audioDiag",

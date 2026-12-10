@@ -17,7 +17,7 @@ export function loadAiEnv(): AiEnvConfig {
     .filter(Boolean);
 
   return {
-    configured: Boolean(baseUrl && apiKey),
+    configured: process.env.LUMIVANCE_INTERNAL_MODEL_ENABLED === "true" && Boolean(baseUrl && apiKey),
     baseUrl,
     apiKey,
     defaultModel,

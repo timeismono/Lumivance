@@ -1,8 +1,20 @@
+import java.net.URI
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+val internalApiBase = providers.gradleProperty("lumivanceApiBase").orElse("http://127.0.0.1:3000").get()
+val internalApiUri = URI(internalApiBase)
+require(
+    internalApiUri.host != null && internalApiUri.rawUserInfo == null &&
+        internalApiUri.rawQuery == null && internalApiUri.rawFragment == null &&
+        internalApiUri.path in listOf("", "/") &&
+        (internalApiUri.scheme == "https" ||
+            (internalApiUri.scheme == "http" && internalApiUri.host in setOf("127.0.0.1", "10.0.2.2")))
+) { "Use an HTTPS origin or a supported local development endpoint" }
 
 android {
     namespace = "com.lumivance.app"
@@ -12,18 +24,18 @@ android {
         applicationId = "com.lumivance.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 33
-        versionName = "1.0.0-rc.1"
+        versionCode = 34
+        versionName = "1.0.0-g01"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "DESIGN_GALLERY_ENABLED", "false")
         // Debug/emulator loopback; physical devices override via debug extras if needed.
-        buildConfigField("String", "IDENTITY_API_BASE", "\"http://10.0.2.2:3000\"")
+        buildConfigField("String", "IDENTITY_API_BASE", "\"$internalApiBase\"")
     }
 
     buildTypes {
         debug {
             buildConfigField("boolean", "DESIGN_GALLERY_ENABLED", "true")
-            buildConfigField("String", "IDENTITY_API_BASE", "\"http://10.0.2.2:3000\"")
+            buildConfigField("String", "IDENTITY_API_BASE", "\"$internalApiBase\"")
         }
         release {
             isMinifyEnabled = false

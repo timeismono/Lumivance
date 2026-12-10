@@ -41,7 +41,7 @@ class UiSchemaApi(
 
     private fun open(path: String, method: String): HttpURLConnection {
         val url = URL(baseUrl.trimEnd('/') + path)
-        return (url.openConnection() as HttpURLConnection).apply {
+        return ServiceConnection.open(url).apply {
             requestMethod = method
             connectTimeout = 15_000
             readTimeout = 60_000

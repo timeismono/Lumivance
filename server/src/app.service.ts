@@ -9,6 +9,7 @@ export class AppService {
     return {
       status: 'ok',
       service: 'lumivance-server',
+      version: process.env.npm_package_version ?? require('../package.json').version,
       timestamp: new Date().toISOString(),
       requestId:
         requestId && requestId.trim().length > 0 ? requestId : randomUUID(),

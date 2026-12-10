@@ -1,5 +1,7 @@
 package com.lumivance.app.identity
 
+import com.lumivance.app.data.ServiceConnection
+
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -190,10 +192,10 @@ class IdentityApi(
         body: JSONObject?,
     ): JSONObject {
         val url = URL(baseUrl.trimEnd('/') + path)
-        val conn = (url.openConnection() as HttpURLConnection).apply {
+        val conn = ServiceConnection.open(url).apply {
             requestMethod = method
-            connectTimeout = 8_000
-            readTimeout = 15_000
+            connectTimeout = 3_000
+            readTimeout = 5_000
             if (bearer != null) setRequestProperty("Authorization", "Bearer $bearer")
             if (body != null) {
                 doOutput = true

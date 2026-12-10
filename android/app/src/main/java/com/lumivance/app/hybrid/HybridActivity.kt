@@ -21,12 +21,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.webkit.WebViewAssetLoader
-import androidx.webkit.WebViewClientCompat
+import android.webkit.WebViewClient
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import com.lumivance.app.BuildConfig
+import com.lumivance.app.data.ServiceConnection
 import com.lumivance.app.MainActivity
 import com.lumivance.app.data.LocalExperienceStore
 import com.lumivance.app.data.LocalHomeStore
@@ -48,6 +48,7 @@ class HybridActivity : ComponentActivity() {
 
     private var webView: WebView? = null
     private lateinit var bridge: HostBridge
+    private var openedSpace: String? = null
     private lateinit var lifeStore: LocalLifeStore
     private lateinit var personalStore: LocalPersonalStore
     private lateinit var pendingStore: PendingCapabilityStore
@@ -62,6 +63,8 @@ class HybridActivity : ComponentActivity() {
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             val requestId = result.data?.getStringExtra(ApprovalActivity.EXTRA_REQUEST_ID).orEmpty()
             if (requestId.isBlank()) return@registerForActivityResult
+            val active = SecureSessionStore(applicationContext).read()
+            if (active?.spaceId != openedSpace || localLock.requiresPrompt()) return@registerForActivityResult
             val pending = pendingStore.get(requestId) ?: return@registerForActivityResult
             if (result.resultCode == Activity.RESULT_OK) {
                 val params = JSONObject(pending.paramsJson)
@@ -69,13 +72,13 @@ class HybridActivity : ComponentActivity() {
                 // Also attempt server Capability Gateway when session is available (U05.1 dual-write).
                 Thread {
                     runCatching {
-                        val session = SecureSessionStore(applicationContext).read()
+                        val session = active
                         if (session != null &&
                             session.source == "server" &&
                             !session.accessToken.startsWith("local.")
                         ) {
                             val api = com.lumivance.app.data.ServerApi(
-                                BuildConfig.IDENTITY_API_BASE,
+                                ServiceConnection.baseUrl,
                                 session.accessToken,
                             )
                             val issued = api.post(
@@ -181,13 +184,22 @@ class HybridActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        if (BuildConfig.DEBUG) {
-            WebView.setWebContentsDebuggingEnabled(true)
+        val session = SecureSessionStore(applicationContext).read()
+        if (session == null) {
+            startActivity(Intent(this, com.lumivance.app.identity.IdentityExperienceActivity::class.java))
+            finish()
+            return
         }
-
-        lifeStore = LocalLifeStore(applicationContext)
-        personalStore = LocalPersonalStore(applicationContext)
-        pendingStore = PendingCapabilityStore(applicationContext)
+        openedSpace = session.spaceId
+        // RC.1 stored offline records under device-wide names. Keep them accessible only offline.
+        val contentContext = if (session.source == "local_offline") applicationContext
+        else object : android.content.ContextWrapper(applicationContext) {
+            override fun getSharedPreferences(name: String, mode: Int): android.content.SharedPreferences =
+                super.getSharedPreferences("$name.space.${session.userId}.${session.spaceId}", mode)
+        }
+        lifeStore = LocalLifeStore(contentContext)
+        personalStore = LocalPersonalStore(contentContext)
+        pendingStore = PendingCapabilityStore(contentContext)
         executor = CapabilityExecutor(lifeStore, personalStore)
         localLock = LocalLockStore(applicationContext)
         voice = VoiceSessionController(applicationContext) { evt ->
@@ -212,43 +224,6 @@ class HybridActivity : ComponentActivity() {
                 }
             }
         }
-        if (BuildConfig.DEBUG && intent?.getBooleanExtra(EXTRA_SEED_TODO, false) == true) {
-            val title = intent.getStringExtra(EXTRA_SEED_TITLE)?.ifBlank { null } ?: "P2 本机投影验证"
-            if (lifeStore.todayTodos().none { it.title == title }) {
-                lifeStore.createTodo(title)
-            }
-        }
-        if (BuildConfig.DEBUG && intent?.getBooleanExtra(EXTRA_AUDIO_DIAG_AUTO, false) == true) {
-            window.decorView.postDelayed({
-                if (!::audioDiag.isInitialized) return@postDelayed
-                val start = audioDiag.handle("startCapture")
-                pushHostEvent(start.put("ok", true))
-                window.decorView.postDelayed({
-                    val snap = audioDiag.handle("query")
-                    val stop = audioDiag.handle("stopCapture")
-                    val asr = audioDiag.handle("startAsr")
-                    window.decorView.postDelayed({
-                        val asrSnap = audioDiag.handle("query")
-                        audioDiag.handle("stopAsr")
-                        val tts = audioDiag.handle("speak", "音频诊断自动播报")
-                        val report = JSONObject()
-                            .put("captureStart", start)
-                            .put("captureSnap", snap)
-                            .put("captureStop", stop)
-                            .put("asrStart", asr)
-                            .put("asrSnap", asrSnap)
-                            .put("tts", tts)
-                        runCatching {
-                            val f = java.io.File(filesDir, "u041-audio-diag.json")
-                            f.writeText(report.toString(2))
-                        }
-                        pushHostEvent(report.put("type", "audioDiagAuto"))
-                        audioDiag.handle("release")
-                    }, 2500)
-                }, 3500)
-            }, 1500)
-        }
-
         bridge = HostBridge(
             appContext = applicationContext,
             lifeStore = lifeStore,
@@ -256,14 +231,22 @@ class HybridActivity : ComponentActivity() {
             voice = voice,
             audioDiag = audioDiag,
             personalStore = personalStore,
-            memoryStore = LocalMemoryStore(applicationContext),
-            homeStore = LocalHomeStore(applicationContext),
-            sensitiveStore = LocalSensitiveStore(applicationContext),
-            modulesStore = LocalModulesStore(applicationContext),
-            experienceStore = LocalExperienceStore(applicationContext),
+            memoryStore = LocalMemoryStore(contentContext),
+            homeStore = LocalHomeStore(contentContext),
+            sensitiveStore = LocalSensitiveStore(contentContext),
+            modulesStore = LocalModulesStore(contentContext),
+            experienceStore = LocalExperienceStore(contentContext),
             sessionStore = SecureSessionStore(applicationContext),
             onboardingStore = OnboardingStore(applicationContext),
             localLockStore = localLock,
+            onOpenSettings = { model ->
+                runOnUiThread {
+                    if (!localLock.requiresPrompt()) {
+                        val settings = CoreSettings(this, localLock)
+                        if (model) settings.models() else settings.connection()
+                    }
+                }
+            },
             onOpenComposeLegacy = {
                 startActivity(Intent(this, MainActivity::class.java))
             },
@@ -363,7 +346,7 @@ class HybridActivity : ComponentActivity() {
             ),
         )
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
@@ -417,7 +400,7 @@ class HybridActivity : ComponentActivity() {
                 return true
             }
         }
-        wv.webViewClient = object : WebViewClientCompat() {
+        wv.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(
                 view: WebView,
                 request: WebResourceRequest,
@@ -428,7 +411,24 @@ class HybridActivity : ComponentActivity() {
                 request: WebResourceRequest,
             ): Boolean = request.url.host != HostBridge.ASSET_HOST
 
+            override fun onReceivedError(
+                view: WebView,
+                request: WebResourceRequest,
+                error: android.webkit.WebResourceError,
+            ) {
+                if (request.isForMainFrame && !isFinishing) {
+                    android.app.AlertDialog.Builder(this@HybridActivity)
+                        .setTitle("生活空间暂时无法打开")
+                        .setMessage("可以重新加载，或检查本机服务。")
+                        .setPositiveButton("重新加载") { _, _ -> view.loadUrl(HostBridge.ENTRY_URL) }
+                        .setNeutralButton("检查连接") { _, _ -> CoreSettings(this@HybridActivity, localLock).connection() }
+                        .setNegativeButton("退出") { _, _ -> finish() }
+                        .show()
+                }
+            }
+
             override fun onPageFinished(view: WebView, url: String) {
+                if (url != HostBridge.ENTRY_URL) return
                 injectOverlay(view)
                 view.postDelayed({ pushAllProjections(view) }, 150)
                 view.postDelayed({ pushAllProjections(view) }, 700)
@@ -442,7 +442,13 @@ class HybridActivity : ComponentActivity() {
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
                     val w = webView
-                    if (w != null && w.canGoBack()) w.goBack() else finish()
+                    if (w == null) {
+                        finish()
+                    } else {
+                        w.evaluateJavascript("window.lumiBack ? window.lumiBack() : false") {
+                            if (it != "true" && !isFinishing) finish()
+                        }
+                    }
                 }
             },
         )
@@ -474,6 +480,12 @@ class HybridActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (isFinishing) return
+        if (SecureSessionStore(applicationContext).read()?.spaceId != openedSpace) {
+            startActivity(Intent(this, com.lumivance.app.identity.IdentityExperienceActivity::class.java))
+            finish()
+            return
+        }
         val lock = com.lumivance.app.identity.LocalLockStore(applicationContext)
         if (lock.requiresPrompt()) {
             startActivity(
@@ -585,10 +597,8 @@ class HybridActivity : ComponentActivity() {
             wv,
             HostBridge.CHANNEL_NAME,
             setOf(HostBridge.ORIGIN),
-        ) { _, message, sourceOrigin, _, replyProxy ->
-            if (sourceOrigin.toString() != HostBridge.ORIGIN &&
-                !sourceOrigin.toString().startsWith(HostBridge.ORIGIN)
-            ) {
+        ) { _, message, sourceOrigin, isMainFrame, replyProxy ->
+            if (!isMainFrame || sourceOrigin.toString() != HostBridge.ORIGIN) {
                 replyProxy.postMessage(
                     JSONObject().put("type", "error").put("code", "origin_rejected").toString(),
                 )
