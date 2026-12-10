@@ -1,0 +1,84 @@
+{
+  "serial": "127.0.0.1:16384",
+  "activity": "com.lumivance.app/.hybrid.HybridActivity",
+  "n": 10,
+  "medianMs": 2709,
+  "p90Ms": 4676,
+  "maxMs": 5303,
+  "minMs": 1690,
+  "meanMs": 3220,
+  "samples": [
+    {
+      "i": 1,
+      "totalTimeMs": 5303,
+      "waitTimeMs": 5326,
+      "thisTimeMs": null,
+      "raw": "Starting: Intent { cmp=com.lumivance.app/.hybrid.HybridActivity }\r\nStatus: ok\r\nLaunchState: COLD\r\nActivity: com.lumivance.app/.hybrid.HybridActivity\r\nTotalTime: 5303\r\nWaitTime: 5326\r\nComplete\r\n"
+    },
+    {
+      "i": 2,
+      "totalTimeMs": 4676,
+      "waitTimeMs": 4699,
+      "thisTimeMs": null,
+      "raw": "Starting: Intent { cmp=com.lumivance.app/.hybrid.HybridActivity }\r\nStatus: ok\r\nLaunchState: COLD\r\nActivity: com.lumivance.app/.hybrid.HybridActivity\r\nTotalTime: 4676\r\nWaitTime: 4699\r\nComplete\r\n"
+    },
+    {
+      "i": 3,
+      "totalTimeMs": 1956,
+      "waitTimeMs": 1960,
+      "thisTimeMs": null,
+      "raw": "Starting: Intent { cmp=com.lumivance.app/.hybrid.HybridActivity }\r\nStatus: ok\r\nLaunchState: COLD\r\nActivity: com.lumivance.app/.hybrid.HybridActivity\r\nTotalTime: 1956\r\nWaitTime: 1960\r\nComplete\r\n"
+    },
+    {
+      "i": 4,
+      "totalTimeMs": 4121,
+      "waitTimeMs": 4356,
+      "thisTimeMs": null,
+      "raw": "Starting: Intent { cmp=com.lumivance.app/.hybrid.HybridActivity }\r\nStatus: ok\r\nLaunchState: COLD\r\nActivity: com.lumivance.app/.hybrid.HybridActivity\r\nTotalTime: 4121\r\nWaitTime: 4356\r\nComplete\r\n"
+    },
+    {
+      "i": 5,
+      "totalTimeMs": 3419,
+      "waitTimeMs": 3462,
+      "thisTimeMs": null,
+      "raw": "Starting: Intent { cmp=com.lumivance.app/.hybrid.HybridActivity }\r\nStatus: ok\r\nLaunchState: COLD\r\nActivity: com.lumivance.app/.hybrid.HybridActivity\r\nTotalTime: 3419\r\nWaitTime: 3462\r\nComplete\r\n"
+    },
+    {
+      "i": 6,
+      "totalTimeMs": 2709,
+      "waitTimeMs": 2714,
+      "thisTimeMs": null,
+      "raw": "Starting: Intent { cmp=com.lumivance.app/.hybrid.HybridActivity }\r\nStatus: ok\r\nLaunchState: COLD\r\nActivity: com.lumivance.app/.hybrid.HybridActivity\r\nTotalTime: 2709\r\nWaitTime: 2714\r\nComplete\r\n"
+    },
+    {
+      "i": 7,
+      "totalTimeMs": 2359,
+      "waitTimeMs": 2366,
+      "thisTimeMs": null,
+      "raw": "Starting: Intent { cmp=com.lumivance.app/.hybrid.HybridActivity }\r\nStatus: ok\r\nLaunchState: COLD\r\nActivity: com.lumivance.app/.hybrid.HybridActivity\r\nTotalTime: 2359\r\nWaitTime: 2366\r\nComplete\r\n"
+    },
+    {
+      "i": 8,
+      "totalTimeMs": 1690,
+      "waitTimeMs": 1695,
+      "thisTimeMs": null,
+      "raw": "Starting: Intent { cmp=com.lumivance.app/.hybrid.HybridActivity }\r\nStatus: ok\r\nLaunchState: COLD\r\nActivity: com.lumivance.app/.hybrid.HybridActivity\r\nTotalTime: 1690\r\nWaitTime: 1695\r\nComplete\r\n"
+    },
+    {
+      "i": 9,
+      "totalTimeMs": 3470,
+      "waitTimeMs": 3485,
+      "thisTimeMs": null,
+      "raw": "Starting: Intent { cmp=com.lumivance.app/.hybrid.HybridActivity }\r\nStatus: ok\r\nLaunchState: COLD\r\nActivity: com.lumivance.app/.hybrid.HybridActivity\r\nTotalTime: 3470\r\nWaitTime: 3485\r\nComplete\r\n"
+    },
+    {
+      "i": 10,
+      "totalTimeMs": 2499,
+      "waitTimeMs": 2510,
+      "thisTimeMs": null,
+      "raw": "Starting: Intent { cmp=com.lumivance.app/.hybrid.HybridActivity }\r\nStatus: ok\r\nLaunchState: COLD\r\nActivity: com.lumivance.app/.hybrid.HybridActivity\r\nTotalTime: 2499\r\nWaitTime: 2510\r\nComplete\r\n"
+    }
+  ],
+  "note": "am start -W TotalTime; not comparable 1:1 with older manual Stopwatch timings",
+  "recordedAt": "2026-12-10T04:11:13.183Z"
+}

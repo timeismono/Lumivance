@@ -1,0 +1,139 @@
+{
+  "spaceId": "d1a3239d-609a-445e-ab2f-3e8346614d13",
+  "userId": "40fb0944-3868-478b-8d5a-b7c5855bc988",
+  "title": "列出明天可完成的两件生活小事",
+  "goal": "列出明天可完成的两件生活小事",
+  "status": "SUCCEEDED",
+  "steps": [
+    {
+      "id": "03dfba0b-fa3c-43f2-89e2-c240c97f9810",
+      "capabilityId": "safe.query.status",
+      "params": {},
+      "status": "done",
+      "startedAt": "2026-12-10T04:10:37.000Z",
+      "attempt": 1,
+      "finishedAt": "2026-12-10T04:10:37.000Z",
+      "result": {
+        "status": "ok"
+      }
+    },
+    {
+      "id": "0818ebfc-d355-4ff2-806d-0edf05e39019",
+      "capabilityId": "life.records.query",
+      "params": {},
+      "status": "done",
+      "startedAt": "2026-12-10T04:10:37.000Z",
+      "attempt": 1,
+      "finishedAt": "2026-12-10T04:10:37.003Z",
+      "result": {
+        "today": {
+          "date": "2026-12-10",
+          "todos": [
+            {
+              "id": "7970f2e1-94c3-4ac9-b166-3ba2937e1a15",
+              "spaceId": "d1a3239d-609a-445e-ab2f-3e8346614d13",
+              "title": "U08 日常待办",
+              "done": false,
+              "dueDate": null,
+              "createdAt": "2026-12-10T04:10:33.796Z",
+              "updatedAt": "2026-12-10T04:10:33.796Z",
+              "source": "ai_approved"
+            }
+          ],
+          "schedules": [],
+          "counts": {
+            "todosOpen": 1,
+            "schedules": 0
+          }
+        },
+        "counts": {
+          "todos": 1,
+          "schedules": 1
+        },
+        "written": false
+      }
+    }
+  ],
+  "budget": {
+    "maxSteps": 2,
+    "maxWrites": 0,
+    "writesUsed": 0
+  },
+  "limits": {
+    "maxSteps": 2,
+    "maxWrites": 0,
+    "maxModelCalls": 8,
+    "maxToolCalls": 30,
+    "maxRetries": 2,
+    "maxDurationMs": 900000,
+    "maxTokenBudget": 50000,
+    "writesUsed": 0,
+    "modelCallsUsed": 0,
+    "toolCallsUsed": 2,
+    "tokensUsed": 0,
+    "startedAt": "2026-12-10T04:10:37.000Z"
+  },
+  "events": [
+    {
+      "id": "18c21fbc-33aa-434b-875d-980ea8ebd6bd",
+      "at": "2026-12-10T04:10:36.964Z",
+      "type": "task.created",
+      "detail": {
+        "kind": "custom"
+      }
+    },
+    {
+      "id": "95194f4a-3849-44ec-a976-dd717b4c51b8",
+      "at": "2026-12-10T04:10:36.977Z",
+      "type": "plan.source",
+      "detail": {
+        "planSource": "heuristic"
+      }
+    },
+    {
+      "id": "d0187cf4-6aad-40ea-9e06-775af7e5fffd",
+      "at": "2026-12-10T04:10:37.000Z",
+      "type": "task.tick",
+      "detail": {}
+    },
+    {
+      "id": "68ddb365-9887-437f-aa03-cfae53619b6d",
+      "at": "2026-12-10T04:10:37.000Z",
+      "type": "step.done",
+      "detail": {
+        "stepId": "03dfba0b-fa3c-43f2-89e2-c240c97f9810",
+        "capabilityId": "safe.query.status",
+        "idempotent": false
+      }
+    },
+    {
+      "id": "989b3742-987b-4f6b-83e2-18c7df960045",
+      "at": "2026-12-10T04:10:37.003Z",
+      "type": "step.done",
+      "detail": {
+        "stepId": "0818ebfc-d355-4ff2-806d-0edf05e39019",
+        "capabilityId": "life.records.query",
+        "idempotent": false
+      }
+    },
+    {
+      "id": "3a803273-8ab0-4ce7-a57c-3b51a18952dc",
+      "at": "2026-12-10T04:10:37.003Z",
+      "type": "task.succeeded",
+      "detail": {
+        "stepsDone": 2,
+        "writesUsed": 0,
+        "toolCallsUsed": 2
+      }
+    }
+  ],
+  "preauthGrantId": null,
+  "id": "a213c346-d64e-4a98-b62d-73baff7672d5",
+  "createdAt": "2026-12-10T04:10:36.963Z",
+  "updatedAt": "2026-12-10T04:10:37.004Z",
+  "result": {
+    "stepsDone": 2,
+    "writesUsed": 0,
+    "toolCallsUsed": 2
+  }
+}

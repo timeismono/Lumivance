@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -127,12 +128,19 @@ export class GatewayController {
     @Body() body: ApprovalDto,
   ) {
     const me = await this.identityService.me(authorization);
-    return this.gatewayService.issueApproval(
+    const issued = this.gatewayService.issueApproval(
       me.userId,
       me.spaceId,
       body.capabilityId,
       body.params,
     );
+    if (!issued.ok) {
+      throw new BadRequestException({
+        code: 'APPROVAL_REJECTED',
+        reason: issued.reason,
+      });
+    }
+    return issued;
   }
 
   /** Approval Center: list pending / history for current identity. */
@@ -199,7 +207,7 @@ export class GatewayController {
     @Body() body: ExecuteDto,
   ) {
     const me = await this.identityService.me(authorization);
-    return this.gatewayService.executeCapability({
+    const result = this.gatewayService.executeCapability({
       userId: me.userId,
       spaceId: me.spaceId,
       capabilityId: body.capabilityId,
@@ -207,6 +215,13 @@ export class GatewayController {
       approvalToken: body.approvalToken,
       requestId,
     });
+    if (!result.ok) {
+      throw new BadRequestException({
+        code: 'EXECUTE_REJECTED',
+        reason: 'reason' in result ? result.reason : 'denied',
+      });
+    }
+    return result;
   }
 
   @Get('todos')

@@ -1,0 +1,26 @@
+{
+  "ex": {
+    "ok": true,
+    "result": {
+      "schedule": {
+        "id": "246eb192-4813-40e1-85fc-ac0f988a5440",
+        "spaceId": "d1a3239d-609a-445e-ab2f-3e8346614d13",
+        "title": "家庭周末活动",
+        "startAt": "2026-12-20T02:00:00.000Z",
+        "endAt": null,
+        "note": null,
+        "createdAt": "2026-12-10T04:10:36.947Z",
+        "updatedAt": "2026-12-10T04:10:36.947Z",
+        "source": "ai_approved"
+      },
+      "written": true
+    }
+  },
+  "bad": {
+    "status": 201,
+    "data": {
+      "ok": false,
+      "reason": "approval_params_tampered"
+    }
+  }
+}

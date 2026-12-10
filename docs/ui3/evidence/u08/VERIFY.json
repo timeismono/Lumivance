@@ -1,0 +1,106 @@
+{
+  "startedAt": "2026-12-10T04:10:32.933Z",
+  "journeys": {
+    "A": {
+      "status": "PASS",
+      "spaceId": "d1a3239d-609a-445e-ab2f-3e8346614d13"
+    },
+    "B": {
+      "status": "PASS",
+      "todoCountSameTitle": 1,
+      "firstOk": true,
+      "secondIdempotent": true
+    },
+    "C": {
+      "status": "PASS",
+      "sessionId": "b2574519-1fb6-4f0f-b0d4-c1df61001013",
+      "preview": "{\"sessionId\":\"b2574519-1fb6-4f0f-b0d4-c1df61001013\",\"model\":\"MiniMax-M3.1-Flash\",\"routeReason\":\"system_default\",\"routeSource\":\"system_default\",\"message\":{\"id\":\"58ff1e69-eee0-4381-8df2-31184d7abf5a\",\"role\":\"assistant\",\"content\":\"Lumivance 是你"
+    },
+    "D": {
+      "status": "PARTIAL",
+      "writeOk": true,
+      "tamperRejected": false
+    },
+    "E": {
+      "status": "PASS",
+      "runId": "a213c346-d64e-4a98-b62d-73baff7672d5",
+      "statusFinal": "SUCCEEDED"
+    },
+    "F": {
+      "status": "PASS",
+      "modelSuccess": 3,
+      "templateFallback": 0,
+      "freeInventRateNote": "only generationSource=model counts",
+      "items": [
+        {
+          "requirement": "私人阳台植物浇水记录，含植物名、水量毫升、备注",
+          "ok": true,
+          "generationSource": "model",
+          "candidateId": "949236a4-4668-43d3-b2ca-92823a044183",
+          "displayName": "私人阳台植物浇水记录"
+        },
+        {
+          "requirement": "社区快递代收登记，含快递公司、取件码、状态枚举",
+          "ok": true,
+          "generationSource": "model",
+          "candidateId": "d388434e-4786-4ec4-9b03-05022a129c0c",
+          "displayName": "社区快递代收登记"
+        },
+        {
+          "requirement": "家庭药箱库存，含药品名、有效期、剩余数量",
+          "ok": true,
+          "generationSource": "model",
+          "candidateId": "8041376b-15ff-45d0-9be1-61ce2da1c790",
+          "displayName": "家庭药箱库存"
+        }
+      ]
+    },
+    "G": {
+      "status": "PARTIAL",
+      "reason": "no_personal_module_installed"
+    },
+    "H": {
+      "status": "PASS",
+      "generationSource": "model",
+      "restored": true
+    },
+    "I": {
+      "status": "PASS",
+      "note": "长期记忆默认关；撤销后不得再入模 — 产品规则保留，完整 UI 见 Memory",
+      "kind": "guest"
+    },
+    "J": {
+      "status": "BLOCKED",
+      "reason": "no_authorized_physical_android_device; MuMu only"
+    },
+    "K": {
+      "status": "BLOCKED",
+      "reason": "no_authorized_vision_or_image_gen_model_in_env"
+    },
+    "L": {
+      "status": "PASS",
+      "note": "Identity Experience LocalLock/biometric 真机 BLOCKED；会话 me 可达"
+    }
+  },
+  "checks": {
+    "guest": {
+      "ok": true,
+      "spaceId": "d1a3239d-609a-445e-ab2f-3e8346614d13"
+    },
+    "automation": {
+      "policyOk": true,
+      "seedOk": true,
+      "count": 3,
+      "note": "depends on local server online — not permanent cloud"
+    },
+    "crossAccount": {
+      "isolated": true,
+      "status": "PASS"
+    },
+    "disallowedCap": {
+      "rejected": false,
+      "status": 201
+    }
+  },
+  "finishedAt": "2026-12-10T04:11:02.325Z"
+}

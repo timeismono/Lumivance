@@ -1,0 +1,23 @@
+[
+  {
+    "requirement": "私人阳台植物浇水记录，含植物名、水量毫升、备注",
+    "ok": true,
+    "generationSource": "model",
+    "candidateId": "949236a4-4668-43d3-b2ca-92823a044183",
+    "displayName": "私人阳台植物浇水记录"
+  },
+  {
+    "requirement": "社区快递代收登记，含快递公司、取件码、状态枚举",
+    "ok": true,
+    "generationSource": "model",
+    "candidateId": "d388434e-4786-4ec4-9b03-05022a129c0c",
+    "displayName": "社区快递代收登记"
+  },
+  {
+    "requirement": "家庭药箱库存，含药品名、有效期、剩余数量",
+    "ok": true,
+    "generationSource": "model",
+    "candidateId": "8041376b-15ff-45d0-9be1-61ce2da1c790",
+    "displayName": "家庭药箱库存"
+  }
+]

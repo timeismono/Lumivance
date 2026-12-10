@@ -1,4 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
+import { join } from 'path';
 import * as lifeStore from '../life/life.store';
 import * as memoryStore from '../memory/memory.store';
 import * as modulesStore from '../modules/modules.store';
@@ -83,12 +85,37 @@ function defaultStartAt() {
   return d.toISOString();
 }
 
+const IDEM_DIR = join(process.cwd(), 'data', 'gateway');
+const IDEM_FILE = join(IDEM_DIR, 'idempotency.json');
+
+function loadIdempotency(): Map<string, { result: unknown; at: string }> {
+  try {
+    if (!existsSync(IDEM_FILE)) return new Map();
+    const raw = JSON.parse(readFileSync(IDEM_FILE, 'utf8')) as Record<
+      string,
+      { result: unknown; at: string }
+    >;
+    return new Map(Object.entries(raw || {}));
+  } catch {
+    return new Map();
+  }
+}
+
+function saveIdempotency(map: Map<string, { result: unknown; at: string }>) {
+  if (!existsSync(IDEM_DIR)) mkdirSync(IDEM_DIR, { recursive: true });
+  const obj: Record<string, { result: unknown; at: string }> = {};
+  // Cap growth: keep newest 2000 keys
+  const entries = [...map.entries()].sort((a, b) => (a[1].at < b[1].at ? 1 : -1)).slice(0, 2000);
+  for (const [k, v] of entries) obj[k] = v;
+  writeFileSync(IDEM_FILE, JSON.stringify(obj), 'utf8');
+}
+
 export class CapabilityGateway {
   private approvals = new Map<string, ApprovalToken>();
   private audit: AuditEvent[] = [];
   private todos = new Map<string, Array<{ id: string; title: string; spaceId: string }>>();
-  /** client_key → result for write idempotency */
-  private idempotency = new Map<string, { result: unknown; at: string }>();
+  /** client_key → result for write idempotency (file-backed across restarts) */
+  private idempotency = loadIdempotency();
 
   listCapabilities() {
     return CAPABILITIES.map((c) => ({
@@ -390,6 +417,7 @@ export class CapabilityGateway {
           result: result.result,
           at: new Date().toISOString(),
         });
+        saveIdempotency(this.idempotency);
       }
       return result;
     }

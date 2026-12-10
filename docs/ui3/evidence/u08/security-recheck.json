@@ -1,0 +1,14 @@
+{
+  "shellExecStatus": 400,
+  "shellReason": {
+    "code": "APPROVAL_REJECTED",
+    "reason": "unknown_capability"
+  },
+  "tamperStatus": 400,
+  "tamper": {
+    "code": "EXECUTE_REJECTED",
+    "reason": "approval_params_tampered"
+  },
+  "execOk": 201,
+  "exec": true
+}

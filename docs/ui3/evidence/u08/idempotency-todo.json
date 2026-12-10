@@ -1,0 +1,36 @@
+{
+  "ex1": {
+    "ok": true,
+    "result": {
+      "todo": {
+        "id": "7970f2e1-94c3-4ac9-b166-3ba2937e1a15",
+        "spaceId": "d1a3239d-609a-445e-ab2f-3e8346614d13",
+        "title": "U08 日常待办",
+        "done": false,
+        "dueDate": null,
+        "createdAt": "2026-12-10T04:10:33.796Z",
+        "updatedAt": "2026-12-10T04:10:33.796Z",
+        "source": "ai_approved"
+      },
+      "written": true
+    }
+  },
+  "ex2": {
+    "ok": true,
+    "result": {
+      "todo": {
+        "id": "7970f2e1-94c3-4ac9-b166-3ba2937e1a15",
+        "spaceId": "d1a3239d-609a-445e-ab2f-3e8346614d13",
+        "title": "U08 日常待办",
+        "done": false,
+        "dueDate": null,
+        "createdAt": "2026-12-10T04:10:33.796Z",
+        "updatedAt": "2026-12-10T04:10:33.796Z",
+        "source": "ai_approved"
+      },
+      "written": true
+    },
+    "idempotent": true
+  },
+  "count": 1
+}
