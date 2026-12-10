@@ -25,20 +25,49 @@ export type UiPlan = {
   components: UiComponent[];
 };
 
+/** Canonical + U04 short aliases. Unknown types downgrade to TextBlock. */
 const ALLOWED = new Set([
   'TextBlock',
+  'Text',
   'ImageBlock',
+  'Image',
   'StatCard',
+  'Statistic',
   'ListBlock',
+  'List',
   'TableBlock',
+  'Table',
   'BudgetTable',
+  'Budget',
   'ItineraryBlock',
+  'Schedule',
   'TimelineBlock',
+  'Timeline',
   'FormBlock',
+  'Form',
   'ButtonBlock',
+  'ActionButton',
   'TodoConfirmCard',
+  'Checklist',
+  'ApprovalCard',
+  'StatusCard',
+  'Chart',
   'MapBlock',
 ]);
+
+const TYPE_ALIASES: Record<string, string> = {
+  Text: 'TextBlock',
+  Image: 'ImageBlock',
+  Statistic: 'StatCard',
+  List: 'ListBlock',
+  Table: 'TableBlock',
+  Budget: 'BudgetTable',
+  Schedule: 'ItineraryBlock',
+  Timeline: 'TimelineBlock',
+  Form: 'FormBlock',
+  ActionButton: 'ButtonBlock',
+  Checklist: 'ListBlock',
+};
 
 const LIMITS = { maxDepth: 4, maxComponents: 40, maxChildren: 20 };
 
@@ -141,7 +170,8 @@ function normalize(node: UiComponent, issues: UiIssue[]): UiComponent {
       (i.code === 'UNKNOWN_TYPE' || i.code === 'MAP_UNAVAILABLE') &&
       i.path === node.id,
   );
-  const type = unknown ? 'TextBlock' : node.type;
+  const aliased = TYPE_ALIASES[node.type] ?? node.type;
+  const type = unknown ? 'TextBlock' : aliased;
   const props = unknown
     ? {
         text:

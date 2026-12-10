@@ -2,23 +2,31 @@ import {
   Injectable,
   NotFoundException,
   ServiceUnavailableException,
+  Optional,
 } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { AiService } from '../ai/ai.service';
 import { GatewayService } from '../ai/gateway.service';
+import { ModelCenterService } from '../ai/model-center.service';
+import * as usage from '../ai/usage-ledger';
 import type { ChatMessage as ProviderMessage } from '../ai/openai-compatible.adapter';
 import { MemoryService } from '../memory/memory.service';
 import { StudioService } from '../studio/studio.service';
 import * as store from './chat.store';
+import { StreamSequencer } from './stream-events';
 
 const CONTEXT_MAX_MESSAGES = 20;
 
 @Injectable()
 export class ChatService {
+  private readonly activeRequests = new Map<string, AbortController>();
+
   constructor(
     private readonly aiService: AiService,
     private readonly gatewayService: GatewayService,
     private readonly memoryService: MemoryService,
     private readonly studioService: StudioService,
+    @Optional() private readonly modelCenter?: ModelCenterService,
   ) {}
 
   create(userId: string, spaceId: string, title?: string) {
@@ -35,6 +43,18 @@ export class ChatService {
     return session;
   }
 
+  rename(sessionId: string, userId: string, spaceId: string, title: string) {
+    const session = store.renameSession(sessionId, userId, spaceId, title);
+    if (!session) throw new NotFoundException({ code: 'NOT_FOUND' });
+    return { id: session.id, title: session.title };
+  }
+
+  setModel(sessionId: string, userId: string, spaceId: string, model?: string) {
+    const session = store.setPreferredModel(sessionId, userId, spaceId, model);
+    if (!session) throw new NotFoundException({ code: 'NOT_FOUND' });
+    return { id: session.id, modelPreferred: session.modelPreferred };
+  }
+
   clear(sessionId: string, userId: string, spaceId: string) {
     if (!store.clearSession(sessionId, userId, spaceId)) {
       throw new NotFoundException({ code: 'NOT_FOUND' });
@@ -49,12 +69,30 @@ export class ChatService {
     return { ok: true };
   }
 
+  cancel(requestId: string, userId: string) {
+    const key = `${userId}:${requestId}`;
+    const ac = this.activeRequests.get(key);
+    if (!ac) return { ok: false, code: 'REQUEST_NOT_FOUND' };
+    ac.abort();
+    this.activeRequests.delete(key);
+    return { ok: true, requestId };
+  }
+
   async send(input: {
     sessionId: string;
     userId: string;
     spaceId: string;
     content: string;
+    model?: string;
   }) {
+    const budget = usage.checkBudget(input.userId, input.spaceId);
+    if (!budget.allowed) {
+      throw new ServiceUnavailableException({
+        code: 'BUDGET_EXCEEDED',
+        warning: budget.warning,
+      });
+    }
+
     const session = this.get(input.sessionId, input.userId, input.spaceId);
     store.appendMessage(session.id, input.userId, input.spaceId, {
       role: 'user',
@@ -62,11 +100,15 @@ export class ChatService {
       source: 'user',
     });
 
-    const decision = this.gatewayService.decideRoute(input.userId, 'text');
-    if (!decision.ok || !decision.selectedModel) {
+    const route = this.resolveModel(
+      input.userId,
+      input.spaceId,
+      input.model ?? session.modelPreferred,
+    );
+    if (!route.ok || !route.selectedModel) {
       throw new ServiceUnavailableException({
         code: 'NO_ELIGIBLE_MODEL',
-        reason: decision.reason,
+        reason: route.reason,
       });
     }
 
@@ -75,31 +117,80 @@ export class ChatService {
       input.userId,
       input.spaceId,
     );
-    const result = await this.aiService.chat(
-      providerMessages,
-      decision.selectedModel,
-    );
+    const started = Date.now();
+    let result;
+    try {
+      if (this.modelCenter && route.providerId) {
+        const adapter = this.modelCenter.buildAdapterForRoute(
+          input.userId,
+          input.spaceId,
+          route.providerId,
+        );
+        result = await adapter.chat({
+          messages: providerMessages,
+          model: route.selectedModel,
+          maxTokens: 1024,
+        });
+      } else {
+        result = await this.aiService.chat(
+          providerMessages,
+          route.selectedModel,
+        );
+      }
+    } catch (error) {
+      usage.recordUsage({
+        userId: input.userId,
+        spaceId: input.spaceId,
+        providerKind: route.providerKind ?? 'openai_compatible',
+        model: route.selectedModel,
+        conversationId: session.id,
+        ok: false,
+        latencyMs: Date.now() - started,
+        usageUnknown: true,
+        costBasis: 'unknown',
+        errorCode: 'AI_UPSTREAM_FAILED',
+      });
+      throw error;
+    }
 
+    usage.recordUsage({
+      userId: input.userId,
+      spaceId: input.spaceId,
+      providerKind: route.providerKind ?? 'openai_compatible',
+      model: result.model || route.selectedModel,
+      conversationId: session.id,
+      ok: true,
+      latencyMs: Date.now() - started,
+      promptTokens: result.usage?.promptTokens ?? null,
+      completionTokens: result.usage?.completionTokens ?? null,
+      totalTokens: result.usage?.totalTokens ?? null,
+      usageUnknown: !result.usage?.totalTokens,
+      costBasis: result.usage?.totalTokens ? 'upstream' : 'unknown',
+    });
+
+    const uiPlan = this.maybeUiPlan(input.content);
     const assistant = store.appendMessage(session.id, input.userId, input.spaceId, {
       role: 'assistant',
       content: result.content,
-      model: result.model || decision.selectedModel,
+      model: result.model || route.selectedModel,
       source: 'model',
+      uiPlan: uiPlan ?? undefined,
     });
 
     const toolSuggestion = this.maybeTodoSuggestion(input.content, result.content);
-    const uiPlan = this.maybeUiPlan(input.content);
     const studioProposal = this.maybeStudioProposal(input.spaceId, input.content);
 
     return {
       sessionId: session.id,
-      model: decision.selectedModel,
-      routeReason: decision.reason,
+      model: route.selectedModel,
+      routeReason: route.reason,
+      routeSource: route.source,
       message: assistant,
       usage: result.usage,
       toolSuggestion,
       uiPlan,
       studioProposal,
+      budgetWarning: budget.warning,
     };
   }
 
@@ -108,28 +199,64 @@ export class ChatService {
     userId: string;
     spaceId: string;
     content: string;
+    model?: string;
     signal?: AbortSignal;
+    requestId?: string;
   }) {
+    const requestId = input.requestId ?? randomUUID();
+    const seq = new StreamSequencer(input.sessionId, requestId);
+    const budget = usage.checkBudget(input.userId, input.spaceId);
+    if (!budget.allowed) {
+      yield seq.next('response.failed', {
+        code: 'BUDGET_EXCEEDED',
+        warning: budget.warning,
+      });
+      yield seq.next('error', {
+        code: 'BUDGET_EXCEEDED',
+        warning: budget.warning,
+      });
+      return;
+    }
+
     const session = this.get(input.sessionId, input.userId, input.spaceId);
     store.appendMessage(session.id, input.userId, input.spaceId, {
       role: 'user',
       content: input.content,
       source: 'user',
+      requestId,
     });
 
-    const decision = this.gatewayService.decideRoute(input.userId, 'text');
-    if (!decision.ok || !decision.selectedModel) {
-      yield {
-        event: 'error',
-        data: { code: 'NO_ELIGIBLE_MODEL', reason: decision.reason },
-      };
+    const route = this.resolveModel(
+      input.userId,
+      input.spaceId,
+      input.model ?? session.modelPreferred,
+    );
+    if (!route.ok || !route.selectedModel) {
+      yield seq.next('response.failed', {
+        code: 'NO_ELIGIBLE_MODEL',
+        reason: route.reason,
+      });
+      yield seq.next('error', {
+        code: 'NO_ELIGIBLE_MODEL',
+        reason: route.reason,
+      });
       return;
     }
 
-    yield {
-      event: 'route',
-      data: { model: decision.selectedModel, reason: decision.reason },
-    };
+    yield seq.next('response.started', {
+      model: route.selectedModel,
+      source: route.source,
+    });
+    yield seq.next('response.route', {
+      model: route.selectedModel,
+      reason: route.reason,
+      source: route.source,
+      providerId: route.providerId,
+    });
+    yield seq.next('route', {
+      model: route.selectedModel,
+      reason: route.reason,
+    });
 
     const providerMessages = this.toProviderMessages(
       session.id,
@@ -137,44 +264,162 @@ export class ChatService {
       input.spaceId,
     );
 
+    const ac = new AbortController();
+    const key = `${input.userId}:${requestId}`;
+    this.activeRequests.set(key, ac);
+    const onAbort = () => ac.abort();
+    input.signal?.addEventListener('abort', onAbort);
+
     let full = '';
-    let model = decision.selectedModel;
+    let model = route.selectedModel;
+    const started = Date.now();
     try {
-      for await (const chunk of this.aiService.streamChat(
-        providerMessages,
-        decision.selectedModel,
-        input.signal,
-      )) {
+      const stream =
+        this.modelCenter && route.providerId
+          ? this.modelCenter
+              .buildAdapterForRoute(
+                input.userId,
+                input.spaceId,
+                route.providerId,
+              )
+              .streamChat({
+                messages: providerMessages,
+                model: route.selectedModel,
+                maxTokens: 1024,
+                signal: ac.signal,
+              })
+          : this.aiService.streamChat(
+              providerMessages,
+              route.selectedModel,
+              ac.signal,
+            );
+
+      for await (const chunk of stream) {
+        if (ac.signal.aborted) {
+          yield seq.next('response.cancelled', { partial: full.length > 0 });
+          return;
+        }
         if (chunk.delta) {
           full += chunk.delta;
-          yield { event: 'delta', data: { text: chunk.delta } };
+          yield seq.next('response.text.delta', { text: chunk.delta });
+          yield seq.next('delta', { text: chunk.delta });
         }
         if (chunk.model) model = chunk.model;
         if (chunk.done) break;
       }
     } catch (error) {
-      yield {
-        event: 'error',
-        data: {
-          code: 'AI_UPSTREAM_FAILED',
-          message: error instanceof Error ? error.message : 'unknown',
-        },
-      };
+      if (ac.signal.aborted) {
+        yield seq.next('response.cancelled', { partial: full.length > 0 });
+        return;
+      }
+      usage.recordUsage({
+        userId: input.userId,
+        spaceId: input.spaceId,
+        providerKind: route.providerKind ?? 'openai_compatible',
+        model: route.selectedModel,
+        conversationId: session.id,
+        requestId,
+        ok: false,
+        latencyMs: Date.now() - started,
+        usageUnknown: true,
+        costBasis: 'unknown',
+        errorCode: 'AI_UPSTREAM_FAILED',
+      });
+      const message = error instanceof Error ? error.message : 'unknown';
+      yield seq.next('response.failed', {
+        code: 'AI_UPSTREAM_FAILED',
+        message,
+      });
+      yield seq.next('error', { code: 'AI_UPSTREAM_FAILED', message });
       return;
+    } finally {
+      input.signal?.removeEventListener('abort', onAbort);
+      this.activeRequests.delete(key);
     }
 
+    usage.recordUsage({
+      userId: input.userId,
+      spaceId: input.spaceId,
+      providerKind: route.providerKind ?? 'openai_compatible',
+      model,
+      conversationId: session.id,
+      requestId,
+      ok: true,
+      latencyMs: Date.now() - started,
+      usageUnknown: true,
+      costBasis: 'unknown',
+    });
+
+    const uiPlan = this.maybeUiPlan(input.content);
     const assistant = store.appendMessage(session.id, input.userId, input.spaceId, {
       role: 'assistant',
       content: full,
       model,
       source: 'model',
+      requestId,
+      uiPlan: uiPlan ?? undefined,
     });
     const toolSuggestion = this.maybeTodoSuggestion(input.content, full);
-    const uiPlan = this.maybeUiPlan(input.content);
     const studioProposal = this.maybeStudioProposal(input.spaceId, input.content);
-    yield {
-      event: 'done',
-      data: { message: assistant, toolSuggestion, uiPlan, studioProposal },
+    if (uiPlan) {
+      yield seq.next('response.artifact.created', {
+        kind: 'ui_plan',
+        uiPlan,
+      });
+    }
+    if (toolSuggestion) {
+      yield seq.next('response.tool.started', {
+        suggestion: true,
+        ...toolSuggestion,
+      });
+    }
+    yield seq.next('response.completed', {
+      message: assistant,
+      toolSuggestion,
+      uiPlan,
+      studioProposal,
+    });
+    yield seq.next('done', {
+      message: assistant,
+      toolSuggestion,
+      uiPlan,
+      studioProposal,
+    });
+  }
+
+  private resolveModel(
+    userId: string,
+    spaceId: string,
+    requested?: string,
+  ): {
+    ok: boolean;
+    selectedModel?: string;
+    reason: string;
+    source?: string;
+    providerId?: string;
+    providerKind?: string;
+  } {
+    if (this.modelCenter) {
+      const r = this.modelCenter.resolveRoute(userId, spaceId, requested);
+      if (r.ok) {
+        return {
+          ok: true,
+          selectedModel: r.model,
+          reason: r.source,
+          source: r.source,
+          providerId: r.providerId,
+          providerKind: r.providerKind,
+        };
+      }
+    }
+    const decision = this.gatewayService.decideRoute(userId, 'text');
+    return {
+      ok: decision.ok,
+      selectedModel: requested ?? decision.selectedModel,
+      reason: decision.reason,
+      source: 'gateway_weights',
+      providerId: 'system.env',
+      providerKind: 'openai_compatible',
     };
   }
 
@@ -185,14 +430,15 @@ export class ChatService {
   ): ProviderMessage[] {
     const session = this.get(sessionId, userId, spaceId);
     const usable = session.messages
-      .filter((m) => m.role === 'system' || m.role === 'user' || m.role === 'assistant')
+      .filter(
+        (m) => m.role === 'system' || m.role === 'user' || m.role === 'assistant',
+      )
       .slice(-CONTEXT_MAX_MESSAGES);
     const messages: ProviderMessage[] = usable.map((m) => ({
       role: m.role as 'system' | 'user' | 'assistant',
       content: m.content,
     }));
 
-    // Only inject confirmed memories when user explicitly enabled memory.
     const mem = this.memoryService.context(spaceId);
     if (mem.enabled && mem.items.length > 0) {
       const block = mem.items
@@ -224,50 +470,115 @@ export class ChatService {
   }
 
   private maybeUiPlan(userText: string) {
-    if (!/周末|预算/.test(userText)) return null;
-    return {
-      schemaVersion: '0.1.0',
-      planId: 'chat-weekend-budget',
-      components: [
-        {
-          id: 't1',
-          type: 'TextBlock',
-          source: 'model',
-          props: { text: '已生成周末预算草案（金额为估计）' },
-        },
-        {
-          id: 'budget1',
-          type: 'BudgetTable',
-          source: 'estimate',
-          props: {
-            currency: 'CNY',
-            totalEstimate: 800,
-            rows: [
-              { item: '交通', amount: 120, confidence: 'estimate' },
-              { item: '餐饮', amount: 320, confidence: 'estimate' },
-              { item: '活动', amount: 260, confidence: 'estimate' },
-              { item: '机动', amount: 100, confidence: 'estimate' },
-            ],
+    if (/周末|预算/.test(userText)) {
+      return {
+        schemaVersion: '0.1.0',
+        planId: 'chat-weekend-budget',
+        components: [
+          {
+            id: 't1',
+            type: 'TextBlock',
+            source: 'model',
+            props: {
+              text: '已生成周末家庭活动草案（金额为估算，未验证实时价格）',
+            },
           },
-        },
-        {
-          id: 'btn1',
-          type: 'ButtonBlock',
-          source: 'system',
-          props: { label: '确认写入待办' },
-          action: {
-            actionId: 'todo.create',
-            capabilityId: 'todo.create',
-            params: { title: '周末家庭活动' },
-            requiresApproval: true,
+          {
+            id: 'tl1',
+            type: 'TimelineBlock',
+            source: 'estimate',
+            props: {
+              items: [
+                { time: '周六 10:00', title: '户外公园 / 轻徒步' },
+                { time: '周六 12:30', title: '家庭午餐' },
+                { time: '周日 14:00', title: '室内展览或亲子工坊' },
+              ],
+            },
           },
-        },
-      ],
-    };
+          {
+            id: 'budget1',
+            type: 'BudgetTable',
+            source: 'estimate',
+            props: {
+              currency: 'CNY',
+              totalEstimate: 800,
+              rows: [
+                { item: '交通', amount: 120, confidence: 'estimate' },
+                { item: '餐饮', amount: 320, confidence: 'estimate' },
+                { item: '活动', amount: 260, confidence: 'estimate' },
+                { item: '机动', amount: 100, confidence: 'estimate' },
+              ],
+            },
+          },
+          {
+            id: 'check1',
+            type: 'ListBlock',
+            source: 'model',
+            props: {
+              style: 'checklist',
+              items: ['确认出行人数', '预约场馆', '准备防晒/雨具', '预留机动金'],
+            },
+          },
+          {
+            id: 'btn1',
+            type: 'ButtonBlock',
+            source: 'system',
+            props: { label: '保存方案到待办（需确认）' },
+            action: {
+              actionId: 'todo.create',
+              capabilityId: 'todo.create',
+              params: { title: '周末家庭活动（预算800）' },
+              requiresApproval: true,
+            },
+          },
+        ],
+      };
+    }
+    if (/待办|完成情况|一周/.test(userText)) {
+      return {
+        schemaVersion: '0.1.0',
+        planId: 'chat-todo-summary',
+        components: [
+          {
+            id: 't1',
+            type: 'TextBlock',
+            source: 'system',
+            props: {
+              text: '将在获得授权后读取真实待办数据。未授权前不编造统计。',
+            },
+          },
+          {
+            id: 'stat1',
+            type: 'StatCard',
+            source: 'pending_auth',
+            props: {
+              label: '待办完成率',
+              value: '—',
+              note: '需授权 todo.query',
+            },
+          },
+          {
+            id: 'btn1',
+            type: 'ButtonBlock',
+            source: 'system',
+            props: { label: '授权读取待办并生成统计' },
+            action: {
+              actionId: 'todo.query',
+              capabilityId: 'safe.query.status',
+              params: {},
+              requiresApproval: true,
+            },
+          },
+        ],
+      };
+    }
+    return null;
   }
 
   private maybeStudioProposal(spaceId: string, userText: string) {
-    if (!/(做|创建|生成).{0,8}(模块|日志)|私人功能|Personal Studio/i.test(userText)) {
+    if (
+      !/(做|创建|生成).{0,8}(模块|日志)|私人功能|Personal Studio/i.test(userText)
+    ) {
       return null;
     }
     try {

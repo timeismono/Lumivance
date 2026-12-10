@@ -15,8 +15,19 @@ export class MemoryService {
       notes: [
         'PD-05: memory writes require explicit enable',
         'Revoked memories are excluded from search and context snippets',
-        'Vector / embedding search deferred',
+        'model_inference epistemic is not auto-injected into AI context',
+        'allowForAi=false excludes item from retrieval',
+        'Vector / embedding search deferred (pgvector optional; not required for U04)',
+        'Conversation history ≠ permanent Personal Memory',
       ],
+      layers: {
+        conversationHistory: 'A',
+        userRecords: 'B',
+        personalMemory: 'C',
+        retrievedContext: 'D',
+        externalSources: 'E',
+      },
+
     };
   }
 

@@ -5,6 +5,7 @@ import {
   Get,
   Headers,
   Param,
+  Patch,
   Post,
   Res,
 } from '@nestjs/common';
@@ -23,8 +24,32 @@ class CreateSessionDto {
 class SendMessageDto {
   @IsString()
   @MinLength(1)
-  @MaxLength(4000)
+  @MaxLength(8000)
   content!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  model?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  requestId?: string;
+}
+
+class RenameDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  title!: string;
+}
+
+class ModelDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  model?: string;
 }
 
 @Controller('v1/chat')
@@ -58,6 +83,26 @@ export class ChatController {
     return this.chatService.get(id, me.userId, me.spaceId);
   }
 
+  @Patch('sessions/:id')
+  async rename(
+    @Headers('authorization') authorization: string | undefined,
+    @Param('id') id: string,
+    @Body() body: RenameDto,
+  ) {
+    const me = await this.identityService.me(authorization);
+    return this.chatService.rename(id, me.userId, me.spaceId, body.title);
+  }
+
+  @Post('sessions/:id/model')
+  async setModel(
+    @Headers('authorization') authorization: string | undefined,
+    @Param('id') id: string,
+    @Body() body: ModelDto,
+  ) {
+    const me = await this.identityService.me(authorization);
+    return this.chatService.setModel(id, me.userId, me.spaceId, body.model);
+  }
+
   @Delete('sessions/:id')
   async remove(
     @Headers('authorization') authorization: string | undefined,
@@ -88,7 +133,17 @@ export class ChatController {
       userId: me.userId,
       spaceId: me.spaceId,
       content: body.content,
+      model: body.model,
     });
+  }
+
+  @Post('requests/:requestId/cancel')
+  async cancel(
+    @Headers('authorization') authorization: string | undefined,
+    @Param('requestId') requestId: string,
+  ) {
+    const me = await this.identityService.me(authorization);
+    return this.chatService.cancel(requestId, me.userId);
   }
 
   @Post('sessions/:id/messages/stream')
@@ -113,12 +168,26 @@ export class ChatController {
         userId: me.userId,
         spaceId: me.spaceId,
         content: body.content,
+        model: body.model,
+        requestId: body.requestId,
         signal: ac.signal,
       })) {
+        const payload = {
+          conversationId: event.conversationId,
+          requestId: event.requestId,
+          sequence: event.sequence,
+          timestamp: event.timestamp,
+          ...event.data,
+        };
         res.write(`event: ${event.event}\n`);
-        res.write(`data: ${JSON.stringify(event.data)}\n\n`);
+        res.write(`data: ${JSON.stringify(payload)}\n\n`);
       }
     } catch (error) {
+      res.write(
+        `event: response.failed\ndata: ${JSON.stringify({
+          message: error instanceof Error ? error.message : 'unknown',
+        })}\n\n`,
+      );
       res.write(
         `event: error\ndata: ${JSON.stringify({
           message: error instanceof Error ? error.message : 'unknown',

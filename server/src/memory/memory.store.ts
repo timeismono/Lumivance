@@ -14,12 +14,17 @@ export type MemorySettings = {
 
 export type MemoryItem = {
   id: string;
+  /** memoryId alias */
   spaceId: string;
+  userId?: string;
   content: string;
   purpose: string;
   sensitivity: MemorySensitivity;
   status: MemoryStatus;
   source: MemorySource;
+  /** Inferred preference vs user-stated fact */
+  epistemic?: 'user_fact' | 'user_preference' | 'model_inference';
+  allowForAi: boolean;
   createdAt: string;
   updatedAt: string;
   revokedAt?: string | null;
@@ -93,11 +98,14 @@ export function listMemories(
 
 export function createMemory(input: {
   spaceId: string;
+  userId?: string;
   content: string;
   purpose?: string;
   sensitivity?: MemorySensitivity;
   source?: MemorySource;
   status?: MemoryStatus;
+  epistemic?: MemoryItem['epistemic'];
+  allowForAi?: boolean;
 }) {
   const settings = getSettings(input.spaceId);
   if (!settings.enabled) {
@@ -108,11 +116,16 @@ export function createMemory(input: {
   const row: MemoryItem = {
     id: randomUUID(),
     spaceId: input.spaceId,
+    userId: input.userId,
     content: input.content.trim().slice(0, 2000),
     purpose: (input.purpose ?? 'general').trim().slice(0, 80),
     sensitivity: input.sensitivity ?? 'medium',
     status: input.status ?? 'confirmed',
     source: input.source ?? 'user',
+    epistemic:
+      input.epistemic ??
+      (input.source === 'model_candidate' ? 'model_inference' : 'user_fact'),
+    allowForAi: input.allowForAi !== false,
     createdAt: now,
     updatedAt: now,
     revokedAt: null,
@@ -179,12 +192,19 @@ export function searchMemories(spaceId: string, query: string, limit = 20) {
 
 export function contextSnippets(spaceId: string, limit = 5) {
   return searchMemories(spaceId, '', limit)
-    .filter((m) => m.status === 'confirmed')
+    .filter(
+      (m) =>
+        m.status === 'confirmed' &&
+        (m.allowForAi !== false) &&
+        m.epistemic !== 'model_inference',
+    )
     .map((m) => ({
       id: m.id,
       purpose: m.purpose,
       content: m.content,
       sensitivity: m.sensitivity,
+      epistemic: m.epistemic ?? 'user_fact',
+      allowForAi: m.allowForAi !== false,
     }));
 }
 

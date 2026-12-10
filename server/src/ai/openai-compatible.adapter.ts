@@ -23,6 +23,8 @@ export type AiProviderConfig = {
 };
 
 export class OpenAiCompatibleAdapter {
+  readonly kind = 'openai_compatible';
+
   constructor(private readonly config: AiProviderConfig) {}
 
   async chat(params: {
