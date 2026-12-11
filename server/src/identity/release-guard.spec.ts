@@ -51,7 +51,7 @@ describe('identity release-guard', () => {
     expect(() => assertIdentityProductionSafe()).toThrow(/local file store/);
   });
 
-  it('passes production when SMTP + pepper + DB password store configured', () => {
+  it('rejects a DB mode label while the actual password store is still file backed', () => {
     process.env.LUMIVANCE_RELEASE_MODE = 'production';
     process.env.IDENTITY_PEPPER = 'production-pepper-value-32chars!!';
     process.env.EMAIL_PROVIDER = 'smtp';
@@ -60,6 +60,6 @@ describe('identity release-guard', () => {
     delete process.env.OTP_FIXED_CODE;
     delete process.env.ALLOW_INSECURE_OTP;
     process.env.LUMIVANCE_PASSWORD_STORE_MODE = 'db';
-    expect(assertIdentityProductionSafe()).toEqual({ mode: 'production', ok: true });
+    expect(() => assertIdentityProductionSafe()).toThrow(/does not bypass this guard/);
   });
 });

@@ -45,11 +45,11 @@ export function assertIdentityProductionSafe() {
   // (server/data/identity) so they work while Postgres is down locally.
   // That is not a public-production credential store: fail closed until
   // a DB-backed password store exists and is explicitly selected.
-  if ((process.env.LUMIVANCE_PASSWORD_STORE_MODE || 'file') !== 'db') {
-    errors.push(
-      'Password accounts use a local file store; production requires a DB-backed password store (LUMIVANCE_PASSWORD_STORE_MODE=db, not yet implemented)',
-    );
-  }
+  // IdentityService unconditionally instantiates PasswordAccountStore (file).
+  // An environment label cannot prove a DB-backed implementation exists.
+  errors.push(
+    'Password accounts use a local file store; production requires an implemented DB-backed password store (not yet implemented; LUMIVANCE_PASSWORD_STORE_MODE=db does not bypass this guard)',
+  );
   if (errors.length) {
     throw new Error(
       `IDENTITY_RELEASE_GATE_FAILED:\n- ${errors.join('\n- ')}\nNO_GO_PUBLIC remains in force until resolved.`,
