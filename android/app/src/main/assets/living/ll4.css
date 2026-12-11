@@ -154,7 +154,9 @@
 .q-suggest .q-liico{width:30px;height:30px;border-radius:9px}
 .q-suggest .q-tail{margin-left:auto;color:var(--muted)}
 .q-composer{border-top:1px solid var(--line);background:var(--bg);padding:10px 14px 12px;flex-shrink:0;margin:14px -20px -22px}
-.q-prompt{border:1px solid var(--line);border-radius:22px;background:var(--paper);padding:10px 12px;box-shadow:0 5px 20px #233b2810}
+.q-prompt{border:1px solid var(--line);border-radius:22px;background:var(--paper);padding:10px 12px;box-shadow:0 5px 20px #233b2810;transition:border-color .2s,box-shadow .2s}
+.q-prompt:focus-within{border-color:#9db8a9;box-shadow:0 0 0 3px var(--soft),0 5px 20px #233b2810}
+.phone .q-prompt textarea:focus,.phone .q-prompt textarea:focus-visible{outline:none}
 .q-prompt textarea{border:0;background:transparent;resize:none;display:block;width:100%;height:44px;outline:none;font-size:13px;padding:7px 0;color:var(--ink);font-family:inherit}
 .q-prompt .q-row{display:flex;align-items:center;gap:8px}
 .q-prompt .iconbtn{height:48px;width:48px;background:transparent;border:0}
