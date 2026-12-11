@@ -84,9 +84,12 @@ function check(name, actual, expected) {
 }
 const cur = () => page.evaluate(() => state.page);
 async function click(sel) {
-  const el = await page.$(sel);
-  if (!el) throw new Error("missing element " + sel + " on page " + (await cur()));
-  await el.click();
+  // Selector click (re-queries): element handles detach when the shell
+  // re-renders between query and click (same fix as ll4-nav-test).
+  await page.waitForSelector(sel, { timeout: 5000 }).catch(async () => {
+    throw new Error("missing element " + sel + " on page " + (await cur()));
+  });
+  await page.click(sel);
   await page.waitForTimeout(300);
 }
 const sheetInfo = () => page.evaluate(() => {

@@ -20,6 +20,12 @@ class IdentityBridge(
     private val appContext: android.content.Context? = null,
 ) {
     private val io = Executors.newSingleThreadExecutor()
+
+    // Guest entry is single-flight: repeat taps join the in-flight request
+    // and share its result instead of creating/overwriting guest sessions.
+    private val guestGate = GuestEnterGate()
+
+    private data class GuestOutcome(val json: String, val enterSource: String?)
     var localLockStore: LocalLockStore? = null
     var identityStateProvider: (() -> IdentitySessionState)? = null
 
@@ -57,7 +63,18 @@ class IdentityBridge(
                     return
                 }
                 audit("ok", type, null)
-                io.execute { reply(runGuestEnter()) }
+                if (guestGate.join(reply)) {
+                    io.execute {
+                        val outcome = runGuestEnter()
+                        val callbacks = guestGate.complete()
+                        // Reply to the page BEFORE navigating: onEnterApp
+                        // finishes this Activity and destroys the WebView,
+                        // which used to race/lose the success reply and
+                        // surface a bogus failure toast next to 身份已就绪.
+                        callbacks.forEach { runCatching { it(outcome.json) } }
+                        outcome.enterSource?.let(onEnterApp)
+                    }
+                }
             }
             "emailOtpRequest" -> {
                 val email = json.optString("email").trim()
@@ -317,16 +334,47 @@ class IdentityBridge(
         }
     }
 
-    private fun runGuestEnter(): String {
+    private fun runGuestEnter(): GuestOutcome {
+        fun success(source: String, message: String) = GuestOutcome(
+            JSONObject()
+                .put("type", "guestResult")
+                .put("ok", true)
+                .put("source", source)
+                .put("allowLocal", true)
+                .put("message", message)
+                .toString(),
+            source,
+        )
         return try {
+            // Reuse an existing session: re-entering as guest must never
+            // mint a second guest space or overwrite an account session
+            // (a space change bounces Hybrid back to Identity).
+            val existing = sessionStore.read()
+            if (existing != null && existing.kind != "guest") {
+                onboarding.onboardingCompleted = true
+                onboarding.welcomeSeen = true
+                audit("ok", "guestEnter", "reuse_account")
+                return success(existing.source, "已登录，正在进入")
+            }
+            if (existing != null && existing.kind == "guest") {
+                val fresh = existing.source == "local_offline" || ensureSessionFresh()
+                val current = sessionStore.read()
+                if (fresh && current != null && current.kind == "guest") {
+                    onboarding.onboardingCompleted = true
+                    onboarding.welcomeSeen = true
+                    audit("ok", "guestEnter", "reuse_guest source=${current.source}")
+                    return success(
+                        current.source,
+                        if (current.source == "server") "访客空间已就绪" else "本地访客已就绪",
+                    )
+                }
+            }
             val bundle = try {
                 api.createGuest()
             } catch (e: Exception) {
                 Log.w(TAG, "guest API unavailable, local offline guest: ${e.message}")
                 if (sessionStore.read()?.source == "local_offline") {
-                    onEnterApp("local_offline")
-                    return JSONObject().put("type", "guestResult").put("ok", true)
-                        .put("source", "local_offline").put("allowLocal", true).toString()
+                    return success("local_offline", "本地访客已就绪")
                 }
                 api.localOfflineGuest()
             }
@@ -339,29 +387,25 @@ class IdentityBridge(
             onboarding.onboardingCompleted = true
             onboarding.welcomeSeen = true
             audit("ok", "guestEnter", "source=$source")
-            onEnterApp(source)
-            JSONObject()
-                .put("type", "guestResult")
-                .put("ok", true)
-                .put("source", source)
-                .put("allowLocal", true)
-                .put(
-                    "message",
-                    if (source == "server") {
-                        "访客会话已创建（持久化访客，非正式账户）"
-                    } else {
-                        "服务不可达，已启用本地访客（无云端恢复）"
-                    },
-                )
-                .toString()
+            success(
+                source,
+                if (source == "server") {
+                    "访客空间已就绪"
+                } else {
+                    "服务不可达，已启用本地访客（无云端恢复）"
+                },
+            )
         } catch (e: Exception) {
             audit("error", "guestEnter", e.message)
-            JSONObject()
-                .put("type", "guestResult")
-                .put("ok", false)
-                .put("allowLocal", false)
-                .put("message", e.message ?: "guest_failed")
-                .toString()
+            GuestOutcome(
+                JSONObject()
+                    .put("type", "guestResult")
+                    .put("ok", false)
+                    .put("allowLocal", false)
+                    .put("message", "访客空间暂时没创建成功，请再试一次")
+                    .toString(),
+                null,
+            )
         }
     }
 
@@ -575,5 +619,35 @@ class IdentityBridge(
             "setLocalLock",
             "identityState",
         )
+    }
+}
+
+/**
+ * Single-flight gate for guest entry. The first caller becomes leader and
+ * runs the work; concurrent callers join as waiters and receive the same
+ * result. [complete] releases the gate so a later retry can lead again.
+ */
+internal class GuestEnterGate {
+    private var waiters: MutableList<(String) -> Unit>? = null
+
+    /** Returns true when [reply] is the leader and must run the work. */
+    @Synchronized
+    fun join(reply: (String) -> Unit): Boolean {
+        val current = waiters
+        return if (current != null) {
+            current.add(reply)
+            false
+        } else {
+            waiters = mutableListOf(reply)
+            true
+        }
+    }
+
+    /** Clears the in-flight request and returns every waiting reply. */
+    @Synchronized
+    fun complete(): List<(String) -> Unit> {
+        val current = waiters ?: emptyList()
+        waiters = null
+        return current
     }
 }

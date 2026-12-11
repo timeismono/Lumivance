@@ -40,6 +40,8 @@ class IdentityExperienceActivity : FragmentActivity() {
     private var pendingEnterSource: String? = null
     /** Avoid re-locking while finishing into Hybrid after a successful unlock. */
     private var suppressRelockOnStop = false
+    private var enteredApp = false
+    private var backCallbackInstalled = false
     private val bootstrapIo = Executors.newSingleThreadExecutor()
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -61,24 +63,18 @@ class IdentityExperienceActivity : FragmentActivity() {
             onboarding = onboarding,
             onEnterApp = { source ->
                 runOnUiThread {
-                    Toast.makeText(
-                        this,
-                        when (source) {
-                            "server" -> "身份已就绪"
-                            "local_offline" -> "本地访客已就绪"
-                            else -> "已进入应用"
-                        },
-                        Toast.LENGTH_SHORT,
-                    ).show()
                     // After auth, stay on identity center when forced; otherwise enter app.
+                    // The success toast fires only on the path that actually
+                    // enters (or stays by design) — never next to a lock
+                    // intercept, which used to read as success+failure.
                     if (intent?.getBooleanExtra(EXTRA_FORCE_SHOW, false) == true &&
                         intent?.getStringExtra(EXTRA_ROUTE) == "identity"
                     ) {
-                        // keep Web UI for center
+                        showReadyToast(source)
                     } else if (intent?.getBooleanExtra(EXTRA_STAY_ON_IDENTITY, false) == true) {
-                        // keep
+                        showReadyToast(source)
                     } else {
-                        maybeEnterApp(source)
+                        maybeEnterApp(source, announce = true)
                     }
                 }
             },
@@ -149,10 +145,25 @@ class IdentityExperienceActivity : FragmentActivity() {
         }
     }
 
-    private fun maybeEnterApp(source: String) {
+    private fun showReadyToast(source: String) {
+        Toast.makeText(
+            this,
+            when (source) {
+                "server" -> "身份已就绪"
+                "local_offline" -> "本地访客已就绪"
+                else -> "已进入应用"
+            },
+            Toast.LENGTH_SHORT,
+        ).show()
+    }
+
+    private fun maybeEnterApp(source: String, announce: Boolean = false) {
         if (localLock.requiresPrompt()) {
+            // Explicit lock page — reuse the mounted WebView instead of
+            // remounting (which dropped the guest success reply and left
+            // the user on the guest page with contradictory toasts).
             pendingEnterSource = source
-            mountWebUi()
+            if (webView == null) mountWebUi()
             webView?.postDelayed({
                 webView?.evaluateJavascript(
                     "try{if(typeof window.__identityGo==='function')window.__identityGo('lock');}catch(e){}",
@@ -161,11 +172,17 @@ class IdentityExperienceActivity : FragmentActivity() {
             }, 500)
             return
         }
+        if (announce) showReadyToast(source)
         enterApp(source)
     }
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun mountWebUi() {
+        webView?.apply {
+            stopLoading()
+            destroy()
+        }
+        webView = null
         val root = FrameLayout(this)
         setContentView(
             root,
@@ -227,7 +244,9 @@ class IdentityExperienceActivity : FragmentActivity() {
 
         installMessageChannel(wv)
 
-        onBackPressedDispatcher.addCallback(
+        if (!backCallbackInstalled) {
+            backCallbackInstalled = true
+            onBackPressedDispatcher.addCallback(
             this,
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
@@ -245,7 +264,8 @@ class IdentityExperienceActivity : FragmentActivity() {
                     }
                 }
             },
-        )
+            )
+        }
 
         val route = intent?.getStringExtra(EXTRA_ROUTE)?.ifBlank { null }
         val theme = intent?.getStringExtra(EXTRA_THEME)?.ifBlank { null }
@@ -285,6 +305,8 @@ class IdentityExperienceActivity : FragmentActivity() {
     }
 
     private fun enterApp(source: String) {
+        if (enteredApp || isFinishing) return
+        enteredApp = true
         suppressRelockOnStop = true
         val i = Intent(this, HybridActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)

@@ -92,7 +92,7 @@ const $=s=>document.querySelector(s), phone=$('#phone'), viewport=$('#viewport')
 const icons={mail:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 6 9-6"/>',key:'<circle cx="8" cy="9" r="5"/><path d="m12 13 8 8m-3-3 3-3m-6 0 2-2"/>',phone:'<rect x="7" y="2" width="10" height="20" rx="3"/><path d="M11 18h2"/>',shield:'<path d="M12 3 21 7v6c0 5-9 8-9 8s-9-3-9-8V7z"/><path d="m8 12 3 3 5-6"/>',user:'<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',cloud:'<path d="M7 18a5 5 0 1 1 0-10 6 6 0 0 1 11 1 4.5 4.5 0 1 1 0 9z"/>',lock:'<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',spark:'<path d="M12 2q0 10 10 10-10 0-10 10 0-10-10-10 10 0 10-10z"/>',check:'<path d="m5 12 5 5L20 7"/>',arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>',device:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/>',finger:'<path d="M3 12a9 9 0 0 1 18 0M6 13a6 6 0 0 1 12 0c0 4-1 6-2 8M9 14a3 3 0 0 1 6 0c0 4-1 6-3 8M6 16c0 2-1 3-2 4m8-6c0 3-1 5-2 7"/>'};
 const icon=n=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${icons[n]||icons.spark}</svg>`;
 const pages=[['welcome','品牌欢迎'],['intro','首次引导'],['methods','身份选择'],['guest','访客体验'],['email','邮箱登录'],['code','验证码'],['recovery','账户恢复'],['authLoading','验证中'],['authSuccess','验证成功'],['authError','验证失败'],['upgrade','账户升级'],['identity','身份中心'],['devices','设备会话'],['security','账户安全'],['privacy','数据隐私'],['migrate','数据迁移'],['profileEdit','资料编辑'],['lock','本机解锁']];
-let route='welcome', step=0, isGuest=true, biometric=false, sync=false, consent=false, raf=0, toastTimer=0, mode='light', pendingEmail='', challengeId='', resendLeft=0, resendTimer=0, authBusy=false, lastAuthMsg='', lastAuthOk=false, expiresInSec=600;
+let route='welcome', step=0, isGuest=true, biometric=false, sync=false, consent=false, raf=0, toastTimer=0, mode='light', pendingEmail='', challengeId='', resendLeft=0, resendTimer=0, authBusy=false, guestBusy=false, guestSeq=0, lastAuthMsg='', lastAuthOk=false, expiresInSec=600;
 const topbar=(label,back='methods')=>`<div class="top"><button class="back" data-go="${back}" aria-label="返回">←</button><span class="kicker">${label}</span><span style="width:42px"></span></div>`;
 const btn=(text,go,cls='primary')=>`<button class="${cls}" data-go="${go}">${text}</button>`;
 const action=(text,act,cls='primary')=>`<button class="${cls}" data-act="${act}">${text}</button>`;
@@ -109,7 +109,7 @@ if(route==='methods')html=`${topbar('YOUR SPACE','welcome')}<div class="mini-her
 if(route==='email')html=`${topbar('EMAIL IDENTITY')}<div class="mini-hero lumi-energy"><small>01 / 02</small><strong>欢迎回来</strong><small>或创建你的第一个账户</small><div class="arc"></div></div><h2 class="title fade-in">使用邮箱继续</h2><p class="sub">输入邮箱后，我们将发送一次性验证码。登录与注册使用同一流程。</p><div class="field"><label for="email">邮箱地址</label><input id="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" value="${pendingEmail.replace(/"/g,'&quot;')}"></div><label class="checkrow"><input id="consent" type="checkbox" ${consent?'checked':''}>我已阅读并同意<a class="link" data-legal="terms" href="#">用户协议</a>及<a class="link" data-legal="privacy" href="#">隐私政策</a></label><div class="error" id="error" aria-live="polite"></div><div class="actions">${action(authBusy?'发送中…':'获取验证码','sendCode')}${btn('使用其他方式','methods','secondary')}</div>${legal()}`;
 if(route==='code')html=`${topbar('VERIFICATION','email')}<div class="mini-hero lumi-energy"><small>02 / 02</small><strong>确认是你</strong><small>安全验证 · 服务端校验</small><div class="arc"></div></div><h2 class="title fade-in">输入验证码</h2><p class="sub">验证码已发往 <strong>${pendingEmail||'你的邮箱'}</strong>，${Math.floor(expiresInSec/60)} 分钟内有效，仅可使用一次。</p><div class="codewrap"><div class="slots" id="slots">${Array.from({length:6},(_,i)=>`<span class="${i===0?'current':''}">·</span>`).join('')}</div><input id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-label="六位邮箱验证码"></div><div class="error" id="error" aria-live="polite"></div><button class="link ${resendLeft>0?'resend-cd':''}" data-act="resend" aria-disabled="${resendLeft>0}">${resendLeft>0?('重新发送 ('+resendLeft+'s)'):'重新发送验证码'}</button><div class="actions">${action(authBusy?'验证中…':'验证并继续','verify')}${btn('修改邮箱','email','secondary')}</div>${legal()}`;
 if(route==='recovery')html=`${topbar('ACCOUNT RECOVERY')}<h2 class="title fade-in">找回你的账户</h2><p class="sub">通过已绑定邮箱接收验证码完成恢复。不会枚举邮箱是否已注册。</p><div class="field"><label for="recovery">绑定邮箱</label><input id="recovery" value="${pendingEmail.replace(/"/g,'&quot;')}" type="email" autocomplete="email" placeholder="you@example.com"></div><label class="checkrow"><input id="consent" type="checkbox" ${consent?'checked':''}>我已阅读并同意<a class="link" data-legal="terms" href="#">用户协议</a></label><div class="error" id="error" aria-live="polite"></div><div class="actions">${action(authBusy?'发送中…':'发送恢复验证码','recover')}${btn('返回登录','methods','secondary')}</div>${legal()}`;
-if(route==='guest')html=`${topbar('GUEST SPACE','welcome')}<div class="mini-hero"><small>LOCAL FIRST</small><strong>先体验，不设门槛。</strong><small>由你决定是否建立账户</small><div class="arc"></div></div><h2 class="title">你的访客空间</h2><p class="sub">将向本机加密仓申请访客会话。访客可继续体验；升级正式账户后的数据迁移将在后续版本提供，不会自动覆盖或合并。</p><div class="tiles">${tile('spark','AI 助手','可用能力以实际权限为准','guestInfo')}${tile('lock','本地记录','无需立即注册','guestInfo')}${tile('user','私人模块','未来可选择迁移','guestInfo')}${tile('cloud','云端备份','需显式授权','guestInfo')}</div><div class="actions">${action('开始访客体验','guestEnter')}${btn('返回欢迎','welcome','secondary')}</div>${legal()}`;
+if(route==='guest')html=`${topbar('GUEST SPACE','welcome')}<div class="mini-hero"><small>LOCAL FIRST</small><strong>先体验，不设门槛。</strong><small>由你决定是否建立账户</small><div class="arc"></div></div><h2 class="title">你的访客空间</h2><p class="sub">将向本机加密仓申请访客会话。访客可继续体验；升级正式账户后的数据迁移将在后续版本提供，不会自动覆盖或合并。</p><div class="tiles">${tile('spark','AI 助手','可用能力以实际权限为准','guestInfo')}${tile('lock','本地记录','无需立即注册','guestInfo')}${tile('user','私人模块','未来可选择迁移','guestInfo')}${tile('cloud','云端备份','需显式授权','guestInfo')}</div><div class="actions"><button class="primary" data-act="guestEnter" ${guestBusy?'disabled aria-disabled="true"':''}>${guestBusy?'正在进入访客空间…':'开始访客体验'}</button>${btn('返回欢迎','welcome','secondary')}</div>${legal()}`;
 if(route==='upgrade')html=`${topbar('KEEP YOUR LIFE','identity')}<div class="stepper" id="migSteps"></div><div class="mini-hero lumi-energy"><small>GUEST → ACCOUNT</small><strong>把生活留在身边</strong><small>登录不会默认覆盖或合并</small><div class="arc"></div></div><div id="migBody"></div><div class="error" id="error" aria-live="polite"></div><div class="actions" id="migActions"></div>${legal()}`;
 if(route==='identity')html=`${topbar('IDENTITY CENTER','welcome')}<h2 class="title fade-in">我的身份</h2><p class="sub">安全、私密，由你掌控。</p><div class="glass-panel mini-hero lumi-energy"><small id="idKind">LOADING</small><strong id="idName">…</strong><small id="idSub">正在读取账户资料</small><div class="arc"></div></div><div class="bento">${tile('shield','账户安全','认证 · 事件 · 退出','goSecurity')}${tile('device','登录会话','查看与撤销','goDevices')}${tile('cloud','备份与同步','尚未实现','syncInfo')}${tile('lock','数据与隐私','导出 · 迁移','goPrivacy')}</div><div class="section">本机保护</div><div class="group">${row('finger','设备生物解锁','仅本机保护，非服务端登录','bioLocal',`<span class="switch" id="bioSw" aria-hidden="true"></span>`)}</div><div class="actions" id="idActions"></div>${legal()}`;
 if(route==='security')html=`${topbar('ACCOUNT SECURITY','identity')}<h2 class="title">账户安全</h2><p class="sub">认证方式、最近事件与敏感操作。</p><div class="glass-panel"><small>当前认证</small><strong id="secMethods">…</strong><small id="secEmail">…</small></div><div class="section">最近安全事件</div><div class="group" id="secEvents"></div><div class="actions">${btn('账户恢复','recovery','secondary')}${action('退出登录','logout','secondary')}${btn('返回','identity','secondary')}</div>${legal()}`;
@@ -293,15 +293,30 @@ function requestLogout(){
   });
 }
 function requestGuestEntry(){
-  toast('正在创建访客会话…');
+  // Single-flight: repeat taps must not create multiple guest sessions.
+  if(guestBusy) return;
+  guestBusy=true;
+  var seq=++guestSeq;
+  render();
+  toast('正在进入访客空间…');
+  var timer=setTimeout(function(){
+    if(seq!==guestSeq||!guestBusy) return;
+    guestSeq++; guestBusy=false; render();
+    toast('进入访客空间超时，请再试一次');
+  },15000);
   postHost({type:'guestEnter'}, function(res){
+    if(seq!==guestSeq) return; // superseded by timeout/retry
+    clearTimeout(timer);
     if(res && res.type==='guestResult' && res.ok){
-      toast(res.message||'访客会话已就绪');
+      // Stay busy: host navigates into the app next; never flash failure.
+      toast(res.message||'访客空间已就绪');
+    } else if(res && res.code==='LOCAL_LOCK_REQUIRED'){
+      guestBusy=false;
+      go('lock');
+      toast('请先解锁生活空间');
     } else {
-      var msg=(res&&res.message)||'访客会话创建失败；可继续本地体验';
-      toast(msg);
-      // Still allow entering app in offline/local mode when host says so
-      if(res && res.allowLocal){ /* host will navigate */ }
+      guestBusy=false; render();
+      toast((res&&res.message)||'访客空间暂时没创建成功，请再试一次');
     }
   });
 }

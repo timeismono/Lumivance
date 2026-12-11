@@ -333,3 +333,39 @@ packages 三组测试 exit 0，审批协议未动。视觉稿截图
 按相同 token/尺寸绘制的对照稿，非实机截图。本机无 JDK，
 Kotlin 编译与 MuMu 实机效果 BLOCKED，所有者构建后新建待办
 触发审批弹窗复验（批准/拒绝/返回键/点卡外四条路径）。
+
+### G02 访客进入竞态修复（所有者 MuMu 反馈「有时候创建访客身份进不去」）
+
+截图症状：访客页同时出现原生 Toast「身份已就绪」与页面 toast
+「访客会话创建失败；可继续本地体验」，人停在访客页。根因三条叠加：
+(1) 页面 requestGuestEntry 无 busy 守卫，连点多次 guestEnter 在原生
+单线程 io 队列里逐个执行，每次都 createGuest 新建会话并 persistBundle
+覆盖空间，HybridActivity onResume 发现 spaceId 与 openedSpace 不一致
+又把人弹回 Identity；(2) runGuestEnter 先 onEnterApp（Toast+跳
+Hybrid+finish 销毁 WebView）后 reply，成功回复与 Activity 销毁竞态
+丢失，页面侧走失败分支；(3) maybeEnterApp 锁拦截时 mountWebUi 重挂
+WebView，成功回复发往已销毁的旧页面，人停在访客页。
+
+修复：全链路单飞——页面 guestBusy 守卫+按钮禁用/「正在进入访客
+空间…」+15s 超时可重试，成功后保持 busy 等宿主导航不再闪失败，
+LOCAL_LOCK_REQUIRED 直接进锁页；原生 GuestEnterGate 合并并发请求
+（后续点击加入同一结果，只跑一次），先 reply 页面再 onEnterApp
+导航；已有访客会话直接复用、已有账户会话绝不被访客覆盖（空间
+不再中途变化，Hybrid 不再弹回）；失败文案改人话不露原始异常，
+本地离线访客降级保持。成功 Toast 只在真正进入（或按设计停留
+身份中心）时出现，锁拦截明确停在锁页且复用已挂载 WebView；
+enterApp 防重复、mountWebUi 销毁旧 WebView、返回回调只注册一次。
+G01 身份收敛/隔离/外部启动拒绝未动，服务端访客语义未动。
+
+版本升至 `1.0.0-g02.6` / versionCode 41，界面标记
+`LL4-20261211-g02-guestfix`。阶段仍 **PARTIAL**，
+paymentsEnabled=false，NO_GO_PUBLIC 未变。
+
+验证：新增 `tools/ll4-guest-test.mjs` 无头浏览器 11 项全过（连点
+5 次只发 1 次 guestEnter、进入中按钮禁用、成功无失败 toast、失败
+恢复按钮可重试、锁走锁页）；导航回归 43、sheet 回归 21（点击改
+选择器点击修 detach 脆弱性）、album 回归、packages 三组全过。
+新增 Android 单测 GuestEnterGateTest（合并/重试/空完成），本机
+无 JDK 未运行，Kotlin 编译与 MuMu 实机 BLOCKED。所有者复验：
+反复杀进程重进访客、连点「开始访客体验」、停服务端 3000 走
+本地访客、开本地锁后进访客应停锁页。
