@@ -30,9 +30,9 @@ if ($LASTEXITCODE -ne 0) { throw "Python at $python does not run" }
 
 Write-Host "Installing faster-whisper (one time)..."
 if ($Mirror) {
-  & $python -m pip install --upgrade faster-whisper -i https://pypi.tuna.tsinghua.edu.cn/simple
+  & $python -m pip install --upgrade faster-whisper "av>=11,<19" -i https://pypi.tuna.tsinghua.edu.cn/simple
 } else {
-  & $python -m pip install --upgrade faster-whisper
+  & $python -m pip install --upgrade faster-whisper "av>=11,<19"
 }
 if ($LASTEXITCODE -ne 0) {
   Write-Host "pip install failed. For network issues retry with -Mirror: powershell -File scripts\install-asr.ps1 -Mirror" -ForegroundColor Red
