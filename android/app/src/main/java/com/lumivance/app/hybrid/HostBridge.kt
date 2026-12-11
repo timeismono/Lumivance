@@ -57,6 +57,7 @@ class HostBridge(
     private val albumStore: LocalAlbumStore? = null,
     private val onPickAlbum: (() -> Unit)? = null,
     private val onPhoneControl: ((JSONObject) -> JSONObject)? = null,
+    private val onPhoneCallSettings: ((JSONObject) -> JSONObject)? = null,
 ) {
     private val io = Executors.newSingleThreadExecutor()
     @Volatile private var chatSessionId: String? = null
@@ -151,6 +152,15 @@ class HostBridge(
                 val handler = onPhoneControl
                 if (handler == null) {
                     reply(error("phone_control_unavailable"))
+                } else {
+                    audit("ok", type, json.optString("action"))
+                    reply(handler(json).toString())
+                }
+            }
+            "phoneCallSettings" -> {
+                val handler = onPhoneCallSettings
+                if (handler == null) {
+                    reply(error("phone_call_settings_unavailable"))
                 } else {
                     audit("ok", type, json.optString("action"))
                     reply(handler(json).toString())
@@ -1373,6 +1383,7 @@ class HostBridge(
             "queryProjection",
             "capabilityIntent",
             "phoneControl",
+            "phoneCallSettings",
             "voiceSession",
             "openIdentity",
             "openGenerativeSandbox",

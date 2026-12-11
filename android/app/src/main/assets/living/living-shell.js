@@ -51,6 +51,7 @@
   var chatStreaming = false;
   var chatRequestId = null;
   var pendingPhoneTarget = false;
+  var phoneCallUi = { loaded: false, dialWithoutConfirmation: false };
   var lifeFilter = "全部";
   var memoryTab = "日记";
   var toastTimer = 0;
@@ -793,6 +794,7 @@
     );
   }
   function renderProfile() {
+    if (!phoneCallUi.loaded) setTimeout(refreshPhoneCallSettings, 0);
     var me = proj.me || {};
     var kind = me.kind || "none";
     var label = kind === "registered" ? "正式账户 · 本地空间" : kind === "guest" ? "访客体验 · 本地空间" : "尚未建立会话";
@@ -812,6 +814,14 @@
       qRow("spark", "模型服务", "选择与连接 AI 模型", "modelCenter") +
       '<button class="q-listitem" data-u02="connection-settings"><span class="q-liico">' + ic("settings") + '</span><span><b>服务连接</b><small>可信服务端地址与连接状态</small></span><span class="q-tail">' + ic("arrow") + "</span></button>" +
       qRow("shield", "手机操控", "读屏点击 · 每步确认 · 可随时停止", "control") +
+      '<button class="q-listitem" data-u02="phone-dial-noconfirm" aria-pressed="' +
+      (phoneCallUi.dialWithoutConfirmation ? "true" : "false") +
+      '"><span class="q-liico">' + ic("phone") + '</span><span><b>拨打电话免确认</b><small>' +
+      (phoneCallUi.dialWithoutConfirmation
+        ? "已开启：解析到唯一号码直接拨打，不弹确认框"
+        : "关闭：拨打前弹确认框，批准后才拨出") +
+      '</small></span><span class="q-tail"><span class="switch' +
+      (phoneCallUi.dialWithoutConfirmation ? " on" : "") + '"></span></span></button>' +
       qRow("shield", "隐私与安全", "记忆授权、数据与身份", "privacy") +
       qRow("leaf2", "关于 Lumivance", "Living Light 4.0 · 内部候选", "about") + "</div></div>" +
       '<div class="q-section"><div class="q-card q-list">' +
@@ -1005,6 +1015,17 @@
   }
 
 
+  function refreshPhoneCallSettings() {
+    post({ type: "phoneCallSettings", action: "get" }, function (res) {
+      if (res && res.type === "phoneCallSettings") {
+        phoneCallUi = {
+          loaded: true,
+          dialWithoutConfirmation: !!res.dialWithoutConfirmation,
+        };
+        if (typeof state !== "undefined" && state.page === "profile") safeRender(false);
+      }
+    });
+  }
   function refreshControl() {
     post({ type: "phoneControl", action: "status" }, function (res) {
       if (res && res.type === "phoneControlStatus") {
@@ -1446,7 +1467,50 @@
           return;
         }
         var act = el.getAttribute("data-u02");
-        if (act === "control-settings") {
+        if (act === "phone-dial-noconfirm") {
+          var setDialNoConfirm = function (enabled) {
+            post(
+              { type: "phoneCallSettings", action: "set", enabled: enabled },
+              function (res) {
+                if (res && res.type === "phoneCallSettings") {
+                  phoneCallUi = {
+                    loaded: true,
+                    dialWithoutConfirmation: !!res.dialWithoutConfirmation,
+                  };
+                  toast(
+                    phoneCallUi.dialWithoutConfirmation
+                      ? "已开启免确认拨打"
+                      : "已关闭免确认，拨打前会弹确认框",
+                  );
+                  safeRender(false);
+                } else {
+                  toast("设置没有保存，请重试");
+                }
+              },
+            );
+          };
+          if (phoneCallUi.dialWithoutConfirmation) {
+            setDialNoConfirm(false);
+          } else {
+            var wrap = sheetWrap(
+              "u02phoneNoConfirm",
+              "开启免确认拨打？",
+              '<p class="sheet-note">开启后，说「给妈妈打电话」会直接拨出，不再弹确认框。' +
+                "如果名字说错、语音识别错误，或通讯录里存错了号码，电话会直接打给别人，" +
+                "也可能产生通话费用。紧急和付费号码仍会被拦截，同名多个号码仍会让你选。" +
+                "随时可以回来关闭。</p>",
+            );
+            var okBtn = wrap.querySelector('[data-u02-prompt="ok"]');
+            if (okBtn) okBtn.textContent = "开启免确认";
+            var doneSheet = false;
+            wrap.addEventListener("click", function (ev2) {
+              var t2 = ev2.target.getAttribute("data-u02-prompt");
+              if (doneSheet) return;
+              if (t2 === "ok") { doneSheet = true; wrap.remove(); setDialNoConfirm(true); }
+              else if (t2 === "cancel" || ev2.target === wrap) { doneSheet = true; wrap.remove(); }
+            });
+          }
+        } else if (act === "control-settings") {
           post({ type: "phoneControl", action: "openSettings" }, function (res) {
             toast((res && res.message) || "在系统设置里找到「Lumi 手机操控」并开启");
           });
@@ -2288,7 +2352,9 @@
     );
     chat.push({
       role: "assistant",
-      text: "好的，我来准备拨打" + label + "。号码确认弹窗出现后，你批准了我才会拨出。",
+      text: phoneCallUi.dialWithoutConfirmation
+        ? "好的，正在为你拨打" + label + "（已开启免确认拨打）。"
+        : "好的，我来准备拨打" + label + "。号码确认弹窗出现后，你批准了我才会拨出。",
     });
     safeRender(false);
   }
@@ -2541,6 +2607,10 @@
     if (evt.type === "capabilityResult" && evt.executed) {
       requestAll();
       toast(evt.message || "已更新");
+      if (evt.capabilityId === "phone.call" && evt.message) {
+        chat.push({ role: "assistant", text: String(evt.message) });
+        if (typeof state !== "undefined" && state.page === "assistant") safeRender(false);
+      }
     }
     if (evt.type === "phoneCandidates") {
       phoneCandidateSheet(evt);

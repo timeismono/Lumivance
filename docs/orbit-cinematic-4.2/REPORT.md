@@ -227,3 +227,32 @@ health 的 database.ok 可仍为 false，不影响账号注册），手机构建
 安装后欢迎页「账号密码登录 / 注册」→ 注册页设账号密码并同意协议
 → 注册并进入；退出后用同一账号登录；故意输错密码应提示「账号或
 密码不正确」。
+
+## 拨打电话免确认（1.0.0-g03.10 / versionCode 52）
+
+所有者明确要求不想弹确认框。新增设置「拨打电话免确认」于
+「我的 → 设置与安全」（手机操控下方），LL4 开关，默认关闭。
+开启时先弹风险说明（说错名字/语音识别错误会直接拨出、可能产生
+通话费用），确认后才生效；关闭直接生效，恢复确认框。设置持久化
+在原生 SharedPreferences（lumivance.phone.call），Web 只能经白名单
+桥 phoneCallSettings 读写该布尔值（schema 严格校验，号码/联系人
+不跨桥）。
+
+开启后解析到唯一号码即直接拨打，不弹 ApprovalActivity；聊天显示
+「正在拨打「妈妈」138****8000…」可追溯，拨打事件写入本机审计
+phone-call-audit.jsonl（仅打码号码，不上传）。语音触发同样适用。
+不可绕过：紧急/付费号码仍拦截、同名多号仍弹候选选择（消歧）、
+通讯录/电话权限仍走系统流程（拒绝降级拨号盘）、号码不出设备、
+phone.call 不双写服务端。paymentsEnabled=false、NO_GO_PUBLIC 不变。
+
+验证：tools/ll4-phone-test.mjs 扩展至 23 项全过（mock 宿主：默认关、
+风险页先于生效、开启后聊天文案、候选仍弹、紧急仍拦截、拨打结果
+打码进聊天、关闭恢复确认文案），截图
+evidence/phone-dial-noconfirm.png；control/nav(43)/packages 回归
+全过，JS 语法通过。HostBridgeSchemaTest 新增 phoneCallSettings
+用例；本机无 JDK，Kotlin 编译与单测未运行，BLOCKED，真机拨打
+待所有者实测。
+
+所有者验证：拉代码构建安装 → 我的 → 设置与安全 → 打开「拨打电话
+免确认」→ 读风险说明确认开启 → 助手说「给妈妈打电话」应直接拨打
+且聊天显示打码号码 → 关闭开关后再说应恢复确认框。

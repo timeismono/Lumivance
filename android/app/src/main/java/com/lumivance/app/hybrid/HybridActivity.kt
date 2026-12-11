@@ -331,7 +331,13 @@ class HybridActivity : ComponentActivity() {
                 if (CapabilityCatalog.validateParams(CapabilityId.PhoneCall.id, params)) {
                     val pending = pendingStore.enqueue(CapabilityId.PhoneCall.id, params)
                     runOnUiThread {
-                        voice.speak("好的，我来准备拨打，请在弹窗里确认号码。")
+                        voice.speak(
+                            if (PhoneCallPrefs.dialWithoutConfirmation(applicationContext)) {
+                                "好的，正在为你拨打。"
+                            } else {
+                                "好的，我来准备拨打，请在弹窗里确认号码。"
+                            },
+                        )
                         preparePhoneApproval(pending)
                     }
                 } else {
@@ -473,6 +479,7 @@ class HybridActivity : ComponentActivity() {
                 }
             },
             onPhoneControl = { json -> handlePhoneControl(json) },
+            onPhoneCallSettings = { json -> handlePhoneCallSettings(json) },
         )
         PhoneControlController.setListener { evt ->
             runOnUiThread { pushHostEvent(evt) }
@@ -739,6 +746,9 @@ class HybridActivity : ComponentActivity() {
     // Flow: capabilityIntent -> preparePhoneApproval (resolve contact
     // on-device / candidates / blocked check) -> ApprovalActivity with
     // masked number -> executePhoneCall (CALL_PHONE or dialer fallback).
+    // Owner opt-out (PhoneCallPrefs, default off): a unique resolved
+    // number dials directly without ApprovalActivity. Blocked numbers,
+    // candidate disambiguation and system permissions still apply.
     // Resolved numbers stay in resolvedCalls (memory only).
 
     private fun preparePhoneApproval(pending: PendingCapabilityStore.Pending) {
@@ -856,6 +866,13 @@ class HybridActivity : ComponentActivity() {
         }
         resolvedCalls[pending.requestId] = resolved
         val masked = PhoneNumbers.mask(resolved.number)
+        if (PhoneCallPrefs.dialWithoutConfirmation(applicationContext)) {
+            // Owner explicitly disabled per-call confirmation. Chat still
+            // shows 正在拨打「name」masked via the capabilityResult event,
+            // and the dial is written to the on-device audit log.
+            executePhoneCall(pending)
+            return
+        }
         approvalLauncher.launch(
             ApprovalActivity.intent(
                 this,
@@ -905,7 +922,11 @@ class HybridActivity : ComponentActivity() {
         } else {
             showPhoneRationale(
                 title = "需要拨打电话权限",
-                message = "你已确认拨打给${resolved.name}。授权后我可以直接拨出；不授权的话，我会打开拨号盘预填号码，由你自己按拨打。",
+                message = if (PhoneCallPrefs.dialWithoutConfirmation(applicationContext)) {
+                    "已开启免确认拨打。授权后我可以直接拨出给${resolved.name}；不授权的话，我会打开拨号盘预填号码，由你自己按拨打。"
+                } else {
+                    "你已确认拨打给${resolved.name}。授权后我可以直接拨出；不授权的话，我会打开拨号盘预填号码，由你自己按拨打。"
+                },
                 confirmLabel = "授权并拨打",
                 onConfirm = {
                     pendingDial = pending.requestId to resolved
@@ -923,6 +944,17 @@ class HybridActivity : ComponentActivity() {
             uri,
         )
         val ok = runCatching { startActivity(intent) }.isSuccess
+        val masked = PhoneNumbers.mask(resolved.number)
+        PhoneCallAudit(applicationContext).record(
+            event = if (ok && direct) "dial" else if (ok) "dialer" else "dial_failed",
+            name = resolved.name,
+            maskedNumber = masked,
+            detail = if (PhoneCallPrefs.dialWithoutConfirmation(applicationContext)) {
+                "without_confirmation"
+            } else {
+                "with_confirmation"
+            },
+        )
         pushHostEvent(
             JSONObject()
                 .put("type", "capabilityResult")
@@ -933,8 +965,8 @@ class HybridActivity : ComponentActivity() {
                 .put(
                     "message",
                     when {
-                        ok && direct -> "正在拨打${resolved.name}…"
-                        ok -> "已打开拨号盘，号码已预填，按拨打即可。"
+                        ok && direct -> "正在拨打「${resolved.name}」$masked…"
+                        ok -> "已打开拨号盘，「${resolved.name}」$masked 已预填，按拨打即可。"
                         else -> "这台设备打不开拨号界面。"
                     },
                 ),
@@ -1184,6 +1216,35 @@ class HybridActivity : ComponentActivity() {
                 "notice",
                 "发送前将提示：文件会进入你配置的模型服务商处理范围；当前视觉上游为 BLOCKED，不会假装已完成图像理解。",
             )
+    }
+
+    // ---- phone.call settings -------------------------------------------
+    // Only the dial-without-confirmation boolean crosses the bridge.
+    private fun handlePhoneCallSettings(json: JSONObject): JSONObject {
+        return when (json.optString("action")) {
+            "get" -> JSONObject()
+                .put("type", "phoneCallSettings")
+                .put("ok", true)
+                .put(
+                    "dialWithoutConfirmation",
+                    PhoneCallPrefs.dialWithoutConfirmation(applicationContext),
+                )
+            "set" -> {
+                val enabled = json.optBoolean("enabled", false)
+                PhoneCallPrefs.setDialWithoutConfirmation(applicationContext, enabled)
+                PhoneCallAudit(applicationContext).record(
+                    event = "setting",
+                    name = "",
+                    maskedNumber = "",
+                    detail = if (enabled) "dial_without_confirmation_on" else "dial_without_confirmation_off",
+                )
+                JSONObject()
+                    .put("type", "phoneCallSettings")
+                    .put("ok", true)
+                    .put("dialWithoutConfirmation", enabled)
+            }
+            else -> JSONObject().put("type", "error").put("code", "action_not_allowed")
+        }
     }
 
     // ---- phone control (accessibility) ----------------------------------

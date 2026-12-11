@@ -241,4 +241,41 @@ class HostBridgeSchemaTest {
         )
         assertFalse(HostBridgeSchema.validate("album", JSONObject().put("action", "uploadAll")))
     }
+    @Test
+    fun phoneCallSettingsOnlyCarriesBoolean() {
+        assertTrue(
+            HostBridgeSchema.validate(
+                "phoneCallSettings",
+                JSONObject().put("type", "phoneCallSettings").put("action", "get"),
+            ),
+        )
+        assertTrue(
+            HostBridgeSchema.validate(
+                "phoneCallSettings",
+                JSONObject().put("type", "phoneCallSettings")
+                    .put("action", "set").put("enabled", true),
+            ),
+        )
+        // Numbers/contacts must never cross this bridge message.
+        assertFalse(
+            HostBridgeSchema.validate(
+                "phoneCallSettings",
+                JSONObject().put("type", "phoneCallSettings")
+                    .put("action", "set").put("enabled", true).put("number", "13800138000"),
+            ),
+        )
+        assertFalse(
+            HostBridgeSchema.validate(
+                "phoneCallSettings",
+                JSONObject().put("type", "phoneCallSettings")
+                    .put("action", "set").put("enabled", "yes"),
+            ),
+        )
+        assertFalse(
+            HostBridgeSchema.validate(
+                "phoneCallSettings",
+                JSONObject().put("type", "phoneCallSettings").put("action", "dial"),
+            ),
+        )
+    }
 }

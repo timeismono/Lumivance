@@ -2,6 +2,9 @@ package com.lumivance.app.hybrid
 
 import android.content.Context
 import android.provider.ContactsContract
+import org.json.JSONObject
+import java.io.File
+import java.time.Instant
 
 /**
  * phone.call pure logic + on-device contact resolution.
@@ -170,5 +173,58 @@ object ContactResolver {
         val deduped = PhoneCandidates.dedupe(found, name)
         val exact = deduped.filter { it.name == name }
         return if (exact.isNotEmpty()) exact else deduped
+    }
+}
+
+/**
+ * Owner opt-out: dial without the per-call confirmation popup.
+ * Default OFF — every call needs ApprovalActivity until the owner
+ * explicitly enables this in 我的 → 设置与安全 after a risk warning.
+ * Stored native-only; Web can read/write the boolean via the
+ * whitelisted phoneCallSettings bridge message and nothing else.
+ * Emergency/premium blocking, candidate disambiguation and system
+ * permissions are NOT bypassed by this setting.
+ */
+object PhoneCallPrefs {
+    private const val PREFS = "lumivance.phone.call"
+    private const val KEY_DIAL_WITHOUT_CONFIRMATION = "dial_without_confirmation"
+
+    fun dialWithoutConfirmation(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(KEY_DIAL_WITHOUT_CONFIRMATION, false)
+
+    fun setDialWithoutConfirmation(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_DIAL_WITHOUT_CONFIRMATION, enabled).apply()
+    }
+}
+
+/**
+ * On-device audit of dial events (masked numbers only, never uploaded),
+ * so a no-confirmation dial is still traceable after the fact.
+ */
+class PhoneCallAudit(context: Context) {
+    private val file = File(context.filesDir, FILE_NAME)
+
+    @Synchronized
+    fun record(event: String, name: String, maskedNumber: String, detail: String) {
+        runCatching {
+            val line = JSONObject()
+                .put("ts", Instant.now().toString())
+                .put("event", event)
+                .put("name", name.take(40))
+                .put("maskedNumber", maskedNumber)
+                .put("detail", detail.take(120))
+                .toString()
+            file.appendText(line + "\n")
+            if (file.length() > 200_000) {
+                val keep = file.readLines().takeLast(500)
+                file.writeText(keep.joinToString("\n", postfix = "\n"))
+            }
+        }
+    }
+
+    companion object {
+        private const val FILE_NAME = "phone-call-audit.jsonl"
     }
 }

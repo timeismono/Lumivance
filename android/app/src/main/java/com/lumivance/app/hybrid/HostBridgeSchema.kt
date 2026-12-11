@@ -73,6 +73,13 @@ object HostBridgeSchema {
                 CapabilityCatalog.validateParams(id, params)
             }
             "voiceSession" -> json.optString("action") in VOICE_ACTIONS
+            "phoneCallSettings" -> when (json.optString("action")) {
+                // Only the dial-without-confirmation boolean crosses the
+                // bridge; numbers/contacts never do.
+                "get" -> json.length() == 2
+                "set" -> json.length() == 3 && json.opt("enabled") is Boolean
+                else -> false
+            }
             "phoneControl" -> {
                 val action = json.optString("action")
                 action in setOf(
