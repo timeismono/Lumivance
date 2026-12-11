@@ -159,6 +159,17 @@ fs.mkdirSync(evidence, { recursive: true });
       await offline.screenshot({ path: path.join(evidence, 'li04-offline.png') });
       await offline.close();
     });
+    await check('stream updates only current answer and preserves partial content on error', async () => {
+      await go('assistant'); await wait();
+      await page.fill('#chatbox', '隔离测试消息'); await page.click('[data-u02="send"]');
+      await page.evaluate(() => {
+        __lumivanceOnHostEvent({ type: 'assistantStream', phase: 'delta', delta: '已经收到的合法内容' });
+        __lumivanceOnHostEvent({ type: 'assistantStream', phase: 'error', message: 'NETWORK internal implementation details' });
+      });
+      assert.ok((await page.locator('.q-chatlog').innerText()).includes('已经收到的合法内容'));
+      assert.ok((await page.locator('.q-chatlog').innerText()).includes('本次回答未完成'));
+      assert.equal((await page.locator('.q-chatlog').innerText()).includes('internal implementation details'), false);
+    });
     assert.deepEqual(errors, []);
     console.log('All LI02 behavioral checks passed. Browser + mock host; not Android/device evidence.');
   } finally { await browser.close(); }

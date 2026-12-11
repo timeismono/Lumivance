@@ -739,7 +739,9 @@
           '<div class="q-answer" data-chat-idx="' + idx + '"><div class="q-label">' + ic("chat") + "Lumi" +
           (m.streaming ? '<span class="q-badge">生成中</span>' : m.pending ? '<span class="q-badge">请求中</span>' : m.ok === false ? '<span class="q-badge warm">未能完成</span>' : "") +
           "</div>" +
-          (m.pending && !m.text ? '<p class="q-sub">正在请求真实模型…</p>' : "<p data-stream-text=\"1\">" + esc(m.text || "") + "</p>") +
+          (m.pending && !m.text ? '<p class="q-sub" data-stream-status>正在请求真实模型…</p>' : "") +
+          '<p data-stream-text="1">' + esc(m.text || "") + '</p>' +
+          (m.error ? '<p class="li-refresh" role="status">' + esc(m.error) + '</p>' : '') +
           (m.uiPlan ? '<div class="uiplan-mount" data-uiplan-idx="' + idx + '"></div>' : "") + "</div>"
         );
       }).join("");
@@ -2554,7 +2556,11 @@
       msg.pending = false;
       msg.streaming = false;
       msg.ok = false;
-      msg.text = message || msg.text || "无法获取真实回答";
+      msg.error = /quota|额度|余额|429/i.test(message || '') ? '模型额度暂时不足，请检查服务配置。' :
+        /key|凭证|401/i.test(message || '') ? '模型凭证未通过验证，请在安全录入中检查。' :
+        /timeout|超时/i.test(message || '') ? '等待回复超时，可以检查连接后重新发起。' :
+        '本次回答未完成。已保留收到的内容，请检查连接或模型服务。';
+      if (!msg.text) msg.text = '暂时没有收到回答。';
     }
     publishLumiTask("ERROR");
     safeRender(false);
@@ -2587,10 +2593,14 @@
     msg.pending = true;
     publishLumiTask("THINKING");
     // Prefer in-place text update to avoid full re-render flicker during deltas.
-    var nodes = document.querySelectorAll("[data-stream-text]");
-    var last = nodes.length ? nodes[nodes.length - 1] : null;
+    var panel = document.querySelector('[data-chat-idx="' + chat.indexOf(msg) + '"]');
+    var last = panel && panel.querySelector('[data-stream-text]');
     if (last) {
+      var scroller = document.getElementById('screen');
+      var follow = scroller && scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80;
       last.textContent = msg.text;
+      var loading = panel.querySelector('[data-stream-status]'); if (loading) loading.remove();
+      if (follow) scroller.scrollTop = scroller.scrollHeight;
     } else if (typeof state !== "undefined" && state.page === "assistant") {
       safeRender(false);
     }
@@ -2764,6 +2774,7 @@
           mCancel.pending = false;
           mCancel.streaming = false;
           if (!mCancel.text) mCancel.text = "（已停止）";
+          mCancel.error = '你已停止生成，已保留收到的内容。';
         }
         publishLumiTask("IDLE");
         safeRender(false);
@@ -2811,6 +2822,9 @@
     var presets = (window.LumiPresets && LumiPresets.ids) || [];
     return (
       '<div class="lumi-lab">' +
+      '<section class="q-card li-component-lab" aria-label="Liquid Interaction 内部组件实验室"><div class="q-overline">LI43 / COMPONENT LAB</div><h2>材质与交互。</h2>' +
+      '<p class="q-sub">内部视觉样本，不创建任务、不发送模型请求。</p><div class="q-bento"><button class="q-tile" data-go="appearance"><h3>触点聚光</h3><p>按压或键盘聚焦，进入真实外观设置</p></button>' +
+      '<button class="q-tile dark" data-go="layout"><h3>卡片展开</h3><p>进入真实布局编辑后返回</p></button></div><p class="li-refresh">静态反馈样本 · 未执行任何业务操作</p></section>' +
       '<div class="lumi-sim-badge">PREVIEW / SIMULATION · 不发真实 AI · 不开麦克风</div>' +
       '<div class="eyebrow">LUMI VISUAL LAB</div><h1>视觉实验室。</h1>' +
       '<div class="muted">WebGL2=' +
