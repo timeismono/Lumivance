@@ -92,6 +92,9 @@
     box.style.background = style.backgroundColor;
     box.style.color = style.color;
     root().appendChild(box);
+    clone.style.visibility = 'visible';
+    clone.style.transform = 'none';
+    clone.removeAttribute('data-li-pressed');
     clone.scrollTop = el.scrollTop;
     return box;
   }
@@ -109,13 +112,22 @@
     var origin = backwards ? origins.get(from) : null;
     var sourceRect = source && visible(source) ? source.getBoundingClientRect() : null;
     var fromRect = s.getBoundingClientRect();
+    var sourcePlane = sourceRect && !backwards && allowed() ? snapshot(source, sourceRect) : null;
+    // Hide the incoming real surface before any layout/paint can expose a full-page flash.
+    if (sourcePlane) s.style.visibility = 'hidden';
     var outgoing = backwards && origin && allowed() ? snapshot(s, fromRect) : null;
     if (sourceRect && !backwards) origins.set('__pending', { page: from, key: key(source) });
     var result;
     navigating = true;
-    try { result = change(); } catch (e) { if (outgoing) outgoing.remove(); throw e; }
+    try { result = change(); } catch (e) {
+      if (outgoing) outgoing.remove(); if (sourcePlane) sourcePlane.remove();
+      s.style.visibility = ''; throw e;
+    }
     finally { navigating = false; }
-    if (page() === from) { if (outgoing) outgoing.remove(); return result; }
+    if (page() === from) {
+      if (outgoing) outgoing.remove(); if (sourcePlane) sourcePlane.remove();
+      s.style.visibility = ''; return result;
+    }
     var destination = page();
     if (!backwards) {
       if (sourceRect) origins.set(destination, origins.get('__pending'));
@@ -125,6 +137,7 @@
     restore(frames.get(destination), false);
     var id = ++serial;
     active = { id: id, nodes: outgoing ? [outgoing] : [], animations: [], hidden: [] };
+    if (sourcePlane) { active.nodes.push(sourcePlane); active.hidden.push(s); }
     root().dataset.liTransition = backwards ? 'back' : 'enter';
     // Layout/paint coordination, not a fixed-time race workaround.
     requestAnimationFrame(function () { requestAnimationFrame(function () {
@@ -140,14 +153,24 @@
         var big = screen().getBoundingClientRect();
         var flight = outgoing || snapshot(screen(), big);
         if (!outgoing) active.nodes.push(flight);
-        var underneath = backwards ? target : screen();
+        var underneath = backwards ? null : screen();
         if (underneath) { underneath.style.visibility = 'hidden'; active.hidden.push(underneath); }
         var transform = 'translate(' + (small.left - big.left) + 'px,' + (small.top - big.top) + 'px) scale(' + small.width / big.width + ',' + small.height / big.height + ')';
+        if (sourcePlane) {
+          var expansion = 'translate(' + (big.left - small.left) + 'px,' + (big.top - small.top) + 'px) scale(' + big.width / small.width + ',' + big.height / small.height + ')';
+          jobs.push(animate(sourcePlane, [
+            { transform: 'none', opacity: 1 },
+            { transform: expansion, opacity: 0 }
+          ], ms));
+        }
+        if (backwards && target) jobs.push(animate(target, [
+          { opacity: 0, offset: 0 }, { opacity: 0, offset: .45 }, { opacity: 1, offset: 1 }
+        ], ms));
         jobs.push(animate(flight, backwards ? [
           { transform: 'none', borderRadius: '24px', opacity: 1 },
           { transform: transform, borderRadius: '24px', opacity: 0 }
         ] : [
-          { transform: transform, borderRadius: '24px', opacity: .65 },
+          { transform: transform, borderRadius: '24px', opacity: 0 },
           { transform: 'none', borderRadius: '0px', opacity: 1 }
         ], ms));
       } else {
