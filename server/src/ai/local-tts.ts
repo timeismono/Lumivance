@@ -19,7 +19,7 @@ import { resolve } from 'path';
 export const TTS_INSTALL_HINT =
   '服务端语音合成引擎未安装。在电脑上运行：powershell -File D:\\Lumivance\\scripts\\install-tts.ps1（装 edge-tts，只需一次），然后重启服务端。';
 
-export const TTS_MAX_TEXT_CHARS = 800;
+export const TTS_MAX_TEXT_CHARS = 360;
 export const TTS_DEFAULT_VOICE = 'zh-CN-XiaoxiaoNeural';
 
 export class TtsError extends Error {
@@ -34,7 +34,7 @@ export class TtsError extends Error {
 
 /** Strip markdown/code so the voice does not read symbols aloud. */
 export function cleanSpeechText(raw: string): string {
-  return raw
+  const cleaned = raw
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/`([^`]*)`/g, '$1')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
@@ -42,8 +42,40 @@ export function cleanSpeechText(raw: string): string {
     .replace(/^\s*[-*+]\s+/gm, '')
     .replace(/[*_#>|~]/g, '')
     .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, TTS_MAX_TEXT_CHARS);
+    .trim();
+  if (cleaned.length <= TTS_MAX_TEXT_CHARS) return cleaned;
+  // Long replies: speak up to the last sentence end inside the cap so
+  // synthesis stays fast and never cuts mid-sentence.
+  const head = cleaned.slice(0, TTS_MAX_TEXT_CHARS);
+  const cut = Math.max(
+    head.lastIndexOf('。'),
+    head.lastIndexOf('！'),
+    head.lastIndexOf('？'),
+    head.lastIndexOf('. '),
+    head.lastIndexOf('! '),
+    head.lastIndexOf('? '),
+  );
+  return (cut > 80 ? head.slice(0, cut + 1) : head).trim();
+}
+
+/**
+ * Pick a usable interpreter: env values may be empty, quoted, or point at
+ * a deleted install (install scripts / .env edits). A path-like value
+ * that does not exist falls back to PATH python instead of hanging.
+ */
+export function resolvePythonBin(
+  env: NodeJS.ProcessEnv = process.env,
+  platform: string = process.platform,
+  exists: (p: string) => boolean = existsSync,
+): string {
+  const fallback = platform === 'win32' ? 'python' : 'python3';
+  for (const raw of [env.LUMIVANCE_TTS_PYTHON, env.LUMIVANCE_ASR_PYTHON]) {
+    const value = (raw ?? '').trim().replace(/^["']|["']$/g, '').trim();
+    if (!value) continue;
+    if (/[\\/]/.test(value) && !exists(value)) continue;
+    return value;
+  }
+  return fallback;
 }
 
 type Pending = {
@@ -57,6 +89,7 @@ export type LocalTtsDeps = {
   scriptPath?: string;
   pythonBin?: string;
   timeoutMs?: number;
+  handshakeTimeoutMs?: number;
 };
 
 export class LocalTtsEngine {
@@ -88,12 +121,7 @@ export class LocalTtsEngine {
   }
 
   private pythonBin(): string {
-    return (
-      this.deps.pythonBin ??
-      process.env.LUMIVANCE_TTS_PYTHON ??
-      process.env.LUMIVANCE_ASR_PYTHON ??
-      (process.platform === 'win32' ? 'python' : 'python3')
-    );
+    return this.deps.pythonBin ?? resolvePythonBin();
   }
 
   private ensureStarted(): Promise<void> {
@@ -106,14 +134,28 @@ export class LocalTtsEngine {
     this.child = child;
     this.buffer = '';
 
+    let stderrTail = '';
     this.ready = new Promise<void>((resolveReady, rejectReady) => {
       let settled = false;
+      // A wrong interpreter (Store stub, hung import) never prints ready
+      // and never exits: without this the serial queue blocks forever
+      // and every later request times out on the client.
+      const handshakeTimer = setTimeout(() => {
+        fail(
+          new TtsError(
+            'TTS_ENGINE_NOT_INSTALLED',
+            `语音合成引擎启动超时（解释器 ${this.pythonBin()} 无响应）。${TTS_INSTALL_HINT}`,
+            503,
+          ),
+        );
+      }, this.deps.handshakeTimeoutMs ?? 15_000);
       const fail = (error: TtsError) => {
+        clearTimeout(handshakeTimer);
         if (!settled) {
           settled = true;
           rejectReady(error);
         }
-        this.teardown(error);
+        this.teardown(error, child);
       };
       child.on('error', () =>
         fail(
@@ -126,10 +168,18 @@ export class LocalTtsEngine {
       );
       child.on('exit', () => {
         if (!settled) {
-          fail(new TtsError('TTS_ENGINE_NOT_INSTALLED', TTS_INSTALL_HINT, 503));
+          const detail = stderrTail.trim().split('\n').pop()?.slice(0, 200);
+          fail(
+            new TtsError(
+              'TTS_ENGINE_NOT_INSTALLED',
+              detail ? `${TTS_INSTALL_HINT}（引擎输出：${detail}）` : TTS_INSTALL_HINT,
+              503,
+            ),
+          );
         } else {
           this.teardown(
             new TtsError('TTS_UPSTREAM_FAILED', '服务端语音合成引擎已退出，请重试', 502),
+            child,
           );
         }
       });
@@ -156,6 +206,7 @@ export class LocalTtsEngine {
           if (msg.ready) {
             if (!settled) {
               settled = true;
+              clearTimeout(handshakeTimer);
               resolveReady();
             }
             continue;
@@ -182,12 +233,17 @@ export class LocalTtsEngine {
           }
         }
       });
-      child.stderr.on('data', () => undefined);
+      child.stderr.on('data', (chunk: Buffer) => {
+        stderrTail = (stderrTail + chunk.toString('utf8')).slice(-500);
+      });
     });
     return this.ready;
   }
 
-  private teardown(error: Error) {
+  private teardown(error: Error, child?: ChildProcessWithoutNullStreams) {
+    // A killed engine's exit event can arrive after a replacement has
+    // already spawned; never let the old process tear down the new one.
+    if (child && this.child !== child) return;
     for (const pending of this.pending.values()) {
       clearTimeout(pending.timer);
       pending.reject(error);
@@ -217,11 +273,17 @@ export class LocalTtsEngine {
         throw new TtsError('TTS_ENGINE_NOT_INSTALLED', TTS_INSTALL_HINT, 503);
       }
       const id = `tts-${++this.seq}`;
-      const timeoutMs = this.deps.timeoutMs ?? 60_000;
+      const timeoutMs =
+        this.deps.timeoutMs ??
+        Math.min(90_000, 20_000 + text.length * 120);
       const audio = await new Promise<Buffer>((resolveAudio, rejectAudio) => {
         const timer = setTimeout(() => {
           this.pending.delete(id);
-          rejectAudio(new TtsError('TTS_TIMEOUT', '语音合成超时，请重试', 504));
+          const error = new TtsError('TTS_TIMEOUT', '语音合成超时，请重试', 504);
+          // Kill the stuck engine: otherwise it stays busy on this
+          // request and every queued synthesis behind it also times out.
+          this.teardown(error, child);
+          rejectAudio(error);
         }, timeoutMs);
         this.pending.set(id, { resolve: resolveAudio, reject: rejectAudio, timer });
         child.stdin.write(

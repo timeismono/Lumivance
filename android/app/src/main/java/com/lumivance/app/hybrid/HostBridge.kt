@@ -982,7 +982,7 @@ class HostBridge(
                 connectionHolder = streamConn,
                 onEvent = { event, data ->
                     when (event) {
-                        "response.started", "response.route", "route" -> {
+                        "response.started", "response.route" -> {
                             pushAiState("THINKING", event)
                             emitStream(
                                 JSONObject()
@@ -993,7 +993,7 @@ class HostBridge(
                                     .put("model", data.optString("model")),
                             )
                         }
-                        "response.text.delta", "delta" -> {
+                        "response.text.delta" -> {
                             val delta = data.optString("text")
                                 .ifBlank { data.optString("delta") }
                             if (delta.isNotEmpty()) {
@@ -1023,7 +1023,7 @@ class HostBridge(
                                 )
                             }
                         }
-                        "response.completed", "done" -> {
+                        "response.completed" -> {
                             sawTerminal = true
                             val plan = data.optJSONObject("uiPlan")?.let { sanitizeUiPlan(it) } ?: lastUiPlan
                             val message = data.optJSONObject("message")
@@ -1051,7 +1051,7 @@ class HostBridge(
                             )
                             onTerminal?.invoke(false, "cancelled")
                         }
-                        "response.failed", "error" -> {
+                        "response.failed" -> {
                             sawTerminal = true
                             val msg = data.optString("message")
                                 .ifBlank { data.optString("code") }

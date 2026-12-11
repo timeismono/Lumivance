@@ -23,7 +23,7 @@ object CloudSpeaker {
             ).apply {
                 requestMethod = "POST"
                 connectTimeout = 15_000
-                readTimeout = 65_000
+                readTimeout = 120_000
                 doOutput = true
                 setRequestProperty("Authorization", "Bearer $accessToken")
                 setRequestProperty("Content-Type", "application/json; charset=utf-8")

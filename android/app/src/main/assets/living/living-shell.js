@@ -2610,7 +2610,12 @@
       chat.push(msg);
     }
     var wasStreaming = !!msg.streaming;
-    msg.text = (msg.text || "") + delta;
+    var cur = msg.text || "";
+    // Cumulative-text servers resend the whole reply each frame; replace
+    // instead of appending so captions never duplicate/interleave.
+    if (cur && delta.length > cur.length && delta.indexOf(cur) === 0) msg.text = delta;
+    else if (cur && delta === cur) msg.text = cur;
+    else msg.text = cur + delta;
     msg.streaming = true;
     msg.pending = true;
     if (!wasStreaming) publishLumiTask("THINKING");

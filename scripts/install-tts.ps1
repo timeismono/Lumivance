@@ -46,6 +46,11 @@ if ($LASTEXITCODE -ne 0) { throw "edge-tts import failed after install" }
 # Pin the exact interpreter + voice in server/.env, keep other lines
 # (API key, ASR settings) intact.
 $exe = (& $python -c "import sys; print(sys.executable)").Trim() -replace "\\", "/"
+if (-not $exe -or -not (Test-Path $exe)) {
+  Write-Host "Could not resolve a real Python executable path (got: '$exe'). Reinstall Python with Add to PATH, then rerun." -ForegroundColor Red
+  exit 1
+}
+Write-Host "Pinning interpreter: $exe"
 $envPath = Join-Path $PSScriptRoot "..\server\.env"
 $lines = @()
 if (Test-Path $envPath) { $lines = @(Get-Content $envPath) }

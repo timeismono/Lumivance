@@ -46,7 +46,10 @@ def main():
         return 2
     default_voice = os.environ.get("LUMIVANCE_TTS_VOICE", "").strip() or "zh-CN-XiaoxiaoNeural"
     emit({"id": None, "ok": True, "ready": True, "voice": default_voice})
-    for line in sys.stdin:
+    while True:
+        line = sys.stdin.readline()
+        if not line:
+            break
         line = line.strip()
         if not line:
             continue
@@ -58,7 +61,7 @@ def main():
             if not text:
                 raise ValueError("朗读文本为空")
             voice = str(req.get("voice", "")).strip() or default_voice
-            audio = asyncio.run(synthesize(text, voice))
+            audio = asyncio.run(asyncio.wait_for(synthesize(text, voice), timeout=45))
             if not audio:
                 raise ValueError("合成结果为空")
             emit({"id": req_id, "ok": True, "format": "mp3",

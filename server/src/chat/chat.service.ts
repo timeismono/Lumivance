@@ -211,10 +211,6 @@ export class ChatService {
         code: 'BUDGET_EXCEEDED',
         warning: budget.warning,
       });
-      yield seq.next('error', {
-        code: 'BUDGET_EXCEEDED',
-        warning: budget.warning,
-      });
       return;
     }
 
@@ -236,10 +232,6 @@ export class ChatService {
         code: 'NO_ELIGIBLE_MODEL',
         reason: route.reason,
       });
-      yield seq.next('error', {
-        code: 'NO_ELIGIBLE_MODEL',
-        reason: route.reason,
-      });
       return;
     }
 
@@ -252,10 +244,6 @@ export class ChatService {
       reason: route.reason,
       source: route.source,
       providerId: route.providerId,
-    });
-    yield seq.next('route', {
-      model: route.selectedModel,
-      reason: route.reason,
     });
 
     const providerMessages = this.toProviderMessages(
@@ -302,7 +290,6 @@ export class ChatService {
         if (chunk.delta) {
           full += chunk.delta;
           yield seq.next('response.text.delta', { text: chunk.delta });
-          yield seq.next('delta', { text: chunk.delta });
         }
         if (chunk.model) model = chunk.model;
         if (chunk.done) break;
@@ -330,7 +317,6 @@ export class ChatService {
         code: 'AI_UPSTREAM_FAILED',
         message,
       });
-      yield seq.next('error', { code: 'AI_UPSTREAM_FAILED', message });
       return;
     } finally {
       input.signal?.removeEventListener('abort', onAbort);
@@ -386,12 +372,6 @@ export class ChatService {
       });
     }
     yield seq.next('response.completed', {
-      message: assistant,
-      toolSuggestion,
-      uiPlan,
-      studioProposal,
-    });
-    yield seq.next('done', {
       message: assistant,
       toolSuggestion,
       uiPlan,
