@@ -4,6 +4,8 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.MediaRecorder
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -14,6 +16,7 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.core.content.ContextCompat
 import org.json.JSONObject
+import java.io.File
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
@@ -27,6 +30,14 @@ import java.util.concurrent.atomic.AtomicBoolean
 class VoiceSessionController(
     private val appContext: Context,
     private val onState: (JSONObject) -> Unit,
+    /**
+     * Cloud/local-server transcription fallback when the phone has no system
+     * speech-recognition service. Receives m4a bytes + duration; callback
+     * gets (transcript, null) or (null, user-readable error). Implemented by
+     * the host with the native session token; audio goes only to the
+     * owner's own Lumivance server, which transcribes locally.
+     */
+    private val transcribeAudio: ((ByteArray, Long, (String?, String?) -> Unit) -> Unit)? = null,
 ) {
     enum class State(val id: String) {
         Idle("idle"),
@@ -50,6 +61,11 @@ class VoiceSessionController(
     private var levelPumpToken = 0
     private var lastCaption = "点击开始交流（原生 voiceSession）"
     private var pendingSpeak: String? = null
+    private var cloudMode = false
+    private var recorder: MediaRecorder? = null
+    private var recordFile: File? = null
+    private var recordStartedAt = 0L
+    private var transcribing = false
 
     /** Fired on the main thread with final ASR transcript (never raw audio). */
     @Volatile
@@ -65,6 +81,7 @@ class VoiceSessionController(
             "pause" -> pause()
             "resume" -> resume()
             "toggle" -> if (state == State.Idle || state == State.Paused) start() else stop()
+            "finish" -> finishCloudRecording()
             else -> JSONObject()
                 .put("type", "error")
                 .put("code", "voice_action_invalid")
@@ -98,11 +115,13 @@ class VoiceSessionController(
         lastAsrUsed = false
         lastTtsUsed = false
         if (!asrAvailable) {
-            lastCaption = "本机无可用语音识别（模拟器/无 ASR 服务时常见）。可改用文字对话。"
-            setState(State.Idle, "asr_unavailable")
-            sessionActive.set(false)
-            return event(State.Idle, "asr_unavailable")
+            // No system recognition service (common on CN phones): record
+            // m4a and let the owner's server transcribe locally.
+            cloudMode = true
+            beginCloudRecording("cloud_started")
+            return event(state, "cloud_started")
         }
+        cloudMode = false
         beginListening("started")
         return event(State.Listening, "started")
     }
@@ -110,6 +129,7 @@ class VoiceSessionController(
     private fun stop(): JSONObject {
         sessionActive.set(false)
         pendingSpeak = null
+        cancelCloudRecording()
         stopCaptureInternal()
         stopTtsInternal()
         smoothedLevel = 0f
@@ -123,6 +143,7 @@ class VoiceSessionController(
     private fun pause(): JSONObject {
         if (state == State.Idle) return snapshot()
         sessionActive.set(false)
+        cancelCloudRecording()
         stopCaptureInternal()
         stopTtsInternal()
         smoothedLevel = 0f
@@ -143,11 +164,11 @@ class VoiceSessionController(
         ensureEngines()
         sessionActive.set(true)
         if (!asrAvailable) {
-            lastCaption = "本机无可用语音识别，无法继续听麦"
-            setState(State.Idle, "asr_unavailable")
-            sessionActive.set(false)
-            return event(State.Idle, "asr_unavailable")
+            cloudMode = true
+            beginCloudRecording("cloud_resumed")
+            return event(state, "cloud_resumed")
         }
+        cloudMode = false
         beginListening("resumed")
         return event(State.Listening, "resumed")
     }
@@ -176,6 +197,10 @@ class VoiceSessionController(
     }
 
     private fun beginListening(reason: String) {
+        if (cloudMode) {
+            beginCloudRecording(reason)
+            return
+        }
         stopTtsInternal()
         lastTtsUsed = false
         lastAsrUsed = true
@@ -197,6 +222,112 @@ class VoiceSessionController(
             sessionActive.set(false)
             setState(State.Idle, "asr_start_failed")
         }
+    }
+
+    private fun beginCloudRecording(reason: String) {
+        stopTtsInternal()
+        cancelCloudRecording()
+        lastTtsUsed = false
+        lastAsrUsed = true
+        val file = File(appContext.cacheDir, "lumi-voice-${System.currentTimeMillis()}.m4a")
+        val rec = if (Build.VERSION.SDK_INT >= 31) {
+            MediaRecorder(appContext)
+        } else {
+            @Suppress("DEPRECATION") MediaRecorder()
+        }
+        try {
+            rec.setAudioSource(MediaRecorder.AudioSource.VOICE_RECOGNITION)
+            rec.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            rec.setAudioSamplingRate(16000)
+            rec.setAudioChannels(1)
+            rec.setAudioEncodingBitRate(64000)
+            rec.setMaxDuration(60_000)
+            rec.setOutputFile(file.absolutePath)
+            rec.setOnInfoListener { _, what, _ ->
+                if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) {
+                    main.post { finishCloudRecording() }
+                }
+            }
+            rec.prepare()
+            rec.start()
+        } catch (e: Exception) {
+            runCatching { rec.release() }
+            runCatching { file.delete() }
+            lastAsrUsed = false
+            lastCaption = "无法开始录音：${e.message ?: "麦克风被占用"}"
+            sessionActive.set(false)
+            setState(State.Idle, "cloud_record_failed")
+            return
+        }
+        recorder = rec
+        recordFile = file
+        recordStartedAt = System.currentTimeMillis()
+        lastCaption = "我在听…说完点「说完了」（录音发往你电脑上的 Lumivance 本机转写，不保存）"
+        setState(State.Listening, reason)
+        startLevelPump()
+    }
+
+    private fun finishCloudRecording(): JSONObject {
+        val rec = recorder
+        val file = recordFile
+        if (rec == null || file == null) return snapshot()
+        recorder = null
+        recordFile = null
+        levelPumpToken++
+        val durationMs = (System.currentTimeMillis() - recordStartedAt).coerceAtLeast(0)
+        val stopped = runCatching { rec.stop() }.isSuccess
+        runCatching { rec.release() }
+        val bytes = if (stopped && file.exists()) runCatching { file.readBytes() }.getOrNull() else null
+        runCatching { file.delete() }
+        smoothedLevel = 0f
+        if (bytes == null || bytes.size < 1024 || durationMs < 400) {
+            lastCaption = "录音太短，请再说一次"
+            if (sessionActive.get()) {
+                main.postDelayed({
+                    if (sessionActive.get()) beginCloudRecording("cloud_retry_short")
+                }, 400)
+            } else {
+                setState(State.Idle, "cloud_too_short")
+            }
+            return event(state, "cloud_too_short")
+        }
+        val transcribe = transcribeAudio
+        if (transcribe == null) {
+            lastCaption = "转写通道未就绪，请改用文字对话"
+            sessionActive.set(false)
+            setState(State.Idle, "cloud_unavailable")
+            return event(State.Idle, "cloud_unavailable")
+        }
+        transcribing = true
+        lastCaption = "转写中…（你电脑本机识别，首次可能稍慢）"
+        setState(State.Thinking, "cloud_transcribing")
+        transcribe(bytes, durationMs) { text, error ->
+            main.post {
+                transcribing = false
+                if (!text.isNullOrBlank()) {
+                    handleFinalTranscript(text)
+                } else {
+                    lastAsrUsed = false
+                    lastCaption = error ?: "转写失败，请重试"
+                    sessionActive.set(false)
+                    setState(State.Idle, "cloud_transcribe_failed")
+                }
+            }
+        }
+        return event(State.Thinking, "cloud_transcribing")
+    }
+
+    private fun cancelCloudRecording() {
+        val rec = recorder
+        val file = recordFile
+        recorder = null
+        recordFile = null
+        if (rec != null) {
+            runCatching { rec.stop() }
+            runCatching { rec.release() }
+        }
+        if (file != null) runCatching { file.delete() }
     }
 
     private fun beginSpeak(text: String) {
@@ -393,6 +524,14 @@ class VoiceSessionController(
             override fun run() {
                 if (token != levelPumpToken) return
                 if (state != State.Listening) return
+                if (cloudMode && recorder != null) {
+                    val amp = runCatching { recorder?.maxAmplitude ?: 0 }.getOrDefault(0)
+                    val normalized = (amp / 12000f).coerceIn(0f, 1f)
+                    smoothedLevel = smoothedLevel * 0.6f + normalized * 0.4f
+                    emitLevel(smoothedLevel, "cloud_level")
+                    main.postDelayed(this, 120)
+                    return
+                }
                 // Decay toward silence when RMS callbacks are sparse
                 smoothedLevel *= 0.92f
                 if (smoothedLevel < 0.02f) smoothedLevel = 0f
@@ -405,6 +544,7 @@ class VoiceSessionController(
 
     private fun stopCaptureInternal() {
         levelPumpToken++
+        if (!transcribing) cancelCloudRecording()
         runCatching { recognizer?.stopListening() }
         runCatching { recognizer?.cancel() }
         smoothedLevel = 0f
@@ -439,7 +579,8 @@ class VoiceSessionController(
             .put("mode", if (real || s == State.Listening || s == State.Speaking) "LIVE" else "LIVE")
             .put("audioLevel", (level ?: if (s == State.Listening) smoothedLevel else 0f).toDouble().coerceIn(0.0, 1.0))
             .put("caption", lastCaption)
-            .put("asrAvailable", asrAvailable)
+            .put("asrAvailable", asrAvailable || cloudMode)
+            .put("cloudAsr", cloudMode)
             .put("ttsAvailable", ttsReady)
     }
 
@@ -465,6 +606,7 @@ class VoiceSessionController(
     fun release() {
         sessionActive.set(false)
         pendingSpeak = null
+        cancelCloudRecording()
         stopCaptureInternal()
         stopTtsInternal()
         runCatching { recognizer?.destroy() }

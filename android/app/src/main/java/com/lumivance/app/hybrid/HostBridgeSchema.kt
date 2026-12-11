@@ -10,7 +10,7 @@ object HostBridgeSchema {
     private val FORBIDDEN_PARAM_KEYS = listOf(
         "token", "password", "secret", "apikey", "api_key", "authorization", "cookie",
     )
-    private val VOICE_ACTIONS = setOf("start", "stop", "pause", "resume", "toggle", "query")
+    private val VOICE_ACTIONS = setOf("start", "stop", "pause", "resume", "toggle", "query", "finish")
     private val AUDIO_DIAG_ACTIONS = setOf(
         "query", "snapshot", "startCapture", "stopCapture",
         "startAsr", "stopAsr", "speak", "stopTts", "release",

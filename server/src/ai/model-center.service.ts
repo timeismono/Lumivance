@@ -13,6 +13,7 @@ import * as vault from './credential-vault';
 import * as usage from './usage-ledger';
 import { validateAiBaseUrl } from './url-safety';
 import { buildInitialRegistry } from './model-registry';
+import type { AsrGateway } from './voice-transcribe';
 
 @Injectable()
 export class ModelCenterService {
@@ -456,6 +457,40 @@ export class ModelCenterService {
       }
     }
     return { ok: false as const, reason: 'NO_ELIGIBLE_MODEL' };
+  }
+
+  /**
+   * Gateway for cloud ASR: built-in env gateway first (owner default),
+   * otherwise the user's default OpenAI-compatible provider from the vault.
+   * Keys are resolved server-side only and never returned to clients.
+   */
+  resolveAsrGateway(userId: string, spaceId: string): AsrGateway | null {
+    const env = loadAiEnv();
+    if (env.configured) {
+      return { baseUrl: env.baseUrl, apiKey: env.apiKey, source: 'system_env' };
+    }
+    const compatible = new Set([
+      'openai',
+      'openai_compatible',
+      'deepseek',
+      'minimax',
+      'gemini_compatible',
+      'custom_compatible',
+    ]);
+    const userModels = vault.listModels(userId, spaceId).filter((m) => m.enabled);
+    const ordered = [
+      ...userModels.filter((m) => m.role === 'default'),
+      ...userModels.filter((m) => m.role !== 'default'),
+    ];
+    for (const model of ordered) {
+      const provider = vault.getProvider(model.providerId, userId, spaceId);
+      if (!provider?.enabled || !compatible.has(provider.kind)) continue;
+      const key = vault.resolveApiKey(provider);
+      if (key) {
+        return { baseUrl: provider.baseUrl, apiKey: key, source: 'user_provider' };
+      }
+    }
+    return null;
   }
 
   buildAdapterForRoute(userId: string, spaceId: string, providerId: string): ProviderAdapter {

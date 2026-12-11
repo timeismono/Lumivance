@@ -305,9 +305,25 @@ class HybridActivity : ComponentActivity() {
         pendingStore = PendingCapabilityStore(contentContext)
         executor = CapabilityExecutor(lifeStore, personalStore)
         localLock = LocalLockStore(applicationContext)
-        voice = VoiceSessionController(applicationContext) { evt ->
-            runOnUiThread { pushHostEvent(evt) }
-        }
+        voice = VoiceSessionController(
+            applicationContext,
+            onState = { evt -> runOnUiThread { pushHostEvent(evt) } },
+            transcribeAudio = { bytes, durationMs, callback ->
+                Thread({
+                    val active = SecureSessionStore(applicationContext).read()
+                    if (active == null || active.source != "server" ||
+                        active.accessToken.startsWith("local.")
+                    ) {
+                        callback(null, "云端转写需要已登录服务端账号（本地访客无法转写）。请先登录或改用文字。")
+                    } else {
+                        val result = CloudTranscriber.transcribe(
+                            active.accessToken, bytes, durationMs,
+                        )
+                        callback(result.text, result.errorMessage)
+                    }
+                }, "lumi-cloud-asr").apply { isDaemon = true; start() }
+            },
+        )
         audioDiag = AudioDiagnosticController(applicationContext) { evt ->
             runOnUiThread { pushHostEvent(evt) }
         }

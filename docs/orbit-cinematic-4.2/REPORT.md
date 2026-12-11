@@ -256,3 +256,46 @@ evidence/phone-dial-noconfirm.png；control/nav(43)/packages 回归
 所有者验证：拉代码构建安装 → 我的 → 设置与安全 → 打开「拨打电话
 免确认」→ 读风险说明确认开启 → 助手说「给妈妈打电话」应直接拨打
 且聊天显示打码号码 → 关闭开关后再说应恢复确认框。
+
+## 本机语音识别（1.0.0-g03.11 / versionCode 53）
+
+所有者真机报错「本机无可用语音识别」（国行手机无系统识别服务），
+且 VSEP 网关目录只有 7 个对话模型、无 Whisper，云端转写不可行。
+改方案：服务端本机转写。选型 faster-whisper（Python，small 模型
+中文效果/体积平衡，CPU int8，PyAV 直接解 m4a；sherpa-onnx 中文
+流式模型需额外模型包管理，whisper.cpp 需编译，Windows 安装便利性
+均不如 pip 一条命令）。安装：scripts/install-asr.ps1 一条命令装
+faster-whisper 并预下载 small 模型（-Mirror 走 hf-mirror，-Model
+可换 base/medium）。零密钥、零额度、录音不出所有者电脑。
+
+链路：Android 系统识别不可用时自动降级——MediaRecorder 录 m4a
+（AAC 16kHz 单声道，最长 60 秒自动结束），语音页点按开始、点
+「说完了」结束，上传本机服务端 POST /v1/ai/voice/transcribe
+（会话鉴权、≤10MB/≤60 秒、格式白名单、内存转发不落盘、审计只记
+时长/成败/模型）。服务端常驻 Python 子进程
+（scripts/asr/transcribe_server.py，模型只加载一次，stdin/stdout
+JSON 行协议，录音 base64 内存传递）。引擎未安装返回
+ASR_ENGINE_NOT_INSTALLED + 安装命令文案，语音页直接显示。云端
+网关转写保留为备选：仅当 server/.env 显式配置 LUMIVANCE_ASR_MODEL
+且本机引擎不可用时才尝试（/audio/transcriptions，用户自配兼容
+网关亦可作来源，密钥只在服务端）。转写文本走现有流程：本机意图
+拦截（打电话/操控）→ AI 对话 → 系统 TTS 朗读；系统 TTS 不可用
+明确提示，云端 TTS 列后续。语音页隐私说明：录音发往你电脑上的
+Lumivance 本机转写，转写后即删除、不保存。系统识别可用时保持
+原路径优先。paymentsEnabled=false、NO_GO_PUBLIC 不变。
+
+验证：服务端转写逻辑 Node 直接运行断言全过（multipart 解析、
+mock 网关成功/模型不支持/未配置/超限）；本机引擎管理器 mock
+Python 子进程断言全过（常驻转写、未安装错误码+安装指引）；
+jest 规格已写（voice-transcribe.spec.ts、local-asr.spec.ts，本机
+无 server node_modules，未跑 jest）；tools/ll4-voice-test.mjs
+7 项全过（mock 宿主：云端录音态说完了按钮、隐私说明、转写中、
+安装指引显示），截图 evidence/voice-local-asr.png；phone/control/
+nav(43)/packages 三组回归全过。语音状态如实：本机转写已实现，
+待真机验证，不冒充 PASS；Android Kotlin 编译本机无 JDK，BLOCKED。
+
+所有者验证：git pull → powershell -File scripts\install-asr.ps1
+（装引擎+下模型）→ 重启服务端 → 构建安装 APK（versionCode 53）
+→ 手机语音页点麦克风说话 → 点「说完了」→ 应转写并回复朗读；
+再试语音「给妈妈打电话」走本机意图。未装引擎时语音页应显示
+安装命令而不是假装成功。

@@ -9,6 +9,7 @@ import { GatewayService } from './gateway.service';
 import { ModelCenterController } from './model-center.controller';
 import { ModelCenterService } from './model-center.service';
 import { MultimodalController } from './multimodal.controller';
+import { VoiceController } from './voice.controller';
 
 @Module({
   imports: [IdentityModule, MemoryModule],
@@ -18,6 +19,7 @@ import { MultimodalController } from './multimodal.controller';
     MultimodalController,
     ModelCenterController,
     ContextController,
+    VoiceController,
   ],
   providers: [AiService, GatewayService, ModelCenterService],
   exports: [AiService, GatewayService, ModelCenterService],

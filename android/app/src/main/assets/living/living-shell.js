@@ -65,6 +65,7 @@
     preview: false,
     asrAvailable: null,
     ttsAvailable: null,
+    cloudAsr: false,
   };
   var modelCenter = { loading: false, error: null, data: null };
   var controlUi = { loaded: false, enabled: false, serviceConnected: false, paused: false,
@@ -852,9 +853,11 @@
       '<div class="q-voicecontent"><div class="q-overline" style="color:#b7cbbd">LUMI VOICE</div>' +
       '<h1 class="q-display">' + title + '</h1><p class="q-sub" id="voiceCaption">' + esc(voiceUi.caption || "点击下方按钮开始。不会自动开麦。") + "</p>" +
       '<div class="q-orbwrap">' + qOrb() + '</div><div class="q-wave" aria-hidden="true" style="opacity:' + (voiceUi.state === "listening" || voiceUi.state === "speaking" ? "1" : ".25") + '">' + wave + "</div>" +
-      '<p class="q-micro" style="color:#b7cbbd">状态 ' + esc(String(voiceUi.state || "idle").toUpperCase()) + " · 电平 " + Math.round((Number(voiceUi.audioLevel) || 0) * 100) + "% · 原始音频不落盘</p>" +
+      '<p class="q-micro" style="color:#b7cbbd">状态 ' + esc(String(voiceUi.state || "idle").toUpperCase()) + " · 电平 " + Math.round((Number(voiceUi.audioLevel) || 0) * 100) + "% · " + (voiceUi.cloudAsr ? "本机无系统识别：录音发往你电脑上的 Lumivance 本机转写，转写后即删除、不保存" : "原始音频不落盘") + "</p>" +
       '<div class="q-voicecontrols">' +
-      (busy
+      (busy && voiceUi.cloudAsr && voiceUi.state === "listening"
+        ? '<button data-u02="voice-stop" aria-label="取消录音">' + ic("x") + '</button><button class="end" data-u02="voice-finish" aria-label="说完了，开始转写">' + ic("check") + '</button><button data-go="assistant" aria-label="返回文字">' + ic("chat") + "</button>"
+        : busy
         ? '<button data-u02="voice-pause" aria-label="暂停">' + ic("pause") + '</button><button class="end" data-u02="voice-stop" aria-label="结束语音">' + ic("x") + '</button><button data-go="assistant" aria-label="返回文字">' + ic("chat") + "</button>"
         : '<button data-go="assistant" aria-label="返回文字">' + ic("chat") + '</button><button class="end" data-u02="voice-start" aria-label="开始语音">' + ic("mic") + '</button><button data-u02="voice-pause" aria-label="暂停">' + ic("pause") + "</button>") +
       "</div></div>"
@@ -1636,6 +1639,11 @@
             applyVoiceState(res);
             if (typeof state !== "undefined" && state.page === "voice") safeRender(false);
           });
+        } else if (act === "voice-finish") {
+          post({ type: "voiceSession", action: "finish" }, function (res) {
+            applyVoiceState(res);
+            if (typeof state !== "undefined" && state.page === "voice") safeRender(false);
+          });
         } else if (act === "voice-pause") {
           post({ type: "voiceSession", action: "pause" }, function (res) {
             applyVoiceState(res);
@@ -2288,6 +2296,7 @@
     if (typeof res.audioLevel === "number") voiceUi.audioLevel = res.audioLevel;
     if (typeof res.asrAvailable === "boolean") voiceUi.asrAvailable = res.asrAvailable;
     if (typeof res.ttsAvailable === "boolean") voiceUi.ttsAvailable = res.ttsAvailable;
+    if (typeof res.cloudAsr === "boolean") voiceUi.cloudAsr = res.cloudAsr;
     var map = {
       idle: "IDLE",
       listening: "LISTENING",
