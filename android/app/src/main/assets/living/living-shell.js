@@ -852,8 +852,8 @@
     return (
       '<div class="q-voicecontent"><div class="q-overline" style="color:#b7cbbd">LUMI VOICE</div>' +
       '<h1 class="q-display">' + title + '</h1><p class="q-sub" id="voiceCaption">' + esc(voiceUi.caption || "点击下方按钮开始。不会自动开麦。") + "</p>" +
-      '<div class="q-orbwrap">' + qOrb() + '</div><div class="q-wave" aria-hidden="true" style="opacity:' + (voiceUi.state === "listening" || voiceUi.state === "speaking" ? "1" : ".25") + '">' + wave + "</div>" +
-      '<p class="q-micro" style="color:#b7cbbd">状态 ' + esc(String(voiceUi.state || "idle").toUpperCase()) + " · 电平 " + Math.round((Number(voiceUi.audioLevel) || 0) * 100) + "% · " + (voiceUi.cloudAsr ? "本机无系统识别：录音发往你电脑上的 Lumivance 本机转写，转写后即删除、不保存" : "原始音频不落盘") + "</p>" +
+      '<div class="q-orbwrap">' + qOrb() + '</div><div class="q-wave" id="voiceWave" aria-hidden="true" style="opacity:' + (voiceUi.state === "listening" || voiceUi.state === "speaking" ? "1" : ".25") + '">' + wave + "</div>" +
+      '<p class="q-micro" style="color:#b7cbbd">状态 ' + esc(String(voiceUi.state || "idle").toUpperCase()) + " · 电平 <span id=\"voiceLevelPct\">" + Math.round((Number(voiceUi.audioLevel) || 0) * 100) + "</span>% · " + (voiceUi.cloudAsr ? "本机无系统识别：录音发往你电脑上的 Lumivance 本机转写，转写后即删除、不保存" : "原始音频不落盘") + "</p>" +
       '<div class="q-voicecontrols">' +
       (busy && voiceUi.cloudAsr && voiceUi.state === "listening"
         ? '<button data-u02="voice-stop" aria-label="取消录音">' + ic("x") + '</button><button class="end" data-u02="voice-finish" aria-label="说完了，开始转写">' + ic("check") + '</button><button data-go="assistant" aria-label="返回文字">' + ic("chat") + "</button>"
@@ -2293,7 +2293,12 @@
     voiceUi.tts = !!res.tts;
     voiceUi.preview = !!res.preview || res.stub === true;
     voiceUi.mode = res.mode || (voiceUi.preview ? "PREVIEW" : "LIVE");
-    if (typeof res.audioLevel === "number") voiceUi.audioLevel = res.audioLevel;
+    if (typeof res.audioLevel === "number") {
+      voiceUi.audioLevel = res.audioLevel;
+      // Low-pass: raw mic level jitter must not reach the orb shader / wave.
+      var prevLvl = typeof voiceUi.displayLevel === "number" ? voiceUi.displayLevel : res.audioLevel;
+      voiceUi.displayLevel = prevLvl + (res.audioLevel - prevLvl) * 0.35;
+    }
     if (typeof res.asrAvailable === "boolean") voiceUi.asrAvailable = res.asrAvailable;
     if (typeof res.ttsAvailable === "boolean") voiceUi.ttsAvailable = res.ttsAvailable;
     if (typeof res.cloudAsr === "boolean") voiceUi.cloudAsr = res.cloudAsr;
@@ -2304,11 +2309,15 @@
       speaking: "SPEAKING",
       paused: "PAUSED",
     };
-    publishLumiVoice(map[voiceUi.state] || "IDLE", voiceUi.audioLevel);
+    publishLumiVoice(map[voiceUi.state] || "IDLE", voiceUi.displayLevel);
     var bar = document.getElementById("voiceLevelBar");
-    if (bar) bar.style.width = Math.round((voiceUi.audioLevel || 0) * 100) + "%";
+    if (bar) bar.style.transform = "scaleX(" + (voiceUi.displayLevel || 0) + ")";
+    var pct = document.getElementById("voiceLevelPct");
+    if (pct) pct.textContent = String(Math.round((voiceUi.displayLevel || 0) * 100));
+    var wave = document.getElementById("voiceWave");
+    if (wave) wave.style.transform = "scaleY(" + (0.55 + (voiceUi.displayLevel || 0) * 0.9).toFixed(3) + ")";
     var cap = document.getElementById("voiceCaption");
-    if (cap) cap.textContent = voiceUi.caption || "";
+    if (cap && cap.textContent !== (voiceUi.caption || "")) cap.textContent = voiceUi.caption || "";
   }
 
 
@@ -2542,7 +2551,7 @@
       msg.text = message || msg.text || "无法获取真实回答";
     }
     publishLumiTask("ERROR");
-    safeRender(false);
+    if (typeof state === "undefined" || state.page === "assistant") safeRender(false);
   }
 
   function finishStreamDone(reply, uiPlan) {
@@ -2557,7 +2566,7 @@
       if (uiPlan) msg.uiPlan = uiPlan;
     }
     publishLumiTask("IDLE");
-    safeRender(false);
+    if (typeof state === "undefined" || state.page === "assistant") safeRender(false);
   }
 
   function appendStreamDelta(delta) {
@@ -2567,10 +2576,11 @@
       msg = { role: "assistant", text: "", pending: true, streaming: true, ok: true };
       chat.push(msg);
     }
+    var wasStreaming = !!msg.streaming;
     msg.text = (msg.text || "") + delta;
     msg.streaming = true;
     msg.pending = true;
-    publishLumiTask("THINKING");
+    if (!wasStreaming) publishLumiTask("THINKING");
     // Prefer in-place text update to avoid full re-render flicker during deltas.
     var nodes = document.querySelectorAll("[data-stream-text]");
     var last = nodes.length ? nodes[nodes.length - 1] : null;
@@ -2680,15 +2690,14 @@
       safeRender(true);
     }
     if (evt.type === "voiceState") {
+      var prevVoiceState = voiceUi.state;
+      var prevCloudAsr = voiceUi.cloudAsr;
       applyVoiceState(evt);
       if (typeof state !== "undefined" && state.page === "voice") {
-        // Level-only updates skip full render
-        if (evt.reason === "rms" || evt.reason === "pump") {
-          var bar = document.getElementById("voiceLevelBar");
-          if (bar) bar.style.width = Math.round((voiceUi.audioLevel || 0) * 100) + "%";
-          var cap = document.getElementById("voiceCaption");
-          if (cap) cap.textContent = voiceUi.caption || "";
-        } else {
+        // Level/caption updates are in-place (applyVoiceState). Full render
+        // ONLY on state transition: it rebuilds screen.innerHTML and remounts
+        // the WebGL orb, which flickered at the 120ms cloud_level cadence.
+        if (voiceUi.state !== prevVoiceState || voiceUi.cloudAsr !== prevCloudAsr) {
           safeRender(false);
         }
       }

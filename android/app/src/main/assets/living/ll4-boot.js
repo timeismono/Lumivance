@@ -4,7 +4,7 @@
    is still LL4 (static first paint + placeholder renderer), never the old UI.
    Provides the globals living-shell.js expects: icons/ic/art/pages/mainPages/
    state/renderers/render/goTo/toast/sheet/startCanvas/escapeHtml/phone/screen. */
-window.__LL4_BUILD__ = "LL4-20261211-g03-localasr";
+window.__LL4_BUILD__ = "LL4-20261211-g03-orbsteady";
 /* Idempotent: a redundant safety-net injection must not reset the live
    renderers/state the shell already installed. */
 var __ll4Prev = window.__lumivanceU02Shell
@@ -164,9 +164,12 @@ function sheet(title, html, action, label) {
    never wash out to white like the old UI did. */
 var __ll4OrbRaf = 0;
 function drawOrbCanvas(c, t) {
-  var r = c.getBoundingClientRect();
-  var d = Math.min(window.devicePixelRatio || 1, 2);
-  var w = Math.max(2, Math.round(r.width * d)), h = Math.max(2, Math.round(r.height * d));
+  // Fallback only (GL-mounted canvases are skipped in startCanvas). Cap DPR
+  // hard: this 2D strand loop at DPR 2 was a second full orb render under
+  // the WebGL one and starved low-end GPUs (OPPO A55 flicker).
+  var eco = phone && phone.dataset && phone.dataset.lumiQuality === "Eco";
+  var d = Math.min(window.devicePixelRatio || 1, eco ? 1 : 1.25);
+  var w = Math.max(2, Math.round((c.clientWidth || 160) * d)), h = Math.max(2, Math.round((c.clientHeight || 160) * d));
   if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
   var x = c.getContext("2d"); if (!x) return;
   var cx = w / 2, cy = h / 2, rad = Math.min(w, h) / 2 - 2 * d;
@@ -176,7 +179,8 @@ function drawOrbCanvas(c, t) {
   g.addColorStop(0.75, "#173f31"); g.addColorStop(1, "#0e2a21");
   x.beginPath(); x.arc(cx, cy, rad, 0, Math.PI * 2); x.fillStyle = g; x.fill();
   x.save(); x.beginPath(); x.arc(cx, cy, rad, 0, Math.PI * 2); x.clip();
-  for (var i = 0; i < 26; i++) {
+  var strands = eco ? 12 : 26;
+  for (var i = 0; i < strands; i++) {
     var ph = t * 0.00035 + i * 0.42;
     x.beginPath();
     for (var s = -1; s <= 1.001; s += 0.08) {
@@ -195,12 +199,20 @@ function drawOrbCanvas(c, t) {
   x.strokeStyle = "rgba(181,223,199,0.35)"; x.lineWidth = Math.max(1, d); x.stroke();
 }
 function startCanvas() {
-  var list = document.querySelectorAll(".orbcanvas");
+  // Skip canvases the Strands engine mounted WebGL over (dataset.lumiGl):
+  // drawing the 2D fallback underneath at 60fps doubled orb cost.
+  var list = Array.prototype.filter.call(document.querySelectorAll(".orbcanvas"), function (c) {
+    return !(c.dataset && c.dataset.lumiGl === "1");
+  });
   if (!list.length) return;
   cancelAnimationFrame(__ll4OrbRaf);
   var t0 = performance.now();
+  var lastDraw = 0;
   var frame = function (t) {
-    list.forEach(function (c) { if (c.isConnected) drawOrbCanvas(c, t - t0); });
+    if (t - lastDraw >= 33) { // ~30fps is plenty for the fallback
+      lastDraw = t;
+      list.forEach(function (c) { if (c.isConnected && !(c.dataset && c.dataset.lumiGl === "1")) drawOrbCanvas(c, t - t0); });
+    }
     if (state.motion && document.querySelector(".orbcanvas")) {
       __ll4OrbRaf = requestAnimationFrame(frame);
     }

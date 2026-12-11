@@ -228,7 +228,7 @@
       // Never invent mic: listening without level uses speech() only when explicitly preview-listening
       if (p.listening && typeof p.level !== "number" && !p.previewListening) voice = 0;
       var target = Math.min(1.2, Math.max(C.clamp(p.energy, 0, 1), voice) + st.hover * 0.18 + st.burst);
-      st.activity += (target - st.activity) * (1 - Math.exp(-dt / (target > st.activity ? 0.12 : 0.4)));
+      st.activity += (target - st.activity) * (1 - Math.exp(-dt / (target > st.activity ? 0.18 : 0.5)));
       st.pace += (Math.min(1, st.activity) - st.pace) * (1 - Math.exp(-dt / 0.8));
       if (!reduced) st.clock += dt * p.speed * (0.6 + 1.6 * st.pace);
       draw();

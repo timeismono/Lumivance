@@ -84,6 +84,31 @@ check("caption explains finish", await page.evaluate(() =>
   document.body.textContent.includes("说完点「说完了」")), true);
 await page.screenshot({ path: path.join(root, "docs/orbit-cinematic-4.2/evidence/voice-local-asr.png") });
 
+// Flicker regression (OPPO A55): 30 cloud_level ticks at native cadence must
+// NOT rebuild the page / remount the orb canvas; level updates in place.
+const flicker = await page.evaluate(async () => {
+  const canvasBefore = document.querySelector(".orbcanvas");
+  const screenBefore = document.getElementById("screen").firstElementChild;
+  for (let i = 0; i < 30; i++) {
+    window.__lumivanceOnHostEvent({
+      type: "voiceState", state: "listening", reason: "cloud_level",
+      asr: true, tts: false, audioLevel: Math.abs(Math.sin(i * 1.7)),
+      cloudAsr: true, caption: "我在听…",
+    });
+    await new Promise((r) => setTimeout(r, 16));
+  }
+  return {
+    sameCanvas: document.querySelector(".orbcanvas") === canvasBefore,
+    sameScreen: document.getElementById("screen").firstElementChild === screenBefore,
+    pct: document.getElementById("voiceLevelPct")?.textContent,
+    waveTransform: document.getElementById("voiceWave")?.style.transform || "",
+  };
+});
+check("level ticks keep orb canvas (no remount)", flicker.sameCanvas, true);
+check("level ticks keep screen DOM (no innerHTML rebuild)", flicker.sameScreen, true);
+check("level pct updated in place", /\d+/.test(flicker.pct || ""), true);
+check("wave transform updated in place", flicker.waveTransform.includes("scaleY"), true);
+
 await page.click('[data-u02="voice-finish"]');
 await page.waitForTimeout(400);
 check("finish action posted", await page.evaluate(() =>

@@ -299,3 +299,34 @@ nav(43)/packages 三组回归全过。语音状态如实：本机转写已实现
 → 手机语音页点麦克风说话 → 点「说完了」→ 应转写并回复朗读；
 再试语音「给妈妈打电话」走本机意图。未装引擎时语音页应显示
 安装命令而不是假装成功。
+
+## 语音页光球闪烁修复（OPPO A55 真机反馈，1.0.0-g03.12 / versionCode 54，标记 LL4-20261211-g03-orbsteady）
+
+根源：本机 ASR 录音电平事件 reason=cloud_level 每 120ms 到达 Web，
+living-shell 的 voiceState 处理只对 rms/pump 跳过整页渲染，cloud_level
+落入 safeRender → screen.innerHTML 重建 → 新 orbcanvas → 引擎 mountAll
+dispose 旧 WebGL 上下文（loseContext）并重建 program/intro，说话时
+以 120ms 节奏闪烁；回复流式结束同样整页渲染连带光球重挂。叠加：
+boot 的 Canvas2D 兜底在 WebGL 光球底下以 60fps、DPR≤2 同步重绘
+（双份光球成本），电平抖动直达 shader，FPS 采样无降级动作。
+
+修复：voiceState 同状态事件一律原地更新（电平百分比 span、波形
+transform scaleY、caption 文本），仅状态迁移整页渲染；电平 JS 低通
+（α=0.35）+ shader activity 时间常数放宽（0.18/0.5s）；流式 delta
+只首帧发布 THINKING，流式结束仅助手页渲染；引擎 mountAll 幂等
+（同画布同质量保留 GL 挂载，只同步 props）；GL 画布打 dataset 标记，
+2D 兜底跳过、30fps、DPR≤1.25（Eco 1.0/12 条纹）；低端设备
+（cores≤4 或 deviceMemory≤3）光球 DPR 上限 1、折射 0.6；FPS 单向
+降级滞回：预热 4s 后连续 3 个 1s 窗口 <24fps 锁定 Eco（会话内，
+不持久化，用户手动改质量可解除），禁止来回切换。lumi-bundle 由
+源文件重新拼接生成。
+
+验证：ll4-voice-test 扩至 11 项全过（新增 30 次 cloud_level 高频
+模拟：orb canvas 与 screen DOM 身份不变、电平/波形原地更新）；
+phone/control/nav(43)/orbit 回归全过；JS 语法通过。真机闪烁效果
+待所有者 OPPO A55 实测，不冒充 PASS。paymentsEnabled=false、
+NO_GO_PUBLIC 不变。
+
+所有者验证：git pull → 构建安装（versionCode 54）→ 语音页说话
+观察光球（应平滑呼吸无闪烁）→ AI 回复朗读时观察 → 关于页标记
+LL4-20261211-g03-orbsteady。
