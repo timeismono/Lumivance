@@ -194,6 +194,7 @@
   function applyPersonalTokens(cfg) {
     if (!cfg || !cfg.colors) return;
     if (window.LiquidMotion) LiquidMotion.configure(cfg.motion);
+    if (window.LiquidSurface) LiquidSurface.configure(cfg);
     var phone = document.getElementById("phone");
     if (!phone) return;
     phone.style.setProperty("--bg", cfg.colors.background);

@@ -79,17 +79,29 @@ function render(scroll) {
   var active = mainPages.findIndex(function (x) { return x[0] === state.page; });
   if (active < 0) active = ["voice", "agent", "studio", "module"].indexOf(state.page) >= 0 ? 2
     : state.page === "schedule" ? 0 : state.page === "journal" ? 3 : 4;
-  $("#nav").innerHTML = mainPages.map(function (x, i) {
+  var navHtml = mainPages.map(function (x, i) {
     return '<button data-go="' + x[0] + '" class="' + (i === active ? "active" : "") +
       (x[0] === "assistant" ? " nav-ai" : "") + '"' + (i === active ? ' aria-current="page"' : "") +
       '><span class="navico">' + ic(x[2]) + "</span>" + x[1] + "</button>";
   }).join("");
+  var nav = $("#nav"), order = mainPages.map(function (x) { return x[0]; }).join('|');
+  if (nav.dataset.liOrder !== order) {
+    nav.innerHTML = navHtml;
+    nav.dataset.liOrder = order;
+  } else {
+    nav.querySelectorAll('button[data-go]').forEach(function (button, i) {
+      button.classList.toggle('active', i === active);
+      if (i === active) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    });
+  }
   var y = screen.scrollTop;
   var fn = renderers[state.page] || ll4Placeholder;
   screen.innerHTML = fn();
   screen.scrollTop = scroll === false ? y : 0;
   startCanvas();
   if (window.LiquidMotion) LiquidMotion.afterRender();
+  if (window.LiquidSurface) LiquidSurface.layout();
 }
 /* Single navigation history stack, owned here. Forward navigation pushes the
    page being left; back (top-bar button AND system back via lumiBack) pops

@@ -108,6 +108,21 @@ fs.mkdirSync(evidence, { recursive: true });
       await page.setViewportSize({ width: 320, height: 700 });
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 320));
     });
+    await check('navigation reuses live buttons across page changes', async () => {
+      await page.evaluate(() => { window.__navButton = document.querySelector('#nav button[data-go="today"]'); });
+      await go('today'); await wait(); await go('profile'); await wait();
+      assert.equal(await page.evaluate(() => window.__navButton === document.querySelector('#nav button[data-go="today"]')), true);
+    });
+    await check('touch spotlight uses actual coordinates and cancels on scroll intent', async () => {
+      const tile = page.locator('.q-tile').first(), bounds = await tile.boundingBox();
+      assert.ok(bounds);
+      await page.mouse.move(bounds.x + 16, bounds.y + 20); await page.mouse.down();
+      assert.equal(await tile.getAttribute('data-li-pressed'), '1');
+      assert.equal(await tile.evaluate(el => el.style.getPropertyValue('--li-x')), '16px');
+      await page.mouse.move(bounds.x + 16, bounds.y + 44);
+      assert.equal(await tile.getAttribute('data-li-pressed'), null);
+      await page.mouse.up();
+    });
     assert.deepEqual(errors, []);
     console.log('All LI02 behavioral checks passed. Browser + mock host; not Android/device evidence.');
   } finally { await browser.close(); }
