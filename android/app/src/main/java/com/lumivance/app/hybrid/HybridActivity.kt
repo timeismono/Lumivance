@@ -612,13 +612,20 @@ class HybridActivity : ComponentActivity() {
                 error: android.webkit.WebResourceError,
             ) {
                 if (request.isForMainFrame && !isFinishing) {
-                    android.app.AlertDialog.Builder(this@HybridActivity)
-                        .setTitle("生活空间暂时无法打开")
-                        .setMessage("可以重新加载，或检查本机服务。")
-                        .setPositiveButton("重新加载") { _, _ -> view.loadUrl(HostBridge.ENTRY_URL) }
-                        .setNeutralButton("检查连接") { _, _ -> CoreSettings(this@HybridActivity, localLock).connection() }
-                        .setNegativeButton("退出") { _, _ -> finish() }
-                        .show()
+                    Ll4Dialog.show(
+                        this@HybridActivity,
+                        title = "生活空间暂时无法打开",
+                        message = "可以重新加载，或检查本机服务。",
+                        actions = listOf(
+                            Ll4Dialog.Action("重新加载", primary = true) {
+                                view.loadUrl(HostBridge.ENTRY_URL); true
+                            },
+                            Ll4Dialog.Action("检查连接") {
+                                CoreSettings(this@HybridActivity, localLock).connection(); true
+                            },
+                            Ll4Dialog.Action("退出", ghost = true) { finish(); true },
+                        ),
+                    )
                 }
             }
 
@@ -1047,23 +1054,16 @@ class HybridActivity : ComponentActivity() {
         onConfirm: () -> Unit,
         onCancel: () -> Unit,
     ) {
-        val dialog = android.app.AlertDialog.Builder(this)
-            .setTitle(title)
-            .setMessage(message)
-            .setPositiveButton(confirmLabel) { _, _ -> onConfirm() }
-            .setNegativeButton("取消") { _, _ -> onCancel() }
-            .setOnCancelListener { onCancel() }
-            .create()
-        dialog.show()
-        dialog.window?.setBackgroundDrawable(
-            Ll4NativeStyle.rounded(this, Ll4NativeStyle.PAPER, 24f),
+        Ll4Dialog.show(
+            this,
+            title = title,
+            message = message,
+            actions = listOf(
+                Ll4Dialog.Action("取消") { onCancel(); true },
+                Ll4Dialog.Action(confirmLabel, primary = true) { onConfirm(); true },
+            ),
+            onCancel = onCancel,
         )
-        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.let {
-            Ll4NativeStyle.stylePrimary(it)
-        }
-        dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.let {
-            Ll4NativeStyle.styleSecondary(it)
-        }
     }
 
     private fun ensureMicThenStart() {

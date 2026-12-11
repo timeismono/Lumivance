@@ -23,6 +23,11 @@ object Ll4NativeStyle {
     const val SOFT = 0xFFE8EEE4.toInt()
     const val HERO = 0xFF183B34.toInt()
     const val WHITE = 0xFFFFFFFF.toInt()
+    // Warm pending badge (mirrors ll4.css .q-badge.warm) and soft danger.
+    const val WARM_BG = 0xFFEEE3CA.toInt()
+    const val WARM_INK = 0xFF795D32.toInt()
+    const val DANGER_BG = 0xFFF6E3DC.toInt()
+    const val DANGER_INK = 0xFF9C3D2A.toInt()
 
     fun dp(context: Context, value: Float): Int =
         (value * context.resources.displayMetrics.density + 0.5f).toInt()
@@ -66,6 +71,30 @@ object Ll4NativeStyle {
         val ctx = button.context
         button.background = ripple(ctx, SOFT, 16f, 0x1F28594A)
         button.setTextColor(ACCENT)
+        button.textSize = 16f
+        button.isAllCaps = false
+        button.minHeight = dp(ctx, 52f)
+        button.stateListAnimator = null
+        button.elevation = 0f
+    }
+
+    /** Quiet text-only action (close/dismiss) on the paper card. */
+    fun styleGhost(button: Button) {
+        val ctx = button.context
+        button.background = ripple(ctx, 0x00000000, 16f, 0x1F28594A)
+        button.setTextColor(MUTED)
+        button.textSize = 16f
+        button.isAllCaps = false
+        button.minHeight = dp(ctx, 52f)
+        button.stateListAnimator = null
+        button.elevation = 0f
+    }
+
+    /** Soft warm-red destructive action (delete), never a filled alarm block. */
+    fun styleDanger(button: Button) {
+        val ctx = button.context
+        button.background = ripple(ctx, DANGER_BG, 16f, 0x1F9C3D2A)
+        button.setTextColor(DANGER_INK)
         button.textSize = 16f
         button.isAllCaps = false
         button.minHeight = dp(ctx, 52f)

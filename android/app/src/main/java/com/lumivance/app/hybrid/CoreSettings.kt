@@ -1,13 +1,13 @@
 package com.lumivance.app.hybrid
 
-import android.app.AlertDialog
+import android.graphics.Typeface
 import android.os.Build
 import android.text.InputType
-import android.view.WindowManager
+import android.view.Gravity
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.ScrollView
+import android.widget.TextView
 import androidx.activity.ComponentActivity
 import com.lumivance.app.data.ServerApi
 import com.lumivance.app.data.ServiceConnection
@@ -28,6 +28,8 @@ internal class CoreSettings(
     private val store = SecureSessionStore(activity.applicationContext)
     private val base = ServiceConnection.baseUrl
 
+    private fun dp(v: Float) = Ll4NativeStyle.dp(activity, v)
+
     private fun health(): JSONObject {
         val conn = ServiceConnection.open(URL("$base/health"))
         try {
@@ -41,6 +43,40 @@ internal class CoreSettings(
             conn.disconnect()
         }
     }
+
+    /** Readable key/value rows on a soft LL4 panel instead of a plain text block. */
+    private fun infoPanel(rows: List<Pair<String, String>>): LinearLayout =
+        LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            background = Ll4NativeStyle.rounded(
+                activity, Ll4NativeStyle.BG, 18f, Ll4NativeStyle.LINE,
+            )
+            setPadding(dp(16f), dp(12f), dp(16f), dp(12f))
+            rows.forEachIndexed { index, (label, value) ->
+                addView(LinearLayout(activity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, dp(7f), 0, dp(7f))
+                    addView(TextView(activity).apply {
+                        text = label
+                        textSize = 13f
+                        setTextColor(Ll4NativeStyle.MUTED)
+                    }, LinearLayout.LayoutParams(dp(56f), LinearLayout.LayoutParams.WRAP_CONTENT))
+                    addView(TextView(activity).apply {
+                        text = value
+                        textSize = 14f
+                        setTextColor(Ll4NativeStyle.INK)
+                    }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                })
+                if (index < rows.lastIndex) {
+                    addView(android.view.View(activity).apply {
+                        setBackgroundColor(Ll4NativeStyle.LINE)
+                    }, LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, dp(1f),
+                    ))
+                }
+            }
+        }
 
     fun connection(result: String? = null) {
         if (lock.requiresPrompt()) return
@@ -58,20 +94,37 @@ internal class CoreSettings(
             "127.0.0.1" -> "本机回环（开发连接使用 ADB reverse）"
             else -> "HTTPS 服务"
         }
-        AlertDialog.Builder(activity)
-            .setTitle("服务连接")
-            .setMessage(listOf(result ?: "尚未检查服务", "身份：$identity", "设备：${if (device) "模拟器" else Build.MODEL}", "连接：$transport").joinToString("\n"))
-            .setPositiveButton("测试连接") { _, _ -> probe(false) }
-            .setNeutralButton(if (session?.source == "local_offline") "连接为访客" else "重试") { _, _ ->
-                if (session?.source == "local_offline") {
-                    AlertDialog.Builder(activity).setTitle("创建服务端访客空间")
-                        .setMessage("服务器会创建独立访客空间，本机已有记录不会上传。")
-                        .setPositiveButton("确认连接") { _, _ -> probe(true) }
-                        .setNegativeButton("取消", null).show()
-                } else probe(false)
-            }
-            .setNegativeButton("关闭", null)
-            .show()
+        val offline = session?.source == "local_offline"
+        Ll4Dialog.show(
+            activity,
+            title = "服务连接",
+            message = result ?: "尚未检查服务",
+            content = infoPanel(
+                listOf(
+                    "身份" to identity,
+                    "设备" to if (device) "模拟器" else Build.MODEL,
+                    "连接" to transport,
+                ),
+            ),
+            actions = listOf(
+                Ll4Dialog.Action("测试连接", primary = true) { probe(false); true },
+                Ll4Dialog.Action(if (offline) "连接为访客" else "重试") {
+                    if (offline) {
+                        Ll4Dialog.show(
+                            activity,
+                            title = "创建服务端访客空间",
+                            message = "服务器会创建独立访客空间，本机已有记录不会上传。",
+                            actions = listOf(
+                                Ll4Dialog.Action("取消"),
+                                Ll4Dialog.Action("确认连接", primary = true) { probe(true); true },
+                            ),
+                        )
+                    } else probe(false)
+                    true
+                },
+                Ll4Dialog.Action("关闭"),
+            ),
+        )
     }
 
     private fun probe(connectGuest: Boolean) {
@@ -91,6 +144,51 @@ internal class CoreSettings(
         }) {
             if (connectGuest) activity.recreate() else connection(it)
         }
+    }
+
+    /** One model as an LL4 card row: soft icon tile, name/subtitle, status badge. */
+    private fun modelRow(
+        name: String,
+        subtitle: String,
+        badgeLabel: String,
+        badgeOk: Boolean,
+        onClick: () -> Unit,
+    ): LinearLayout = LinearLayout(activity).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        background = Ll4NativeStyle.rounded(
+            activity, Ll4NativeStyle.BG, 18f, Ll4NativeStyle.LINE,
+        )
+        setPadding(dp(14f), dp(12f), dp(14f), dp(12f))
+        minimumHeight = dp(64f)
+        isClickable = true
+        isFocusable = true
+        contentDescription = "$name，$subtitle，$badgeLabel"
+        setOnClickListener { onClick() }
+        addView(TextView(activity).apply {
+            text = "✦"
+            textSize = 16f
+            gravity = Gravity.CENTER
+            setTextColor(Ll4NativeStyle.ACCENT)
+            background = Ll4NativeStyle.rounded(activity, Ll4NativeStyle.SOFT, 12f)
+        }, LinearLayout.LayoutParams(dp(40f), dp(40f)))
+        addView(LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12f), 0, dp(10f), 0)
+            addView(TextView(activity).apply {
+                text = name
+                textSize = 16f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                setTextColor(Ll4NativeStyle.INK)
+            })
+            addView(TextView(activity).apply {
+                text = subtitle
+                textSize = 12f
+                setTextColor(Ll4NativeStyle.MUTED)
+                setPadding(0, dp(2f), 0, 0)
+            })
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        addView(Ll4Dialog.badge(activity, badgeLabel, badgeOk))
     }
 
     fun models() {
@@ -113,108 +211,189 @@ internal class CoreSettings(
             val configured = (0 until (models?.length() ?: 0)).mapNotNull { models?.optJSONObject(it) }
             Triple(system, rows, configured)
         }) { (system, rows, configured) ->
-            val systemLabel = system?.let {
-                val model = it.optString("defaultModel").ifBlank { "系统默认" }
-                "内置模型 · $model · 已连接（系统默认）"
+            val list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+            var dialog: android.app.Dialog? = null
+            fun addRow(row: LinearLayout) {
+                list.addView(
+                    row,
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                    ).apply { if (list.childCount > 0) topMargin = dp(10f) },
+                )
             }
-            val labels = listOfNotNull(systemLabel) +
-                rows.map { "${it.optString("label")} · ${if (it.optBoolean("lastTestOk")) "已验证" else "待验证"}" } +
-                "添加兼容模型"
-            val offset = if (systemLabel == null) 0 else 1
-            AlertDialog.Builder(activity).setTitle("AI 模型")
-                .setItems(labels.toTypedArray()) { _, index ->
-                    when {
-                        systemLabel != null && index == 0 ->
-                            AlertDialog.Builder(activity).setTitle("内置模型已连接")
-                                .setMessage("服务端内置模型已配置并作为系统默认，不需要在这里填写密钥。你也可以在下方添加自己的兼容模型，添加后会优先使用你的模型。")
-                                .setPositiveButton("知道了", null).show()
-                        index == offset + rows.size -> edit(api, session, null, "")
-                        else -> {
-                            val row = rows[index - offset]
-                            val model = configured.firstOrNull { it.optString("providerId") == row.optString("id") }?.optString("modelId").orEmpty()
-                            edit(api, session, row, model)
-                        }
-                    }
-                }.setNegativeButton("关闭", null).show()
+            if (system != null) {
+                val model = system.optString("defaultModel").ifBlank { "系统默认" }
+                addRow(modelRow("内置模型", "$model · 系统默认", "已连接", badgeOk = true) {
+                    dialog?.dismiss()
+                    Ll4Dialog.show(
+                        activity,
+                        title = "内置模型已连接",
+                        message = "服务端内置模型已配置并作为系统默认，不需要在这里填写密钥。" +
+                            "你也可以添加自己的兼容模型，添加后会优先使用你的模型。",
+                        actions = listOf(Ll4Dialog.Action("知道了", primary = true)),
+                    )
+                })
+            }
+            rows.forEach { row ->
+                val verified = row.optBoolean("lastTestOk")
+                val model = configured.firstOrNull {
+                    it.optString("providerId") == row.optString("id")
+                }?.optString("modelId").orEmpty()
+                addRow(modelRow(
+                    row.optString("label").ifBlank { "兼容模型" },
+                    model.ifBlank { "openai_compatible" },
+                    if (verified) "已验证" else "待验证",
+                    badgeOk = verified,
+                ) {
+                    dialog?.dismiss()
+                    edit(api, session, row, model)
+                })
+            }
+            if (list.childCount == 0) {
+                list.addView(TextView(activity).apply {
+                    text = "还没有配置模型服务，添加一个兼容模型开始使用。"
+                    textSize = 14f
+                    setTextColor(Ll4NativeStyle.MUTED)
+                    setLineSpacing(0f, 1.4f)
+                })
+            }
+            dialog = Ll4Dialog.show(
+                activity,
+                title = "AI 模型",
+                message = "选择你的智能。密钥只保存在服务端与原生安全录入中，不会出现在页面里。",
+                content = list,
+                actions = listOf(
+                    Ll4Dialog.Action("添加兼容模型") { edit(api, session, null, ""); true },
+                    Ll4Dialog.Action("关闭", ghost = true),
+                ),
+            )
         }
     }
 
     private fun edit(api: ServerApi, session: SecureSessionStore.Session, row: JSONObject?, modelId: String) {
         if (lock.requiresPrompt() || store.read() != session) return
-        val fields = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            val space = (20 * resources.displayMetrics.density).toInt()
-            setPadding(space, space, space, 0)
+        val fields = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        fun field(labelText: String, hint: String, value: String = ""): EditText {
+            fields.addView(TextView(activity).apply {
+                text = labelText
+                textSize = 13f
+                setTextColor(Ll4NativeStyle.MUTED)
+                setPadding(dp(2f), if (fields.childCount == 0) 0 else dp(14f), 0, dp(6f))
+            })
+            return EditText(activity).apply {
+                this.hint = hint
+                setSingleLine()
+                setText(value)
+                textSize = 15f
+                setTextColor(Ll4NativeStyle.INK)
+                setHintTextColor(Ll4NativeStyle.MUTED)
+                background = Ll4NativeStyle.rounded(
+                    activity, Ll4NativeStyle.BG, 14f, Ll4NativeStyle.LINE,
+                )
+                setPadding(dp(14f), dp(12f), dp(14f), dp(12f))
+                minimumHeight = dp(52f)
+                fields.addView(
+                    this,
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                    ),
+                )
+            }
         }
-        fun field(hint: String, value: String = "") = EditText(activity).apply {
-            this.hint = hint
-            setSingleLine()
-            setText(value)
-            fields.addView(this)
-        }
-        val label = field("服务商名称", row?.optString("label").orEmpty())
-        val url = field("HTTPS API 地址", row?.optString("baseUrl").orEmpty()).apply { isEnabled = row == null }
-        val model = field("模型名称", modelId)
-        val key = field(if (row == null) "API Key" else "新 API Key（留空保留现有密钥）").apply {
+        val label = field("服务商名称", "例如 VSEP", row?.optString("label").orEmpty())
+        val url = field("HTTPS API 地址", "https://…/v1", row?.optString("baseUrl").orEmpty())
+            .apply {
+                isEnabled = row == null
+                if (!isEnabled) alpha = 0.55f
+            }
+        val model = field("模型名称", "例如 MiniMax-M3.1-Flash", modelId)
+        val key = field(
+            "API Key",
+            if (row == null) "粘贴你的 API Key" else "新 API Key（留空保留现有密钥）",
+        ).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             imeOptions = EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
             // Paste must stay enabled: relay keys are long random strings users copy.
             isSaveEnabled = false
             if (Build.VERSION.SDK_INT >= 26) importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO
         }
-        val dialog = AlertDialog.Builder(activity).setTitle("个人模型配置")
-            .setView(ScrollView(activity).apply { addView(fields) })
-            .setMessage("模型测试会向所填服务商发送一条测试消息，可能计入服务商用量。")
-            .setPositiveButton("保存并测试", null).setNegativeButton("取消", null)
-        if (row != null) dialog.setNeutralButton("删除") { _, _ ->
-            AlertDialog.Builder(activity).setTitle("删除此模型服务？")
-                .setPositiveButton("删除") { _, _ ->
-                    work({
-                        check(store.read() == session && !lock.requiresPrompt())
-                        api.delete("/v1/ai/center/providers/${row.getString("id")}")
-                    }) { models() }
-                }.setNegativeButton("取消", null).show()
-        }
-        val view = dialog.create()
-        view.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        view.setOnDismissListener { key.text.clear() }
-        view.show()
-        view.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        view.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            val name = label.text.toString().trim()
-            val selected = model.text.toString().trim()
-            val endpoint = url.text.toString().trim()
-            val secret = key.text.toString().trim()
-            val parsed = runCatching { URL(endpoint) }.getOrNull()
-            if (name.isBlank() || selected.isBlank() || (row == null && (secret.isBlank() ||
-                parsed?.protocol != "https" || parsed.userInfo != null || parsed.host.isBlank()))
-            ) {
-                model.error = "填写服务商、HTTPS 地址、模型和密钥"
-                return@setOnClickListener
-            }
-            view.dismiss()
-            work({
-                check(store.read() == session && !lock.requiresPrompt())
-                val body = JSONObject().put("label", name)
-                if (secret.isNotBlank()) body.put("apiKey", secret)
-                val provider = if (row == null) {
-                    api.post("/v1/ai/center/providers", body.put("kind", "openai_compatible").put("baseUrl", endpoint))
-                } else api.patch("/v1/ai/center/providers/${row.getString("id")}", body)
-                val id = provider.getString("id")
-                val test = api.post("/v1/ai/center/providers/$id/test", JSONObject().put("model", selected))
-                if (test.optBoolean("ok")) {
-                    val models = api.get("/v1/ai/center/models").getJSONArray("userModels")
-                    val verified = (0 until models.length()).map { models.getJSONObject(it) }
-                        .first { it.optString("providerId") == id && it.optString("modelId") == test.optString("model", selected) }
-                    api.post("/v1/ai/center/models/${verified.getString("id")}/role", JSONObject().put("role", "default"))
+        val saveAndTest: () -> Boolean = save@{
+            run {
+                val name = label.text.toString().trim()
+                val selected = model.text.toString().trim()
+                val endpoint = url.text.toString().trim()
+                val secret = key.text.toString().trim()
+                val parsed = runCatching { URL(endpoint) }.getOrNull()
+                if (name.isBlank() || selected.isBlank() || (row == null && (secret.isBlank() ||
+                    parsed?.protocol != "https" || parsed.userInfo != null || parsed.host.isBlank()))
+                ) {
+                    model.error = "填写服务商、HTTPS 地址、模型和密钥"
+                    return@save false
                 }
-                test.optBoolean("ok")
-            }) { ok ->
-                AlertDialog.Builder(activity).setTitle(if (ok) "已设为默认模型" else "模型验证失败")
-                    .setMessage(if (ok) "可以打开助手开始对话。" else "请检查服务商地址、模型名称和密钥。")
-                    .setPositiveButton("完成", null).show()
+                work({
+                    check(store.read() == session && !lock.requiresPrompt())
+                    val body = JSONObject().put("label", name)
+                    if (secret.isNotBlank()) body.put("apiKey", secret)
+                    val provider = if (row == null) {
+                        api.post("/v1/ai/center/providers", body.put("kind", "openai_compatible").put("baseUrl", endpoint))
+                    } else api.patch("/v1/ai/center/providers/${row.getString("id")}", body)
+                    val id = provider.getString("id")
+                    val test = api.post("/v1/ai/center/providers/$id/test", JSONObject().put("model", selected))
+                    if (test.optBoolean("ok")) {
+                        val models = api.get("/v1/ai/center/models").getJSONArray("userModels")
+                        val verified = (0 until models.length()).map { models.getJSONObject(it) }
+                            .first { it.optString("providerId") == id && it.optString("modelId") == test.optString("model", selected) }
+                        api.post("/v1/ai/center/models/${verified.getString("id")}/role", JSONObject().put("role", "default"))
+                    }
+                    test.optBoolean("ok")
+                }) { ok ->
+                    Ll4Dialog.show(
+                        activity,
+                        title = if (ok) "已设为默认模型" else "模型验证失败",
+                        message = if (ok) "可以打开助手开始对话。" else "请检查服务商地址、模型名称和密钥。",
+                        actions = listOf(Ll4Dialog.Action("完成", primary = true)),
+                    )
+                }
+                true
             }
         }
+        val actions = mutableListOf(
+            Ll4Dialog.Action("取消"),
+            Ll4Dialog.Action("保存并测试", primary = true, onClick = saveAndTest),
+        )
+        if (row != null) {
+            actions.add(Ll4Dialog.Action("删除此模型服务", danger = true) {
+                Ll4Dialog.show(
+                    activity,
+                    title = "删除此模型服务？",
+                    message = "删除后将回退到内置模型（如果已配置），此操作不能撤销。",
+                    actions = listOf(
+                        Ll4Dialog.Action("取消"),
+                        Ll4Dialog.Action("删除", danger = true) {
+                            work({
+                                check(store.read() == session && !lock.requiresPrompt())
+                                api.delete("/v1/ai/center/providers/${row.getString("id")}")
+                            }) { models() }
+                            true
+                        },
+                    ),
+                )
+                true
+            })
+        }
+        // Stacked layout: primary first, destructive next, cancel last.
+        val orderedActions = if (row == null) actions else listOf(actions[1], actions[2], actions[0])
+        Ll4Dialog.show(
+            activity,
+            title = "个人模型配置",
+            message = "模型测试会向所填服务商发送一条测试消息，可能计入服务商用量。",
+            content = fields,
+            actions = orderedActions,
+            onDismiss = { key.text.clear() },
+            secure = true,
+        )
     }
 
     private fun <T> work(task: () -> T, done: (T) -> Unit) {
@@ -229,8 +408,12 @@ internal class CoreSettings(
                         is IdentityHttpException -> if (it.httpCode == 401) "身份已失效，请重新进入身份中心。" else "服务暂时不可用。"
                         else -> "操作未完成，请检查服务地址与配置后重试。"
                     }
-                    AlertDialog.Builder(activity).setTitle("连接或配置未完成")
-                        .setMessage(reason).setPositiveButton("关闭", null).show()
+                    Ll4Dialog.show(
+                        activity,
+                        title = "连接或配置未完成",
+                        message = reason,
+                        actions = listOf(Ll4Dialog.Action("关闭", primary = true)),
+                    )
                 }
             }
         }.start()
