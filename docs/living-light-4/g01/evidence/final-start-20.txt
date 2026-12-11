@@ -1,0 +1,160 @@
+sample 1
+Starting: Intent { cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 3306
+WaitTime: 3343
+Complete
+sample 2
+Starting: Intent { cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 3576
+WaitTime: 3584
+Complete
+sample 3
+Starting: Intent { cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 2955
+WaitTime: 2969
+Complete
+sample 4
+Starting: Intent { cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 3422
+WaitTime: 3437
+Complete
+sample 5
+Starting: Intent { cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 2270
+WaitTime: 2291
+Complete
+sample 6
+Starting: Intent { cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 2166
+WaitTime: 2186
+Complete
+sample 7
+Starting: Intent { cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 1944
+WaitTime: 1961
+Complete
+sample 8
+Starting: Intent { cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 2000
+WaitTime: 2004
+Complete
+sample 9
+Starting: Intent { cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 1815
+WaitTime: 1823
+Complete
+sample 10
+Starting: Intent { cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 2276
+WaitTime: 2291
+Complete
+sample 11
+Starting: Intent { cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 2567
+WaitTime: 2571
+Complete
+sample 12
+Starting: Intent { cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 2485
+WaitTime: 2493
+Complete
+sample 13
+Starting: Intent { cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 2075
+WaitTime: 2082
+Complete
+sample 14
+Starting: Intent { cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 2574
+WaitTime: 2585
+Complete
+sample 15
+Starting: Intent { cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 2299
+WaitTime: 2316
+Complete
+sample 16
+Starting: Intent { cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 2093
+WaitTime: 2108
+Complete
+sample 17
+Starting: Intent { cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 3217
+WaitTime: 3294
+Complete
+sample 18
+Starting: Intent { cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 3255
+WaitTime: 3284
+Complete
+sample 19
+Starting: Intent { cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 3476
+WaitTime: 3490
+Complete
+sample 20
+Starting: Intent { cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 2567
+WaitTime: 2609
+Complete

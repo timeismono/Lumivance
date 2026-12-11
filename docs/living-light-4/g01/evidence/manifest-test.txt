@@ -1,0 +1,1 @@
+PASS: one exported activity and launcher; no data deep link; branded icons; no forwarded external arguments; identity debug resets removed; top-frame origin checks present.

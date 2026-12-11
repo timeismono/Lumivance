@@ -1,0 +1,4 @@
+{"round":1,"status":201,"events":{"response.started":1,"response.route":1,"route":1,"response.text.delta":1,"delta":1,"response.completed":1,"done":1},"contextWord":false}
+{"round":2,"status":201,"events":{"response.started":1,"response.route":1,"route":1,"response.text.delta":1,"delta":1,"response.completed":1,"done":1},"contextWord":true}
+{"round":3,"status":201,"events":{"response.started":1,"response.route":1,"route":1,"response.text.delta":1,"delta":1,"response.completed":1,"done":1},"contextWord":true}
+{"storedRoles":["system","user","assistant","user","assistant","user","assistant"]}

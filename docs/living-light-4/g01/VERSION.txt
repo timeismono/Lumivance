@@ -1,0 +1,8 @@
+# G01 配套版本
+
+Android 1.0.0-g01 / versionCode 34，候选源码 ccc40a1。
+服务端使用 ccc40a1 源码构建，npm 元数据仍为 1.0.0-rc.1，API /v1，Bridge u09-rc1。
+本阶段内部候选的配对版本以此文件为准。根 VERSION 保留历史 RC.1 清单。
+JDK 17.0.19，Gradle 8.11.1。Debug 签名。
+默认地址 http://127.0.0.1:3000，经授权 ADB reverse 连接。
+图标为现有 Lumi 标记，内部临时使用。

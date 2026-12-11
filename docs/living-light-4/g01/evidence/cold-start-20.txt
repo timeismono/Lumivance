@@ -1,0 +1,200 @@
+sample 1
+Stopping: com.lumivance.app
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 2818
+WaitTime: 2824
+Complete
+    topResumedActivity=ActivityRecord{2ac36cf u0 com.lumivance.app/.hybrid.HybridActivity t355}
+sample 2
+Stopping: com.lumivance.app
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 3266
+WaitTime: 3274
+Complete
+    topResumedActivity=ActivityRecord{344907a u0 com.lumivance.app/.hybrid.HybridActivity t356}
+sample 3
+Stopping: com.lumivance.app
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 2634
+WaitTime: 2639
+Complete
+    topResumedActivity=ActivityRecord{6514ad1 u0 com.lumivance.app/.hybrid.HybridActivity t357}
+sample 4
+Stopping: com.lumivance.app
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 1719
+WaitTime: 1723
+Complete
+    topResumedActivity=ActivityRecord{a67394e u0 com.lumivance.app/.hybrid.HybridActivity t358}
+sample 5
+Stopping: com.lumivance.app
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 2256
+WaitTime: 2274
+Complete
+    topResumedActivity=ActivityRecord{65798e u0 com.lumivance.app/.hybrid.HybridActivity t359}
+sample 6
+Stopping: com.lumivance.app
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 1725
+WaitTime: 1729
+Complete
+    topResumedActivity=ActivityRecord{c0fcec9 u0 com.lumivance.app/.hybrid.HybridActivity t360}
+sample 7
+Stopping: com.lumivance.app
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 1606
+WaitTime: 1624
+Complete
+    topResumedActivity=ActivityRecord{21d265b u0 com.lumivance.app/.hybrid.HybridActivity t361}
+sample 8
+Stopping: com.lumivance.app
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 1375
+WaitTime: 1380
+Complete
+    topResumedActivity=ActivityRecord{b30c62d u0 com.lumivance.app/.hybrid.HybridActivity t362}
+sample 9
+Stopping: com.lumivance.app
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 1968
+WaitTime: 1976
+Complete
+    topResumedActivity=ActivityRecord{d0a9b25 u0 com.lumivance.app/.hybrid.HybridActivity t363}
+sample 10
+Stopping: com.lumivance.app
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 1237
+WaitTime: 1245
+Complete
+    topResumedActivity=ActivityRecord{e416865 u0 com.lumivance.app/.hybrid.HybridActivity t364}
+sample 11
+Stopping: com.lumivance.app
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 1659
+WaitTime: 1693
+Complete
+    topResumedActivity=ActivityRecord{1454721 u0 com.lumivance.app/.hybrid.HybridActivity t365}
+sample 12
+Stopping: com.lumivance.app
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 1542
+WaitTime: 1551
+Complete
+    topResumedActivity=ActivityRecord{74f2861 u0 com.lumivance.app/.hybrid.HybridActivity t366}
+sample 13
+Stopping: com.lumivance.app
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 1790
+WaitTime: 1799
+Complete
+    topResumedActivity=ActivityRecord{881ac81 u0 com.lumivance.app/.hybrid.HybridActivity t367}
+sample 14
+Stopping: com.lumivance.app
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 1734
+WaitTime: 1740
+Complete
+    topResumedActivity=ActivityRecord{2c8f966 u0 com.lumivance.app/.hybrid.HybridActivity t368}
+sample 15
+Stopping: com.lumivance.app
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 1930
+WaitTime: 1943
+Complete
+    topResumedActivity=ActivityRecord{4d53cdf u0 com.lumivance.app/.hybrid.HybridActivity t369}
+sample 16
+Stopping: com.lumivance.app
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 1284
+WaitTime: 1287
+Complete
+    topResumedActivity=ActivityRecord{b19e81f u0 com.lumivance.app/.hybrid.HybridActivity t370}
+sample 17
+Stopping: com.lumivance.app
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 1866
+WaitTime: 1891
+Complete
+    topResumedActivity=ActivityRecord{745d370 u0 com.lumivance.app/.hybrid.HybridActivity t371}
+sample 18
+Stopping: com.lumivance.app
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 1342
+WaitTime: 1347
+Complete
+    topResumedActivity=ActivityRecord{d7426c0 u0 com.lumivance.app/.hybrid.HybridActivity t372}
+sample 19
+Stopping: com.lumivance.app
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 1494
+WaitTime: 1524
+Complete
+    topResumedActivity=ActivityRecord{766c3fb u0 com.lumivance.app/.hybrid.HybridActivity t373}
+sample 20
+Stopping: com.lumivance.app
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.lumivance.app/.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lumivance.app/.hybrid.HybridActivity
+TotalTime: 1471
+WaitTime: 1473
+Complete
+    topResumedActivity=ActivityRecord{ca5bbe9 u0 com.lumivance.app/.hybrid.HybridActivity t374}

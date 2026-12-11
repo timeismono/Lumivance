@@ -1,3 +1,7 @@
+## G01 当前交接 · 2026-12-11
+
+G01 工程门禁 PARTIAL，真机验收 BLOCKED。候选源码 ccc40a1，分支 fix/g01-core-experience。唯一 Launcher、入口收敛、真实访客三轮 AI、历史恢复及待办审批持久化已有 MuMu 证据。详见 [G01 报告](../living-light-4/g01/REPORT.md)。支付关闭，公开发布 NO_GO_PUBLIC。
+
 # Lumivance · 当前状态
 
 > 更新日期：2026-12-09（Asia/Shanghai）
