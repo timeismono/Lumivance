@@ -1207,7 +1207,7 @@ const nearestOn = (path, x, y) => {
       // Never invent mic: listening without level uses speech() only when explicitly preview-listening
       if (p.listening && typeof p.level !== "number" && !p.previewListening) voice = 0;
       var target = Math.min(1.2, Math.max(C.clamp(p.energy, 0, 1), voice) + st.hover * 0.18 + st.burst);
-      st.activity += (target - st.activity) * (1 - Math.exp(-dt / (target > st.activity ? 0.12 : 0.4)));
+      st.activity += (target - st.activity) * (1 - Math.exp(-dt / (target > st.activity ? 0.18 : 0.5)));
       st.pace += (Math.min(1, st.activity) - st.pace) * (1 - Math.exp(-dt / 0.8));
       if (!reduced) st.clock += dt * p.speed * (0.6 + 1.6 * st.pace);
       draw();
@@ -1564,6 +1564,15 @@ const nearestOn = (path, x, y) => {
   var unsubState = null;
   var bootstrapped = false;
   var mountedQuality = null, mountRaf = 0, fpsRaf = 0;
+  var ecoLocked = false; // one-way FPS degrade latch (never upgrades back)
+  var lowFpsWindows = 0;
+  var bootAt = 0;
+
+  function isLowEnd() {
+    var cores = navigator.hardwareConcurrency || 8;
+    var mem = navigator.deviceMemory || 8; // GB, coarse buckets; absent = assume ok
+    return cores <= 4 || mem <= 3;
+  }
 
   function detect() {
     try {
@@ -1643,9 +1652,9 @@ const nearestOn = (path, x, y) => {
       previewListening: previewListening,
       lightMode: !!lightMode,
       reduceMotion: !!cfg.reduceMotion || theme === "contrast",
-      maxDevicePixelRatio: cfg.quality === "Ultra" ? 2 : cfg.quality === "High" ? 2 : 1.5,
+      maxDevicePixelRatio: isLowEnd() ? 1 : cfg.quality === "Ultra" ? 2 : cfg.quality === "High" ? 2 : 1.5,
       glass: true,
-      refraction: cfg.quality === "Eco" ? 0.6 : 1,
+      refraction: cfg.quality === "Eco" || isLowEnd() ? 0.6 : 1,
       dispersion: cfg.quality === "Ultra" || cfg.quality === "High" ? 1 : 0.4,
     };
   }
@@ -1684,6 +1693,7 @@ const nearestOn = (path, x, y) => {
 
   function clearMounts() {
     instances.orbs.forEach(function (x) {
+      if (x.canvas && x.canvas.dataset) delete x.canvas.dataset.lumiGl;
       try {
         x.handle && x.handle.dispose();
       } catch (e) {}
@@ -1717,6 +1727,16 @@ const nearestOn = (path, x, y) => {
   function mountAll() {
     if (document.hidden) return;
     var q = pickQuality();
+    // Idempotent: a re-render that kept the same orb canvas (or a redundant
+    // startCanvas) must NOT dispose + loseContext + recreate the WebGL orb.
+    // That churn was the visible flicker on low-end devices.
+    var liveOrbs = instances.orbs.filter(function (x) { return x.canvas && x.canvas.isConnected; });
+    if (mountedQuality === q && liveOrbs.length && liveOrbs.length === instances.orbs.length &&
+        document.querySelectorAll(".orbcanvas").length === liveOrbs.length) {
+      syncFromState();
+      applyAuroraGlass();
+      return;
+    }
     if (q !== mountedQuality) { clearMounts(); mountedQuality = q; }
     instances.orbs = instances.orbs.filter(function (x) {
       if (x.canvas.isConnected) return true;
@@ -1739,11 +1759,13 @@ const nearestOn = (path, x, y) => {
       if (useGL && g.LumiStrandsCore) {
         var host = wrapOrbCanvas(canvas);
         if (!host) return;
+        canvas.dataset.lumiGl = "1"; // boot 2D fallback skips GL canvases
         var handle = g.LumiOrb.mountStrands(host, orbPropsFromConfig(config, derived));
         if (handle) {
           instances.orbs.push({ canvas: canvas, handle: handle });
         } else {
           canvas.style.opacity = "1";
+          delete canvas.dataset.lumiGl;
           host.remove();
         }
       } else {
@@ -1782,6 +1804,18 @@ const nearestOn = (path, x, y) => {
       fps.value = fps.frames;
       fps.frames = 0;
       fps.last = now;
+      // One-way degrade with hysteresis: 3 consecutive sub-24fps windows
+      // after a 4s warmup latch Eco for the session; never switch back
+      // (quality flip-flop itself reads as flicker).
+      if (!ecoLocked && bootAt && now - bootAt > 4000 && config && pickQuality() !== "Eco" && pickQuality() !== "Static") {
+        if (fps.value < 24) {
+          if (++lowFpsWindows >= 3) {
+            ecoLocked = true;
+            config.quality = "Eco"; // session only, not persisted
+            mountAll();
+          }
+        } else lowFpsWindows = 0;
+      }
     }
   }
 
@@ -1790,12 +1824,13 @@ const nearestOn = (path, x, y) => {
     mountRaf = requestAnimationFrame(function () { mountRaf = 0; mountAll(); });
   }
 
-  function syncFromState() {
+  function syncFromState(lane) {
     var derived = g.LumiState ? g.LumiState.derived() : {};
     var op = orbPropsFromConfig(config, derived);
     instances.orbs.forEach(function (x) {
       x.handle && x.handle.setProps(op);
     });
+    if (lane === "voice") return; // level ticks: no border re-style/layout
     instances.energies.forEach(function (x) {
       x.handle && x.handle.setProps(energyPropsFromConfig(config, derived, x.el));
     });
@@ -1804,14 +1839,15 @@ const nearestOn = (path, x, y) => {
   function bootstrap() {
     if (bootstrapped) return;
     bootstrapped = true;
+    bootAt = performance.now();
     detect();
     config = loadConfig();
     if (!caps.webgl2 && (config.quality === "Ultra" || config.quality === "High")) {
       config.quality = "Eco";
     }
     if (g.LumiState) {
-      unsubState = g.LumiState.subscribe(function () {
-        syncFromState();
+      unsubState = g.LumiState.subscribe(function (snap) {
+        syncFromState(snap && snap.lane);
       });
     }
     // Hook after living startCanvas
@@ -1850,6 +1886,7 @@ const nearestOn = (path, x, y) => {
       return Object.assign({}, config);
     },
     setConfig: function (partial, persist) {
+      if (partial && partial.quality) { ecoLocked = false; lowFpsWindows = 0; }
       config = g.LumiPresets.clamp(Object.assign({}, config, partial || {}));
       if (persist !== false) saveConfig();
       mountAll();
