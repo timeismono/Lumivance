@@ -102,19 +102,38 @@ internal class CoreSettings(
         }
         val api = ServerApi(base, session.accessToken)
         work({
-            val providers = api.get("/v1/ai/center/providers").optJSONArray("providers")
+            val center = api.get("/v1/ai/center/providers")
+            // The built-in system model lives in `system`, not in the user
+            // `providers` list. Dropping it made a configured server look
+            // like no model was configured at all.
+            val system = center.optJSONObject("system")
+            val providers = center.optJSONArray("providers")
             val models = api.get("/v1/ai/center/models").optJSONArray("userModels")
             val rows = (0 until (providers?.length() ?: 0)).mapNotNull { providers?.optJSONObject(it) }
             val configured = (0 until (models?.length() ?: 0)).mapNotNull { models?.optJSONObject(it) }
-            rows to configured
-        }) { (rows, configured) ->
-            val labels = rows.map { "${it.optString("label")} · ${if (it.optBoolean("lastTestOk")) "已验证" else "待验证"}" } + "添加兼容模型"
-            AlertDialog.Builder(activity).setTitle("个人 AI 模型")
+            Triple(system, rows, configured)
+        }) { (system, rows, configured) ->
+            val systemLabel = system?.let {
+                val model = it.optString("defaultModel").ifBlank { "系统默认" }
+                "内置模型 · $model · 已连接（系统默认）"
+            }
+            val labels = listOfNotNull(systemLabel) +
+                rows.map { "${it.optString("label")} · ${if (it.optBoolean("lastTestOk")) "已验证" else "待验证"}" } +
+                "添加兼容模型"
+            val offset = if (systemLabel == null) 0 else 1
+            AlertDialog.Builder(activity).setTitle("AI 模型")
                 .setItems(labels.toTypedArray()) { _, index ->
-                    if (index == rows.size) edit(api, session, null, "") else {
-                        val row = rows[index]
-                        val model = configured.firstOrNull { it.optString("providerId") == row.optString("id") }?.optString("modelId").orEmpty()
-                        edit(api, session, row, model)
+                    when {
+                        systemLabel != null && index == 0 ->
+                            AlertDialog.Builder(activity).setTitle("内置模型已连接")
+                                .setMessage("服务端内置模型已配置并作为系统默认，不需要在这里填写密钥。你也可以在下方添加自己的兼容模型，添加后会优先使用你的模型。")
+                                .setPositiveButton("知道了", null).show()
+                        index == offset + rows.size -> edit(api, session, null, "")
+                        else -> {
+                            val row = rows[index - offset]
+                            val model = configured.firstOrNull { it.optString("providerId") == row.optString("id") }?.optString("modelId").orEmpty()
+                            edit(api, session, row, model)
+                        }
                     }
                 }.setNegativeButton("关闭", null).show()
         }

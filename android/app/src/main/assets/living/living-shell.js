@@ -175,6 +175,9 @@
     var map = {
       AUTH_REQUIRED: "请先登录或继续访客体验后再试。",
       AI_NOT_CONFIGURED: "还没有配置 AI 服务。打开「模型服务」完成设置后即可对话。",
+      NO_ELIGIBLE_MODEL: "服务端没有可用的模型路由。打开「模型服务」刷新列表，确认内置模型显示已连接。",
+      API_KEY_REQUIRED: "你选的模型服务缺少密钥。打开「模型服务」在安全录入中补上，或改用内置模型。",
+      REQUESTED_MODEL_UNAVAILABLE: "这个对话选的模型现在不可用。新开一个对话会改用系统默认模型。",
       NETWORK: "网络好像不通。检查连接后重试。",
       SERVER_ERROR: "服务暂时不可用，请稍后重试。",
       schema_invalid: "操作未通过安全检查，已取消。",
@@ -2565,7 +2568,10 @@
       msg.pending = false;
       msg.streaming = false;
       msg.ok = false;
-      msg.error = /quota|额度|余额|429/i.test(message || '') ? '模型额度暂时不足，请检查服务配置。' :
+      msg.error = /NO_ELIGIBLE_MODEL|AI_NOT_CONFIGURED/.test(message || '') ? '服务端没有可用的模型路由。打开「模型服务」刷新列表，确认内置模型显示已连接。' :
+        /API_KEY_REQUIRED/.test(message || '') ? '你选的模型服务缺少密钥。打开「模型服务」在安全录入中补上，或改用内置模型。' :
+        /REQUESTED_MODEL_UNAVAILABLE/.test(message || '') ? '这个对话选的模型现在不可用。新开一个对话会改用系统默认模型。' :
+        /quota|额度|余额|429/i.test(message || '') ? '模型额度暂时不足，请检查服务配置。' :
         /key|凭证|401/i.test(message || '') ? '模型凭证未通过验证，请在安全录入中检查。' :
         /timeout|超时/i.test(message || '') ? '等待回复超时，可以检查连接后重新发起。' :
         '本次回答未完成。已保留收到的内容，请检查连接或模型服务。';
