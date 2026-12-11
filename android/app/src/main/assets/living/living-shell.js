@@ -65,6 +65,8 @@
     ttsAvailable: null,
   };
   var modelCenter = { loading: false, error: null, data: null };
+  var controlUi = { loaded: false, enabled: false, serviceConnected: false, paused: false,
+    state: "idle", task: "", stepIndex: -1, stepCount: 0, message: "", plan: [], audit: [] };
   var pendingAttachment = null;
   var audioDiagUi = {
     micPermission: null,
@@ -808,6 +810,7 @@
       '<div class="q-section">' + qSec("设置与安全") + '<div class="q-card q-list">' +
       qRow("spark", "模型服务", "选择与连接 AI 模型", "modelCenter") +
       '<button class="q-listitem" data-u02="connection-settings"><span class="q-liico">' + ic("settings") + '</span><span><b>服务连接</b><small>可信服务端地址与连接状态</small></span><span class="q-tail">' + ic("arrow") + "</span></button>" +
+      qRow("shield", "手机操控", "读屏点击 · 每步确认 · 可随时停止", "control") +
       qRow("shield", "隐私与安全", "记忆授权、数据与身份", "privacy") +
       qRow("leaf2", "关于 Lumivance", "Living Light 4.0 · 内部候选", "about") + "</div></div>" +
       '<div class="q-section"><div class="q-card q-list">' +
@@ -1000,6 +1003,66 @@
     );
   }
 
+
+  function refreshControl() {
+    post({ type: "phoneControl", action: "status" }, function (res) {
+      if (res && res.type === "phoneControlStatus") {
+        controlUi = Object.assign(controlUi, res, { loaded: true });
+        if (typeof state !== "undefined" && state.page === "control") safeRender(false);
+      }
+    });
+  }
+  function renderControl() {
+    if (!controlUi.loaded) setTimeout(refreshControl, 0);
+    var running = ["awaiting_plan", "awaiting_step", "executing"].indexOf(controlUi.state) !== -1;
+    var statusLine = !controlUi.enabled
+      ? "尚未开启"
+      : controlUi.paused ? "已暂停"
+      : running ? "任务进行中" : "已开启，等待任务";
+    var plan = (controlUi.plan || []).map(function (step, i) {
+      var cls = i < controlUi.stepIndex ? "done" : i === controlUi.stepIndex && running ? "now" : "";
+      return '<div class="q-controlstep ' + cls + '"><span>' + (i + 1) + '</span><p>' + esc(step) + "</p></div>";
+    }).join("");
+    var audit = (controlUi.audit || []).slice(0, 20).map(function (a) {
+      return '<div class="q-listitem"><span class="q-liico">' + ic("list") + '</span><span><b>' +
+        esc(a.action || "") + " · " + esc(a.result || "") + "</b><small>" +
+        esc(String(a.ts || "").replace("T", " ").slice(0, 19)) + " · " + esc(a.detail || "") +
+        "</small></span></div>";
+    }).join("");
+    return (
+      qHead("PHONE CONTROL", "让 Lumi 替你操作。", "你提要求，它读屏、拆步骤、每一步经你确认后执行。") +
+      '<div class="q-section"><div class="q-card q-controlhero">' +
+      '<div class="q-controlorb" aria-hidden="true"></div><div><h3>' + esc(statusLine) + "</h3><p>" +
+      esc(controlUi.message || "默认关闭。开启后也只在你提出任务时读屏，不在后台偷看。") + "</p></div></div></div>" +
+      '<div class="q-section"><div class="q-card q-list">' +
+      '<div class="q-listitem"><span class="q-liico">' + ic("shield") + '</span><span><b>无障碍服务</b><small>' +
+      (controlUi.enabled ? "已在系统设置中开启" : "需要在系统无障碍设置里手动开启") + '</small></span><span class="q-tail">' +
+      (controlUi.enabled ? "已开启" : "未开启") + "</span></div>" +
+      '<div class="q-listitem"><span class="q-liico">' + ic("pause") + '</span><span><b>暂停操控</b><small>暂停后 Lumi 不再读屏或点击</small></span>' +
+      '<button class="q-pill' + (controlUi.paused ? " active" : "") + '" data-u02="control-pause">' +
+      (controlUi.paused ? "恢复" : "暂停") + "</button></div></div>" +
+      '<button class="q-button q-full" data-u02="control-settings" style="margin-top:12px">' +
+      (controlUi.enabled ? "去系统设置管理" : "去开启无障碍服务") + "</button>" +
+      (running ? '<button class="q-button q-controlstop q-full" data-u02="control-stop" style="margin-top:10px">停止当前任务</button>' : "") +
+      "</div>" +
+      (plan ? '<div class="q-section">' + qSec("当前任务计划") + '<div class="q-card">' + plan + "</div></div>" : "") +
+      '<div class="q-section">' + qSec("安全边界") + '<div class="q-card q-list">' +
+      '<div class="q-listitem"><span class="q-liico">' + ic("shield") + '</span><span><b>每一步都要你确认</b><small>计划先确认，之后每一步再确认；拒绝或停止立即终止</small></span></div>' +
+      '<div class="q-listitem"><span class="q-liico">' + ic("lock") + '</span><span><b>密码与支付不碰</b><small>密码、验证码不读不填；支付确认不点；银行与支付应用只看不操作</small></span></div>' +
+      '<div class="q-listitem"><span class="q-liico">' + ic("shield") + '</span><span><b>读屏不出设备</b><small>界面文字只在本机理解，手机号等先打码；不截屏、不读通知</small></span></div>' +
+      "</div></div>" +
+      '<div class="q-section">' + qSec("试试这样说") + '<div class="q-card">' +
+      '<p class="q-controlsample">「打开设置，然后点击 Wi-Fi」</p>' +
+      '<p class="q-controlsample">「打开微信，给妈妈发消息说我晚点回」</p>' +
+      '<p class="q-micro">在助手页说或打字都可以。看不懂的界面它会停下来问你，不会乱点。</p>' +
+      '<button class="q-button secondary q-full" data-go="assistant" style="margin-top:12px">去助手页提要求</button></div></div>' +
+      '<div class="q-section">' + qSec("操作记录") + '<div class="q-card q-list">' +
+      (audit || '<div class="q-empty"><h3>还没有记录</h3><p>每次操控的每一步都会记在这里，只存在本机。</p></div>') +
+      "</div>" +
+      (audit ? '<button class="q-button secondary q-full" data-u02="control-clear-audit" style="margin-top:12px">清空操作记录</button>' : "") +
+      '<button class="q-button secondary q-full" data-u02="control-refresh" style="margin-top:10px">刷新状态</button></div>'
+    );
+  }
   function installRenderers() {
     if (typeof renderers === "undefined") return false;
     renderers.today = renderToday;
@@ -1016,6 +1079,7 @@
     renderers.privacy = qPrivacy;
     renderers.welcome = qWelcome;
     renderers.modelCenter = renderModelCenter;
+    renderers.control = renderControl;
     return true;
   }
 
@@ -1381,7 +1445,30 @@
           return;
         }
         var act = el.getAttribute("data-u02");
-        if (act === "todo-toggle") {
+        if (act === "control-settings") {
+          post({ type: "phoneControl", action: "openSettings" }, function (res) {
+            toast((res && res.message) || "在系统设置里找到「Lumi 手机操控」并开启");
+          });
+        } else if (act === "control-pause") {
+          post({ type: "phoneControl", action: controlUi.paused ? "resume" : "pause" }, function (res) {
+            if (res && res.type === "phoneControlStatus") {
+              controlUi = Object.assign(controlUi, res, { loaded: true });
+              toast(controlUi.paused ? "手机操控已暂停" : "手机操控已恢复");
+              safeRender(false);
+            }
+          });
+        } else if (act === "control-stop") {
+          post({ type: "phoneControl", action: "stop" }, function () { toast("已停止任务"); refreshControl(); });
+        } else if (act === "control-refresh") {
+          refreshControl(); toast("正在刷新");
+        } else if (act === "control-clear-audit") {
+          post({ type: "phoneControl", action: "clearAudit" }, function (res) {
+            if (res && res.type === "phoneControlStatus") {
+              controlUi = Object.assign(controlUi, res, { loaded: true }); safeRender(false);
+            }
+            toast("操作记录已清空");
+          });
+        } else if (act === "todo-toggle") {
           var row = el.closest("[data-todo-id]");
           if (!row) return;
           post(
@@ -2245,11 +2332,58 @@
     });
   }
 
+
+  /* phone control: deterministic on-device task interception, same shape
+     as phone.call. The task text goes to the native planner only; screen
+     content never reaches Web/server/model, and every step needs the
+     native overlay approval. */
+  function parseControlIntent(text) {
+    var t = String(text || "").trim();
+    if (!t || t.length > 200) return null;
+    if (/^(停止操控|停下|停止任务|别点了|取消操控)[吧。！!\s]*$/.test(t)) return { stop: true };
+    if (/不要|别帮|不用|取消|没有|昨天|刚才|上次|了吗|有没有|是否|怎么|为什么/.test(t)) return null;
+    var hit =
+      /^(?:帮我|请|麻烦)?\s*(?:打开|启动|进入).{1,30}$/.test(t) ||
+      /^(?:帮我|请)?\s*(?:点击|点一下|点按|长按).{1,40}$/.test(t) ||
+      /发(?:消息|微信)给.+说.+/.test(t) ||
+      /给.+发(?:消息|微信)(?:说|：|:).+/.test(t) ||
+      /^(?:帮我)?\s*(?:下滑|上滑|向下滚动|向上滚动)[吧。！!\s]*$/.test(t) ||
+      /操控手机|操作手机/.test(t);
+    return hit ? { task: t } : null;
+  }
+  function proposeControlTask(task) {
+    publishLumiTask("THINKING");
+    post({ type: "phoneControl", action: "start", task: task }, function (res) {
+      if (res && res.ok === false && res.message) {
+        chat.push({ role: "assistant", text: String(res.message) });
+        publishLumiTask("IDLE");
+        safeRender(false);
+      } else if (res && res.plan && res.plan.length) {
+        chat.push({
+          role: "assistant",
+          text: "我拆成了 " + res.plan.length + " 步：\n" +
+            res.plan.map(function (s, i) { return (i + 1) + ". " + s; }).join("\n") +
+            "\n请在弹窗里确认计划，之后每一步我都会再请你确认。",
+        });
+        safeRender(false);
+      }
+    });
+  }
+
   function sendChat() {
     var ta = document.getElementById("chatbox");
     var text = ta ? String(ta.value || "").trim() : "";
     if (!text || chatPending || chatStreaming) return;
     chat.push({ role: "user", text: text });
+    var controlIntent = parseControlIntent(text);
+    if (controlIntent && controlIntent.stop) {
+      if (ta) ta.value = "";
+      post({ type: "phoneControl", action: "stop" }, function () {});
+      chat.push({ role: "assistant", text: "好，已经停止操控。" });
+      publishLumiTask("IDLE");
+      safeRender(false);
+      return;
+    }
     var phoneIntent = parsePhoneIntent(text);
     if (phoneIntent) {
       if (ta) ta.value = "";
@@ -2257,6 +2391,11 @@
         phoneIntent,
         phoneIntent.name ? "「" + phoneIntent.name + "」" : "这个号码",
       );
+      return;
+    }
+    if (controlIntent && controlIntent.task) {
+      if (ta) ta.value = "";
+      proposeControlTask(controlIntent.task);
       return;
     }
     chat.push({ role: "assistant", text: "", pending: true, streaming: true, ok: true });
@@ -2378,6 +2517,24 @@
     }
     if (evt.type === "phoneCandidates") {
       phoneCandidateSheet(evt);
+    }
+    if (evt.type === "phoneControl" && evt.message) {
+      controlUi.state = evt.state || controlUi.state;
+      controlUi.task = evt.task || controlUi.task;
+      controlUi.stepIndex = typeof evt.stepIndex === "number" ? evt.stepIndex : controlUi.stepIndex;
+      controlUi.stepCount = evt.stepCount || controlUi.stepCount;
+      controlUi.plan = evt.plan || controlUi.plan;
+      controlUi.message = String(evt.message);
+      var live = ["awaiting_plan", "awaiting_step", "executing"].indexOf(controlUi.state) !== -1;
+      publishLumiTask(live ? "THINKING" : "IDLE");
+      if (["done", "stopped", "blocked", "failed", "step_done"].indexOf(evt.status) !== -1) {
+        chat.push({ role: "assistant", text: String(evt.message) });
+        toast(String(evt.message).slice(0, 60));
+      }
+      if (typeof state !== "undefined" && (state.page === "assistant" || state.page === "control")) {
+        safeRender(false);
+      }
+      if (!live) refreshControl();
     }
     if (
       evt.type === "capabilityResult" &&

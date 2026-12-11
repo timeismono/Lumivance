@@ -7,5 +7,7 @@
     <string name="identity_gate_label">身份入口</string>
     <string name="identity_experience_label">Lumivance Identity</string>
     <string name="sandbox_label">生成式 UI 沙箱</string>
+    <string name="accessibility_service_label">Lumi 手机操控</string>
+    <string name="accessibility_service_description">开启后，Lumi 才能在你提出任务并逐步确认后，读取当前界面并替你点击、输入和滚动。密码、验证码和支付确认不会被读取或点击；银行与支付类应用只读不操作。随时可在应用内暂停或关闭。</string>
     <string name="legal_label">法律信息</string>
 </resources>

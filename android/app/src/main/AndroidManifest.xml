@@ -9,6 +9,14 @@
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.CALL_PHONE" />
 
+    <!-- Phone control resolves "打开微信" by launcher label on-device. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
@@ -79,6 +87,23 @@
             android:exported="false"
             android:label="@string/legal_label"
             android:theme="@style/Theme.Lumivance" />
+
+        <!-- Phone control: accessibility read-screen + tap/type.
+             Default off; user enables in system settings after reading the
+             in-app explanation. Every step needs explicit approval;
+             payment/password/banking surfaces are hard-blocked in code. -->
+        <service
+            android:name=".hybrid.LumiAccessibilityService"
+            android:exported="true"
+            android:label="@string/accessibility_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
 
         <!-- Visual parity lab host (experiment APK entry retained for A/B). -->
         <activity

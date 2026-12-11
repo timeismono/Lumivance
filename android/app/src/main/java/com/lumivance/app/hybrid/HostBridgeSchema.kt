@@ -73,6 +73,14 @@ object HostBridgeSchema {
                 CapabilityCatalog.validateParams(id, params)
             }
             "voiceSession" -> json.optString("action") in VOICE_ACTIONS
+            "phoneControl" -> {
+                val action = json.optString("action")
+                action in setOf(
+                    "status", "start", "stop", "pause", "resume",
+                    "openSettings", "audit", "clearAudit",
+                ) && (!json.has("task") || json.optString("task").length <= 200) &&
+                    (action != "start" || json.optString("task").trim().isNotEmpty())
+            }
             "openGenerativeSandbox" -> {
                 if (!json.has("plan")) return true
                 val plan = json.optJSONObject("plan") ?: return false

@@ -347,6 +347,16 @@ class HybridActivity : ComponentActivity() {
                         )
                     }
                 }
+            } else if (PhoneControlPlanner.looksLikeControlRequest(transcript)) {
+                // Phone-control tasks are planned on-device; screen text
+                // never goes to the server/model. Per-step overlay approval
+                // still applies.
+                runOnUiThread {
+                    val res = PhoneControlController.start(applicationContext, transcript)
+                    voice.speak(
+                        res.optString("message").ifBlank { "好的，请在弹窗里确认计划。" },
+                    )
+                }
             } else if (::bridge.isInitialized) {
                 // Shared chat session: stream reply then TTS (never returns tokens).
                 bridge.handleVoiceUtterance(transcript) { reply ->
@@ -462,7 +472,11 @@ class HybridActivity : ComponentActivity() {
                     albumPicker.launch(arrayOf("image/jpeg", "image/png", "image/webp", "image/gif"))
                 }
             },
+            onPhoneControl = { json -> handlePhoneControl(json) },
         )
+        PhoneControlController.setListener { evt ->
+            runOnUiThread { pushHostEvent(evt) }
+        }
 
         val root = FrameLayout(this)
         setContentView(
@@ -1170,6 +1184,68 @@ class HybridActivity : ComponentActivity() {
                 "notice",
                 "发送前将提示：文件会进入你配置的模型服务商处理范围；当前视觉上游为 BLOCKED，不会假装已完成图像理解。",
             )
+    }
+
+    // ---- phone control (accessibility) ----------------------------------
+    // Screen text never leaves native; Web gets redacted summaries only.
+    private fun handlePhoneControl(json: JSONObject): JSONObject {
+        return when (json.optString("action")) {
+            "status", "audit" -> PhoneControlController.statusJson(applicationContext)
+            "start" -> {
+                // Overlays must be posted from the main thread; bridge
+                // messages may arrive off it, so wait briefly for the result.
+                val task = json.optString("task").trim()
+                if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+                    PhoneControlController.start(applicationContext, task)
+                } else {
+                    val latch = java.util.concurrent.CountDownLatch(1)
+                    var result = JSONObject()
+                        .put("type", "phoneControl").put("ok", true)
+                        .put("status", "starting")
+                    runOnUiThread {
+                        result = PhoneControlController.start(applicationContext, task)
+                        latch.countDown()
+                    }
+                    latch.await(2, java.util.concurrent.TimeUnit.SECONDS)
+                    result
+                }
+            }
+            "stop" -> {
+                runOnUiThread { PhoneControlController.stop("你停止了任务。") }
+                JSONObject().put("type", "phoneControl").put("ok", true)
+                    .put("status", "stopped")
+            }
+            "pause" -> {
+                PhoneControlPrefs.setPaused(applicationContext, true)
+                runOnUiThread { PhoneControlController.stop("手机操控已暂停。") }
+                PhoneControlController.statusJson(applicationContext)
+            }
+            "resume" -> {
+                PhoneControlPrefs.setPaused(applicationContext, false)
+                PhoneControlController.statusJson(applicationContext)
+            }
+            "openSettings" -> {
+                runOnUiThread {
+                    runCatching {
+                        startActivity(
+                            Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                }
+                JSONObject().put("type", "phoneControl").put("ok", true)
+                    .put("status", "opening_accessibility_settings")
+                    .put(
+                        "message",
+                        "在系统设置里找到「Lumi 手机操控」并开启，然后回到 Lumivance。",
+                    )
+            }
+            "clearAudit" -> {
+                PhoneControlAudit(applicationContext).clear()
+                PhoneControlController.statusJson(applicationContext)
+            }
+            else -> JSONObject().put("type", "error").put("code", "action_not_allowed")
+        }
     }
 
     private fun pushHostEvent(evt: JSONObject) {

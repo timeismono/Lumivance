@@ -56,6 +56,7 @@ class HostBridge(
     private val onPickAttachment: ((mime: String) -> Unit)? = null,
     private val albumStore: LocalAlbumStore? = null,
     private val onPickAlbum: (() -> Unit)? = null,
+    private val onPhoneControl: ((JSONObject) -> JSONObject)? = null,
 ) {
     private val io = Executors.newSingleThreadExecutor()
     @Volatile private var chatSessionId: String? = null
@@ -144,6 +145,17 @@ class HostBridge(
                 reply(projection(resource).toString())
             }
             "capabilityIntent" -> reply(handleCapabilityIntent(json))
+            "phoneControl" -> {
+                // Accessibility phone control. Screen text stays native;
+                // only redacted summaries/audit return to Web.
+                val handler = onPhoneControl
+                if (handler == null) {
+                    reply(error("phone_control_unavailable"))
+                } else {
+                    audit("ok", type, json.optString("action"))
+                    reply(handler(json).toString())
+                }
+            }
             "voiceSession" -> {
                 val action = json.getString("action")
                 audit("ok", type, action)
@@ -1360,6 +1372,7 @@ class HostBridge(
             "openComposeLegacy",
             "queryProjection",
             "capabilityIntent",
+            "phoneControl",
             "voiceSession",
             "openIdentity",
             "openGenerativeSandbox",

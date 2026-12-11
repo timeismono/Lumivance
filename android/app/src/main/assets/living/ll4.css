@@ -355,3 +355,18 @@ body.u02-large .q-display{font-size:34px}
 .phone .q-phonecandidate b{font-weight:650}
 .phone .q-phonecandidate small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
 .phone .q-phonecandidate:active{background:var(--soft)}
+
+/* phone control (accessibility) */
+.phone .q-controlhero{display:flex;gap:16px;align-items:center;background:linear-gradient(150deg,#183b34,#102c28);color:#f2f5eb;border:0}
+.phone .q-controlhero h3{margin:0 0 6px;font-size:19px;font-weight:650}
+.phone .q-controlhero p{margin:0;font-size:13px;line-height:1.6;color:#c4d8c8}
+.phone .q-controlorb{width:58px;height:58px;flex-shrink:0;border-radius:50%;background:radial-gradient(circle at 35% 32%,#eaffef 0,#9fd8b4 26%,#2e7d5b 58%,#123e36 100%);box-shadow:0 0 26px rgba(159,216,180,.55),inset 0 -8px 16px rgba(0,0,0,.28)}
+.phone .q-controlstep{display:flex;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}
+.phone .q-controlstep:last-child{border-bottom:0}
+.phone .q-controlstep span{width:28px;height:28px;flex-shrink:0;display:grid;place-items:center;border-radius:50%;background:var(--soft);color:var(--accent);font-size:13px;font-weight:700}
+.phone .q-controlstep p{margin:0;font-size:15px;color:var(--ink)}
+.phone .q-controlstep.now span{background:var(--accent);color:#fff}
+.phone .q-controlstep.done{opacity:.55}
+.phone .q-controlstep.done span{background:var(--accent);color:#fff}
+.phone .q-controlsample{margin:0 0 10px;padding:12px 14px;border-radius:16px;background:var(--soft);color:var(--ink);font-size:15px}
+.phone .q-controlstop{background:#9c3b2e!important;color:#fff!important}
