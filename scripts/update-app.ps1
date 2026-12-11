@@ -25,7 +25,15 @@ function Invoke-Step {
 
 # Fail fast before a long build if the phone is not connected.
 if (-not $BuildOnly) {
+  if (-not (Get-Command adb -ErrorAction SilentlyContinue)) {
+    throw "adb not found in PATH. Open the terminal where adb worked before, then re-run."
+  }
+  # PS 5.1 + ErrorActionPreference Stop turns native stderr (e.g. adb daemon
+  # startup lines) into a terminating error when redirected; relax briefly.
+  $prevEap = $ErrorActionPreference
+  $ErrorActionPreference = "Continue"
   $devices = & adb devices 2>&1 | Out-String
+  $ErrorActionPreference = $prevEap
   if ($devices -notmatch "(?m)\tdevice\s*$") {
     Write-Host $devices
     throw "No phone in 'device' state. Plug in USB, unlock the screen, allow USB debugging, then re-run. (Use -BuildOnly to build without a phone.)"
@@ -33,6 +41,10 @@ if (-not $BuildOnly) {
   Write-Host "Phone connected."
 }
 
+$currentBranch = (git -C $Root rev-parse --abbrev-ref HEAD).Trim()
+if ($currentBranch -ne $Branch) {
+  throw "Current branch is '$currentBranch', expected '$Branch'. Run: git -C $Root checkout $Branch"
+}
 Invoke-Step "git pull" { git -C $Root pull origin $Branch }
 
 $AndroidDir = Join-Path $Root "android"
@@ -60,7 +72,8 @@ if ($RestartServer) {
   $startScript = Join-Path $Root "scripts\ops\start-server.ps1"
   Start-Process powershell -ArgumentList @("-NoExit", "-File", "`"$startScript`"")
   $ok = $false
-  for ($i = 0; $i -lt 30; $i++) {
+  # Up to 120s: start-server may first rebuild the server after a pull.
+  for ($i = 0; $i -lt 120; $i++) {
     Start-Sleep -Seconds 1
     try {
       $health = Invoke-RestMethod "http://127.0.0.1:3000/health" -TimeoutSec 2
@@ -70,7 +83,7 @@ if ($RestartServer) {
   if ($ok) {
     Write-Host "Server health: ok (database ok = $($health.database.ok))"
   } else {
-    Write-Host "Server did not answer /health within 30s. Check the new server window for errors."
+    Write-Host "Server did not answer /health within 120s. Check the new server window for errors."
   }
 }
 
