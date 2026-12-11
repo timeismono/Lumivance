@@ -189,6 +189,9 @@
 .phone.q-voicepage{--ink:#f4f3e8;--muted:#b7cbbd;--paper:#203f35;--surface:#203f35;--line:#ffffff20;--accent:#d2e6cd;--soft:#ffffff10;--bg:#15372d;--nav:transparent;
   background:radial-gradient(ellipse at 50% 38%,#456b4f,transparent 53%),linear-gradient(160deg,#153b32,#112c26);color:var(--ink)}
 .phone.q-voicepage .topbar{color:#f3f4e8}
+.phone.q-voicepage .topbar .iconbtn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.38);color:#f4f3e8}
+.phone.q-voicepage .topbar .iconbtn .icon{stroke:#f4f3e8;stroke-width:2.1}
+.phone.q-voicepage .q-backtitle{color:#f3f4e8}
 .phone.q-voicepage .nav,.phone.q-subpage .nav{display:none}
 .q-voicecontent{text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;justify-content:center;min-height:100%;padding:10px 0 20px}
 .q-voicecontent .q-orbwrap{width:285px;height:285px;max-width:78vw;aspect-ratio:1;margin:0 auto}
