@@ -67,7 +67,7 @@
     ttsAvailable: null,
     cloudAsr: false,
   };
-  var modelCenter = { loading: false, error: null, data: null };
+  var modelCenter = { loading: false, error: null, data: null, route: null };
   var controlUi = { loaded: false, enabled: false, serviceConnected: false, paused: false,
     state: "idle", task: "", stepIndex: -1, stepCount: 0, message: "", plan: [], audit: [] };
   var pendingAttachment = null;
@@ -1269,13 +1269,17 @@
   }
 
   function providerRow(p, isSystem) {
+    var route = modelCenter.route;
+    var active = !!(route && route.ok && route.providerId === p.id);
+    var badge = active ? "✓ 使用中" : (p.hasApiKey ? "已连接" : "未连接");
+    var sub = esc(p.kind || "模型服务") + (isSystem ? " · 系统默认" : "") +
+      (active && route.model ? " · " + esc(route.model) : "") +
+      (p.enabled === false ? " · disabled" : "");
     return (
       '<div class="q-listitem"><span class="q-liico">' + ic("chat") + '</span><span><b>' +
       esc(p.label || p.id || "provider") +
-      "</b><small>" +
-      esc(p.kind || "模型服务") + (isSystem ? " · 系统默认" : "") +
-      (p.enabled === false ? " · disabled" : "") +
-      '</small></span><span class="q-tail"><span class="q-badge' + (p.hasApiKey ? "" : " warm") + '">' + (p.hasApiKey ? "已连接" : "未连接") + "</span></span></div>"
+      "</b><small>" + sub +
+      '</small></span><span class="q-tail"><span class="q-badge' + ((p.hasApiKey || active) ? "" : " warm") + '">' + badge + "</span></span></div>"
     );
   }
 
@@ -2636,6 +2640,10 @@
         modelCenter.data = res.data || null;
         modelCenter.error = null;
       }
+      if (typeof state !== "undefined" && state.page === "modelCenter") safeRender(false);
+    });
+    post({ type: "modelCenter", action: "route" }, function (res) {
+      modelCenter.route = res && res.ok ? res.data : null;
       if (typeof state !== "undefined" && state.page === "modelCenter") safeRender(false);
     });
   }

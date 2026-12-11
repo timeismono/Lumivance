@@ -12,7 +12,7 @@ import type { ProviderAdapter } from './providers/types';
 import * as vault from './credential-vault';
 import * as usage from './usage-ledger';
 import { validateAiBaseUrl } from './url-safety';
-import { buildInitialRegistry } from './model-registry';
+import { buildInitialRegistry, GATEWAY_ALLOWLIST } from './model-registry';
 import type { AsrGateway } from './voice-transcribe';
 
 @Injectable()
@@ -31,6 +31,7 @@ export class ModelCenterService {
           trustedLocal: false,
           source: 'env',
           defaultModel: env.defaultModel,
+          models: [...new Set([env.defaultModel, ...env.models, ...GATEWAY_ALLOWLIST])],
           note: 'API key stored in server environment — not returned',
         }
       : null;
@@ -384,6 +385,32 @@ export class ModelCenterService {
     return usage.setBudget(userId, spaceId, patch);
   }
 
+  private systemModels(env: ReturnType<typeof loadAiEnv>): string[] {
+    return [...new Set([env.defaultModel, ...env.models, ...GATEWAY_ALLOWLIST])];
+  }
+
+  /** Tap-to-select: persist the chosen provider+model as the active route. */
+  selectRoute(userId: string, spaceId: string, providerId: string, modelId: string) {
+    const env = loadAiEnv();
+    if (providerId === 'system.env') {
+      if (!env.configured) {
+        throw new ServiceUnavailableException({ code: 'AI_NOT_CONFIGURED' });
+      }
+      if (!this.systemModels(env).includes(modelId)) {
+        throw new BadRequestException({ code: 'MODEL_NOT_IN_REGISTRY', model: modelId });
+      }
+    } else {
+      const provider = vault.getProvider(providerId, userId, spaceId);
+      if (!provider?.enabled) throw new NotFoundException({ code: 'PROVIDER_NOT_FOUND' });
+      const hit = vault.listModels(userId, spaceId).find(
+        (m) => m.providerId === providerId && m.modelId === modelId && m.enabled);
+      if (!hit) throw new NotFoundException({ code: 'MODEL_NOT_FOUND' });
+      vault.setModelRole(userId, spaceId, hit.id, 'default');
+    }
+    vault.setSelection(userId, spaceId, providerId, modelId);
+    return this.resolveRoute(userId, spaceId);
+  }
+
   /**
    * Deterministic route: explicit model → default role → authorized fallback.
    * Never silently send to another provider without user-configured fallback.
@@ -405,7 +432,7 @@ export class ModelCenterService {
           };
         }
       }
-      if (env.configured && env.models.includes(requestedModel)) {
+      if (env.configured && this.systemModels(env).includes(requestedModel)) {
         return {
           ok: true as const,
           source: 'system_explicit' as const,
@@ -419,6 +446,23 @@ export class ModelCenterService {
         reason: 'REQUESTED_MODEL_UNAVAILABLE',
         requestedModel,
       };
+    }
+    const sel = vault.getSelection(userId, spaceId);
+    if (sel) {
+      if (sel.providerId === 'system.env' && env.configured &&
+          this.systemModels(env).includes(sel.modelId)) {
+        return { ok: true as const, source: 'user_selected' as const,
+          model: sel.modelId, providerId: 'system.env',
+          providerKind: 'openai_compatible' as const };
+      }
+      const hit = userModels.find(
+        (m) => m.providerId === sel.providerId && m.modelId === sel.modelId);
+      const provider = hit && vault.getProvider(hit.providerId, userId, spaceId);
+      if (hit && provider?.enabled) {
+        return { ok: true as const, source: 'user_selected' as const,
+          model: hit.modelId, providerId: provider.id, providerKind: provider.kind };
+      }
+      // Stale selection (provider/model removed): fall through to defaults.
     }
     const def = userModels.find((m) => m.role === 'default');
     if (def) {

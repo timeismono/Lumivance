@@ -152,12 +152,17 @@ internal class CoreSettings(
         subtitle: String,
         badgeLabel: String,
         badgeOk: Boolean,
+        selected: Boolean = false,
+        onEdit: (() -> Unit)? = null,
         onClick: () -> Unit,
     ): LinearLayout = LinearLayout(activity).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         background = Ll4NativeStyle.rounded(
-            activity, Ll4NativeStyle.BG, 18f, Ll4NativeStyle.LINE,
+            activity,
+            if (selected) Ll4NativeStyle.SOFT else Ll4NativeStyle.BG,
+            18f,
+            if (selected) Ll4NativeStyle.ACCENT else Ll4NativeStyle.LINE,
         )
         setPadding(dp(14f), dp(12f), dp(14f), dp(12f))
         minimumHeight = dp(64f)
@@ -188,7 +193,105 @@ internal class CoreSettings(
                 setPadding(0, dp(2f), 0, 0)
             })
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        addView(Ll4Dialog.badge(activity, badgeLabel, badgeOk))
+        addView(Ll4Dialog.badge(
+            activity, if (selected) "✓ 使用中" else badgeLabel, badgeOk || selected,
+        ))
+        if (onEdit != null) {
+            addView(TextView(activity).apply {
+                text = "编辑"
+                textSize = 13f
+                gravity = Gravity.CENTER
+                setTextColor(Ll4NativeStyle.ACCENT)
+                setPadding(dp(10f), dp(12f), dp(2f), dp(12f))
+                minimumHeight = dp(48f)
+                isClickable = true
+                isFocusable = true
+                contentDescription = "编辑$name"
+                setOnClickListener { onEdit() }
+            })
+        }
+    }
+
+    private fun toast(text: String) {
+        android.widget.Toast.makeText(activity, text, android.widget.Toast.LENGTH_SHORT).show()
+    }
+
+    /** Persist tap-to-select on the server, then reopen the list refreshed. */
+    private fun selectModel(api: ServerApi, providerId: String, modelId: String, label: String) {
+        work({
+            api.post(
+                "/v1/ai/center/route",
+                JSONObject().put("providerId", providerId).put("model", modelId),
+            )
+        }) { route ->
+            if (route.optBoolean("ok") && route.optString("model") == modelId) {
+                toast("已切换到 $label")
+            } else {
+                toast("切换失败，仍使用原模型")
+            }
+            models()
+        }
+    }
+
+    /** Secondary picker for built-in catalog models. */
+    private fun systemModels(
+        api: ServerApi,
+        session: SecureSessionStore.Session,
+        system: JSONObject,
+        route: JSONObject?,
+    ) {
+        val models = system.optJSONArray("models")
+        val names = (0 until (models?.length() ?: 0)).mapNotNull { models?.optString(it) }
+            .filter { it.isNotBlank() }
+            .ifEmpty { listOf(system.optString("defaultModel").ifBlank { "系统默认" }) }
+        val current = if (route?.optString("providerId") == "system.env") {
+            route.optString("model")
+        } else ""
+        val list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        var dialog: android.app.Dialog? = null
+        names.forEach { name ->
+            val row = modelRow(
+                name,
+                if (name == system.optString("defaultModel")) "内置模型 · 系统默认" else "内置模型",
+                "已连接", badgeOk = true, selected = name == current,
+            ) {
+                dialog?.dismiss()
+                if (name == current) { models(); return@modelRow }
+                if (name == system.optString("defaultModel")) {
+                    selectModel(api, "system.env", name, name); return@modelRow
+                }
+                // Unverified catalog models are tested before switching.
+                work({
+                    runCatching {
+                        api.post(
+                            "/v1/ai/center/providers/system.env/test",
+                            JSONObject().put("model", name),
+                        ).optBoolean("ok")
+                    }.getOrDefault(false)
+                }) { ok ->
+                    if (ok) selectModel(api, "system.env", name, name)
+                    else {
+                        Ll4Dialog.show(
+                            activity,
+                            title = "模型验证失败",
+                            message = "$name 暂时不可用，未切换，仍使用原模型。",
+                            actions = listOf(Ll4Dialog.Action("知道了", primary = true) { models(); true }),
+                        )
+                    }
+                }
+            }
+            list.addView(row, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { if (list.childCount > 0) topMargin = dp(10f) })
+        }
+        dialog = Ll4Dialog.show(
+            activity,
+            title = "选择内置模型",
+            message = "点哪行就用哪个，切换后对话立即走该模型。",
+            content = list,
+            actions = listOf(Ll4Dialog.Action("返回", ghost = true) { models(); true }),
+        )
     }
 
     fun models() {
@@ -209,8 +312,16 @@ internal class CoreSettings(
             val models = api.get("/v1/ai/center/models").optJSONArray("userModels")
             val rows = (0 until (providers?.length() ?: 0)).mapNotNull { providers?.optJSONObject(it) }
             val configured = (0 until (models?.length() ?: 0)).mapNotNull { models?.optJSONObject(it) }
-            Triple(system, rows, configured)
-        }) { (system, rows, configured) ->
+            val route = runCatching { api.get("/v1/ai/center/route") }.getOrNull()
+            listOf(system, rows, configured, route)
+        }) { parts ->
+            @Suppress("UNCHECKED_CAST")
+            val system = parts[0] as JSONObject?
+            @Suppress("UNCHECKED_CAST")
+            val rows = parts[1] as List<JSONObject>
+            @Suppress("UNCHECKED_CAST")
+            val configured = parts[2] as List<JSONObject>
+            val route = parts[3] as JSONObject?
             val list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
             var dialog: android.app.Dialog? = null
             fun addRow(row: LinearLayout) {
@@ -223,16 +334,15 @@ internal class CoreSettings(
                 )
             }
             if (system != null) {
-                val model = system.optString("defaultModel").ifBlank { "系统默认" }
-                addRow(modelRow("内置模型", "$model · 系统默认", "已连接", badgeOk = true) {
+                val active = route?.optString("providerId") == "system.env"
+                val model = if (active) route.optString("model")
+                    else system.optString("defaultModel").ifBlank { "系统默认" }
+                addRow(modelRow(
+                    "内置模型", "$model · 点选具体模型", "已连接",
+                    badgeOk = true, selected = active,
+                ) {
                     dialog?.dismiss()
-                    Ll4Dialog.show(
-                        activity,
-                        title = "内置模型已连接",
-                        message = "服务端内置模型已配置并作为系统默认，不需要在这里填写密钥。" +
-                            "你也可以添加自己的兼容模型，添加后会优先使用你的模型。",
-                        actions = listOf(Ll4Dialog.Action("知道了", primary = true)),
-                    )
+                    systemModels(api, session, system, route)
                 })
             }
             rows.forEach { row ->
@@ -240,14 +350,44 @@ internal class CoreSettings(
                 val model = configured.firstOrNull {
                     it.optString("providerId") == row.optString("id")
                 }?.optString("modelId").orEmpty()
+                val label = row.optString("label").ifBlank { "兼容模型" }
+                val active = route?.optString("providerId") == row.optString("id") &&
+                    route.optString("model") == model
                 addRow(modelRow(
-                    row.optString("label").ifBlank { "兼容模型" },
+                    label,
                     model.ifBlank { "openai_compatible" },
                     if (verified) "已验证" else "待验证",
                     badgeOk = verified,
+                    selected = active,
+                    onEdit = { dialog?.dismiss(); edit(api, session, row, model) },
                 ) {
                     dialog?.dismiss()
-                    edit(api, session, row, model)
+                    if (active) { models(); return@modelRow }
+                    if (model.isBlank()) { edit(api, session, row, model); return@modelRow }
+                    if (verified) {
+                        selectModel(api, row.getString("id"), model, "$label · $model")
+                    } else {
+                        // Unverified: test first, switch only on success.
+                        work({
+                            runCatching {
+                                api.post(
+                                    "/v1/ai/center/providers/${row.getString("id")}/test",
+                                    JSONObject().put("model", model),
+                                ).optBoolean("ok")
+                            }.getOrDefault(false)
+                        }) { ok ->
+                            if (ok) selectModel(api, row.getString("id"), model, "$label · $model")
+                            else Ll4Dialog.show(
+                                activity,
+                                title = "模型验证失败",
+                                message = "$label · $model 验证未通过，未切换，仍使用原模型。" +
+                                    "可点「编辑」检查地址、模型名称和密钥。",
+                                actions = listOf(
+                                    Ll4Dialog.Action("知道了", primary = true) { models(); true },
+                                ),
+                            )
+                        }
+                    }
                 })
             }
             if (list.childCount == 0) {
@@ -261,7 +401,7 @@ internal class CoreSettings(
             dialog = Ll4Dialog.show(
                 activity,
                 title = "AI 模型",
-                message = "选择你的智能。密钥只保存在服务端与原生安全录入中，不会出现在页面里。",
+                message = "点哪行就用哪个模型。密钥只保存在服务端与原生安全录入中，不会出现在页面里。",
                 content = list,
                 actions = listOf(
                     Ll4Dialog.Action("添加兼容模型") { edit(api, session, null, ""); true },

@@ -166,9 +166,13 @@ export class ModelCenterController {
   @Post('route')
   async routePost(
     @Headers('authorization') authorization: string | undefined,
-    @Body() body?: { model?: string },
+    @Body() body?: { model?: string; providerId?: string },
   ) {
     const me = await this.me(authorization);
+    // providerId present = tap-to-select, persist as active route.
+    if (body?.providerId && body?.model) {
+      return this.center.selectRoute(me.userId, me.spaceId, body.providerId, body.model);
+    }
     return this.center.resolveRoute(me.userId, me.spaceId, body?.model);
   }
 }

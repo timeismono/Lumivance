@@ -69,10 +69,19 @@ export type ModelCapabilityDecl = {
   maxOutputTokens?: number | null;
 };
 
+export type StoredSelection = {
+  userId: string;
+  spaceId: string;
+  providerId: string;
+  modelId: string;
+  updatedAt: string;
+};
+
 type VaultFile = {
   version: 1;
   providers: StoredProvider[];
   models: StoredModel[];
+  selections?: StoredSelection[];
 };
 
 const DATA_DIR = join(process.cwd(), 'data', 'ai-vault');
@@ -395,4 +404,29 @@ export function setModelRole(
   target.updatedAt = new Date().toISOString();
   save(db);
   return target;
+}
+
+export function getSelection(userId: string, spaceId: string): StoredSelection | null {
+  return (load().selections ?? []).find(
+    (x) => x.userId === userId && x.spaceId === spaceId,
+  ) ?? null;
+}
+
+export function setSelection(
+  userId: string,
+  spaceId: string,
+  providerId: string,
+  modelId: string,
+): StoredSelection {
+  const db = load();
+  db.selections = (db.selections ?? []).filter(
+    (x) => !(x.userId === userId && x.spaceId === spaceId),
+  );
+  const row: StoredSelection = {
+    userId, spaceId, providerId, modelId,
+    updatedAt: new Date().toISOString(),
+  };
+  db.selections.push(row);
+  save(db);
+  return row;
 }
