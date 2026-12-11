@@ -238,14 +238,18 @@
       program = C.link(gl);
       if (program) wake();
     });
-    document.addEventListener("visibilitychange", function () {
-      if (!document.hidden) wake();
-    });
+    function onVisibility() {
+      if (document.hidden) { if (raf) cancelAnimationFrame(raf); raf = 0; }
+      else wake();
+    }
+    document.addEventListener("visibilitychange", onVisibility);
+    var observer = null;
     if (typeof ResizeObserver !== "undefined") {
-      new ResizeObserver(function () {
+      observer = new ResizeObserver(function () {
         resizePending = true;
         wake();
-      }).observe(host);
+      });
+      observer.observe(host);
     }
 
     wake();
@@ -258,6 +262,8 @@
       },
       dispose: function () {
         disposed = true;
+        document.removeEventListener("visibilitychange", onVisibility);
+        if (observer) observer.disconnect();
         if (raf) cancelAnimationFrame(raf);
         try {
           var ext = gl.getExtension("WEBGL_lose_context");

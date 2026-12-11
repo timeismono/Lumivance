@@ -218,13 +218,18 @@ function startCanvas() {
   cancelAnimationFrame(__ll4OrbRaf);
   var t0 = performance.now();
   var frame = function (t) {
-    list.forEach(function (c) { if (c.isConnected) drawOrbCanvas(c, t - t0); });
-    if (state.motion && document.querySelector(".orbcanvas")) {
+    var visible = false;
+    list.forEach(function (c) { if (c.isConnected && c.style.opacity !== '0') { visible = true; drawOrbCanvas(c, t - t0); } });
+    if (state.motion && visible && !document.hidden) {
       __ll4OrbRaf = requestAnimationFrame(frame);
     }
   };
   __ll4OrbRaf = requestAnimationFrame(frame);
 }
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden) cancelAnimationFrame(__ll4OrbRaf);
+  else startCanvas();
+});
 document.addEventListener("click", function (e) {
   var b = e.target.closest && e.target.closest("[data-go],[data-act]");
   if (!b) return;

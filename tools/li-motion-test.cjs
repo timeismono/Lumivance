@@ -14,6 +14,11 @@ fs.mkdirSync(evidence, { recursive: true });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.addInitScript(() => {
+      const add = document.addEventListener.bind(document), remove = document.removeEventListener.bind(document);
+      const visibility = new Set();
+      document.addEventListener = function(type, fn, options) { if (type === 'visibilitychange') visibility.add(fn); return add(type, fn, options); };
+      document.removeEventListener = function(type, fn, options) { if (type === 'visibilitychange') visibility.delete(fn); return remove(type, fn, options); };
+      window.__visibilityListenerCount = () => visibility.size;
       const data = {
         today: { todos: [], schedules: [], suggestions: [], displayName: '测试访客', greeting: '你好', dateLabel: '隔离测试', authKind: 'guest' },
         life: { filters: ['全部'], modules: [{ moduleId: 'test-module', title: '测试模块', icon: 'grid', availability: 'available', ownerScope: 'user_module', displayConfig: { subtitle: '隔离测试' } }] },
@@ -169,6 +174,40 @@ fs.mkdirSync(evidence, { recursive: true });
       assert.ok((await page.locator('.q-chatlog').innerText()).includes('已经收到的合法内容'));
       assert.ok((await page.locator('.q-chatlog').innerText()).includes('本次回答未完成'));
       assert.equal((await page.locator('.q-chatlog').innerText()).includes('internal implementation details'), false);
+    });
+    await check('engine remount reuses a connected GL canvas and releases old listeners', async () => {
+      await go('today'); await wait();
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const before = await page.evaluate(() => __visibilityListenerCount());
+      const reused = await page.evaluate(() => {
+        const canvas = document.querySelector('.lumi-orb-gl');
+        LumiEngine.remount();
+        return !canvas || canvas === document.querySelector('.lumi-orb-gl');
+      });
+      assert.equal(reused, true);
+      for (let i = 0; i < 12; i++) {
+        await page.evaluate(() => render(false));
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      }
+      const after = await page.evaluate(() => __visibilityListenerCount());
+      assert.ok(after <= before + 1, `${before} -> ${after} listeners`);
+      console.log('MEASURE visibility listeners', before, after, 'caps', JSON.stringify(await page.evaluate(() => LumiEngine.caps())));
+    });
+    await check('all registered pages remain renderable at narrow and large widths', async () => {
+      const rows = [];
+      for (const width of [320, 400, 600]) {
+        await page.setViewportSize({ width, height: 858 });
+        const ids = await page.evaluate(() => pages.map(p => p[0]));
+        for (const id of ids) {
+          await go(id); await wait();
+          const metrics = await page.evaluate(() => ({ page: state.page, width: document.documentElement.scrollWidth, children: document.getElementById('screen').childElementCount }));
+          assert.equal(metrics.page, id);
+          assert.ok(metrics.children > 0);
+          assert.ok(metrics.width <= width, `${id} at ${width}: ${metrics.width}`);
+          rows.push({ viewport: width, ...metrics });
+        }
+      }
+      fs.writeFileSync(path.join(evidence, 'page-layout-matrix.json'), JSON.stringify(rows, null, 2));
     });
     assert.deepEqual(errors, []);
     console.log('All LI02 behavioral checks passed. Browser + mock host; not Android/device evidence.');

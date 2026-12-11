@@ -2829,7 +2829,7 @@
       '<div class="eyebrow">LUMI VISUAL LAB</div><h1>视觉实验室。</h1>' +
       '<div class="muted">WebGL2=' +
       (caps.webgl2 ? "yes" : "no") +
-      " · FPS≈" +
+      " · RAF调度采样≈" +
       (caps.fps || "—") +
       " · quality=" +
       esc(cfg.quality || "") +

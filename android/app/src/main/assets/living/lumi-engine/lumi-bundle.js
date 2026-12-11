@@ -326,7 +326,6 @@ const DEFAULT_COLORS = ['#d95b56', '#ba5046', '#ffa24c', '#ffe0b3', '#93f1ff', '
   g.LumiStrandsCore = { MAX_COLORS, ROLES, VERT, FRAG, hexToRgb, clamp, compile, createProgram, smooth, speech, DEFAULT_COLORS };
 })(window);
 
-
 /* android/app/src/main/assets/living/lumi-engine/electric-core.js */
 
 /* Electric Border WebGL2 core — adapted from user-supplied React Bits ElectricBorder (local pack). */
@@ -717,7 +716,6 @@ const nearestOn = (path, x, y) => {
   g.LumiElectricCore = { ARCS, PULSES, MARGIN, PIXEL_BUDGET, SURGE_SPEED, HALF_PI, VERTEX, FRAGMENT, clamp, parseColor, compile, link, roundBox, pathOf, pointOn, nearestOn };
 })(window);
 
-
 /* android/app/src/main/assets/living/lumi-engine/lumi-state.js */
 
 /* LumiState visual event bus — NOT auth/AI authority. Local preview may mark SIMULATION. */
@@ -834,7 +832,6 @@ const nearestOn = (path, x, y) => {
     },
   };
 })(window);
-
 
 /* android/app/src/main/assets/living/lumi-engine/lumi-presets.js */
 
@@ -977,7 +974,6 @@ const nearestOn = (path, x, y) => {
     clamp: clampConfig,
   };
 })(window);
-
 
 /* android/app/src/main/assets/living/lumi-engine/lumi-orb.js */
 
@@ -1215,7 +1211,7 @@ const nearestOn = (path, x, y) => {
       st.pace += (Math.min(1, st.activity) - st.pace) * (1 - Math.exp(-dt / 0.8));
       if (!reduced) st.clock += dt * p.speed * (0.6 + 1.6 * st.pace);
       draw();
-      if (st.visible && !document.hidden && !st.lost) st.raf = requestAnimationFrame(frame);
+      if (st.visible && !document.hidden && !st.lost && !reduced) st.raf = requestAnimationFrame(frame);
     }
 
     function wake() {
@@ -1239,12 +1235,13 @@ const nearestOn = (path, x, y) => {
       onLost();
     });
     canvas.addEventListener("webglcontextrestored", onRestored);
-    document.addEventListener("visibilitychange", function () {
+    function onVisibility() {
       if (document.hidden) {
         if (st.raf) cancelAnimationFrame(st.raf);
         st.raf = 0;
       } else wake();
-    });
+    }
+    document.addEventListener("visibilitychange", onVisibility);
 
     resize();
     wake();
@@ -1257,6 +1254,7 @@ const nearestOn = (path, x, y) => {
       },
       dispose: function () {
         st.disposed = true;
+        document.removeEventListener("visibilitychange", onVisibility);
         if (st.raf) cancelAnimationFrame(st.raf);
         try {
           var ext = gl.getExtension("WEBGL_lose_context");
@@ -1272,7 +1270,6 @@ const nearestOn = (path, x, y) => {
     mountStrands: mountStrands,
   };
 })(window);
-
 
 /* android/app/src/main/assets/living/lumi-engine/lumi-energy.js */
 
@@ -1516,14 +1513,18 @@ const nearestOn = (path, x, y) => {
       program = C.link(gl);
       if (program) wake();
     });
-    document.addEventListener("visibilitychange", function () {
-      if (!document.hidden) wake();
-    });
+    function onVisibility() {
+      if (document.hidden) { if (raf) cancelAnimationFrame(raf); raf = 0; }
+      else wake();
+    }
+    document.addEventListener("visibilitychange", onVisibility);
+    var observer = null;
     if (typeof ResizeObserver !== "undefined") {
-      new ResizeObserver(function () {
+      observer = new ResizeObserver(function () {
         resizePending = true;
         wake();
-      }).observe(host);
+      });
+      observer.observe(host);
     }
 
     wake();
@@ -1536,6 +1537,8 @@ const nearestOn = (path, x, y) => {
       },
       dispose: function () {
         disposed = true;
+        document.removeEventListener("visibilitychange", onVisibility);
+        if (observer) observer.disconnect();
         if (raf) cancelAnimationFrame(raf);
         try {
           var ext = gl.getExtension("WEBGL_lose_context");
@@ -1549,7 +1552,6 @@ const nearestOn = (path, x, y) => {
   g.LumiEnergy = { mountElectric: mountElectric };
 })(window);
 
-
 /* android/app/src/main/assets/living/lumi-engine/lumi-engine.js */
 
 /* Lumi Visual Engine 1.0 — scheduler, quality, mounts, persistence. */
@@ -1561,6 +1563,7 @@ const nearestOn = (path, x, y) => {
   var fps = { frames: 0, last: 0, value: 0 };
   var unsubState = null;
   var bootstrapped = false;
+  var mountedQuality = null, mountRaf = 0, fpsRaf = 0;
 
   function detect() {
     try {
@@ -1595,6 +1598,9 @@ const nearestOn = (path, x, y) => {
 
   function pickQuality(requested) {
     var q = requested || (config && config.quality) || "Balanced";
+    var modest = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) ||
+      (navigator.deviceMemory && navigator.deviceMemory <= 2);
+    if (modest && q !== 'Static') q = 'Eco';
     if (!caps.webgl2 && (q === "Ultra" || q === "High" || q === "Balanced")) q = "Eco";
     if (config && config.reduceMotion) {
       if (q === "Ultra" || q === "High") q = "Balanced";
@@ -1709,12 +1715,23 @@ const nearestOn = (path, x, y) => {
   }
 
   function mountAll() {
-    clearMounts();
+    if (document.hidden) return;
     var q = pickQuality();
+    if (q !== mountedQuality) { clearMounts(); mountedQuality = q; }
+    instances.orbs = instances.orbs.filter(function (x) {
+      if (x.canvas.isConnected) return true;
+      x.handle && x.handle.dispose(); return false;
+    });
+    instances.energies = instances.energies.filter(function (x) {
+      if (x.el.isConnected) return true;
+      x.handle && x.handle.dispose(); return false;
+    });
     var derived = g.LumiState ? g.LumiState.derived() : {};
     var useGL = caps.webgl2 && g.LumiOrb && g.LumiOrb.qualityAllowsWebGL(q) && q !== "Eco" && q !== "Static";
 
     document.querySelectorAll(".orbcanvas").forEach(function (canvas) {
+      var existing = instances.orbs.find(function (x) { return x.canvas === canvas; });
+      if (existing) { existing.handle.setProps(orbPropsFromConfig(config, derived)); return; }
       if (q === "Static") {
         canvas.style.opacity = "1";
         return;
@@ -1735,6 +1752,8 @@ const nearestOn = (path, x, y) => {
     });
 
     document.querySelectorAll(".energy, [data-lumi-energy]").forEach(function (el) {
+      var existing = instances.energies.find(function (x) { return x.el === el; });
+      if (existing) { existing.handle.setProps(energyPropsFromConfig(config, derived, el)); return; }
       if (q === "Static" || q === "Eco") return;
       if (!caps.webgl2 || !g.LumiEnergy) return;
       el.querySelectorAll(".lumi-energy-wrap").forEach(function (n) {
@@ -1766,6 +1785,11 @@ const nearestOn = (path, x, y) => {
     }
   }
 
+  function scheduleMount() {
+    if (mountRaf || document.hidden) return;
+    mountRaf = requestAnimationFrame(function () { mountRaf = 0; mountAll(); });
+  }
+
   function syncFromState() {
     var derived = g.LumiState ? g.LumiState.derived() : {};
     var op = orbPropsFromConfig(config, derived);
@@ -1795,23 +1819,32 @@ const nearestOn = (path, x, y) => {
     g.startCanvas = function () {
       if (typeof prevStart === "function") prevStart();
       // remount after DOM render
-      setTimeout(mountAll, 0);
+      scheduleMount();
     };
     document.addEventListener("visibilitychange", function () {
-      if (!document.hidden) syncFromState();
+      if (document.hidden) {
+        cancelAnimationFrame(fpsRaf); fpsRaf = 0;
+        cancelAnimationFrame(mountRaf); mountRaf = 0;
+      } else {
+        fps.last = 0; fps.frames = 0;
+        syncFromState(); scheduleMount();
+        if (!fpsRaf) fpsRaf = requestAnimationFrame(loop);
+      }
     });
     // FPS sampler
     function loop(t) {
+      fpsRaf = 0;
+      if (document.hidden) return;
       tickFps(t);
-      requestAnimationFrame(loop);
+      fpsRaf = requestAnimationFrame(loop);
     }
-    requestAnimationFrame(loop);
-    setTimeout(mountAll, 50);
+    fpsRaf = requestAnimationFrame(loop);
+    scheduleMount();
   }
 
   g.LumiEngine = {
     caps: function () {
-      return Object.assign({}, caps, { fps: fps.value });
+      return Object.assign({}, caps, { fps: fps.value, frameMetric: 'RAF callback rate, not rendered FPS', mountedOrbs: instances.orbs.length, mountedEnergies: instances.energies.length });
     },
     getConfig: function () {
       return Object.assign({}, config);
@@ -1858,4 +1891,3 @@ const nearestOn = (path, x, y) => {
     },
   };
 })(window);
-

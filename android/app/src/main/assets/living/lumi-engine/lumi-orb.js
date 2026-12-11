@@ -232,7 +232,7 @@
       st.pace += (Math.min(1, st.activity) - st.pace) * (1 - Math.exp(-dt / 0.8));
       if (!reduced) st.clock += dt * p.speed * (0.6 + 1.6 * st.pace);
       draw();
-      if (st.visible && !document.hidden && !st.lost) st.raf = requestAnimationFrame(frame);
+      if (st.visible && !document.hidden && !st.lost && !reduced) st.raf = requestAnimationFrame(frame);
     }
 
     function wake() {
@@ -256,12 +256,13 @@
       onLost();
     });
     canvas.addEventListener("webglcontextrestored", onRestored);
-    document.addEventListener("visibilitychange", function () {
+    function onVisibility() {
       if (document.hidden) {
         if (st.raf) cancelAnimationFrame(st.raf);
         st.raf = 0;
       } else wake();
-    });
+    }
+    document.addEventListener("visibilitychange", onVisibility);
 
     resize();
     wake();
@@ -274,6 +275,7 @@
       },
       dispose: function () {
         st.disposed = true;
+        document.removeEventListener("visibilitychange", onVisibility);
         if (st.raf) cancelAnimationFrame(st.raf);
         try {
           var ext = gl.getExtension("WEBGL_lose_context");

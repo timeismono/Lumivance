@@ -7,6 +7,7 @@
   var fps = { frames: 0, last: 0, value: 0 };
   var unsubState = null;
   var bootstrapped = false;
+  var mountedQuality = null, mountRaf = 0, fpsRaf = 0;
 
   function detect() {
     try {
@@ -41,6 +42,9 @@
 
   function pickQuality(requested) {
     var q = requested || (config && config.quality) || "Balanced";
+    var modest = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) ||
+      (navigator.deviceMemory && navigator.deviceMemory <= 2);
+    if (modest && q !== 'Static') q = 'Eco';
     if (!caps.webgl2 && (q === "Ultra" || q === "High" || q === "Balanced")) q = "Eco";
     if (config && config.reduceMotion) {
       if (q === "Ultra" || q === "High") q = "Balanced";
@@ -155,12 +159,23 @@
   }
 
   function mountAll() {
-    clearMounts();
+    if (document.hidden) return;
     var q = pickQuality();
+    if (q !== mountedQuality) { clearMounts(); mountedQuality = q; }
+    instances.orbs = instances.orbs.filter(function (x) {
+      if (x.canvas.isConnected) return true;
+      x.handle && x.handle.dispose(); return false;
+    });
+    instances.energies = instances.energies.filter(function (x) {
+      if (x.el.isConnected) return true;
+      x.handle && x.handle.dispose(); return false;
+    });
     var derived = g.LumiState ? g.LumiState.derived() : {};
     var useGL = caps.webgl2 && g.LumiOrb && g.LumiOrb.qualityAllowsWebGL(q) && q !== "Eco" && q !== "Static";
 
     document.querySelectorAll(".orbcanvas").forEach(function (canvas) {
+      var existing = instances.orbs.find(function (x) { return x.canvas === canvas; });
+      if (existing) { existing.handle.setProps(orbPropsFromConfig(config, derived)); return; }
       if (q === "Static") {
         canvas.style.opacity = "1";
         return;
@@ -181,6 +196,8 @@
     });
 
     document.querySelectorAll(".energy, [data-lumi-energy]").forEach(function (el) {
+      var existing = instances.energies.find(function (x) { return x.el === el; });
+      if (existing) { existing.handle.setProps(energyPropsFromConfig(config, derived, el)); return; }
       if (q === "Static" || q === "Eco") return;
       if (!caps.webgl2 || !g.LumiEnergy) return;
       el.querySelectorAll(".lumi-energy-wrap").forEach(function (n) {
@@ -212,6 +229,11 @@
     }
   }
 
+  function scheduleMount() {
+    if (mountRaf || document.hidden) return;
+    mountRaf = requestAnimationFrame(function () { mountRaf = 0; mountAll(); });
+  }
+
   function syncFromState() {
     var derived = g.LumiState ? g.LumiState.derived() : {};
     var op = orbPropsFromConfig(config, derived);
@@ -241,23 +263,32 @@
     g.startCanvas = function () {
       if (typeof prevStart === "function") prevStart();
       // remount after DOM render
-      setTimeout(mountAll, 0);
+      scheduleMount();
     };
     document.addEventListener("visibilitychange", function () {
-      if (!document.hidden) syncFromState();
+      if (document.hidden) {
+        cancelAnimationFrame(fpsRaf); fpsRaf = 0;
+        cancelAnimationFrame(mountRaf); mountRaf = 0;
+      } else {
+        fps.last = 0; fps.frames = 0;
+        syncFromState(); scheduleMount();
+        if (!fpsRaf) fpsRaf = requestAnimationFrame(loop);
+      }
     });
     // FPS sampler
     function loop(t) {
+      fpsRaf = 0;
+      if (document.hidden) return;
       tickFps(t);
-      requestAnimationFrame(loop);
+      fpsRaf = requestAnimationFrame(loop);
     }
-    requestAnimationFrame(loop);
-    setTimeout(mountAll, 50);
+    fpsRaf = requestAnimationFrame(loop);
+    scheduleMount();
   }
 
   g.LumiEngine = {
     caps: function () {
-      return Object.assign({}, caps, { fps: fps.value });
+      return Object.assign({}, caps, { fps: fps.value, frameMetric: 'RAF callback rate, not rendered FPS', mountedOrbs: instances.orbs.length, mountedEnergies: instances.energies.length });
     },
     getConfig: function () {
       return Object.assign({}, config);
