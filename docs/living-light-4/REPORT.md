@@ -85,3 +85,66 @@ today/me 用 bell（原型 today/me 为 bell，life/memory 为 search，实现�
 - 分支 `design/ll4-quiet-intelligence` 独立于 rc.1；回滚即切回
   `feature/u09-final-rc`（`4f971b0`）或标签 `v1.0.0-rc.1`，无需改数据。
 - 本次提交：G02 tokens、G03 五主页面+扩展路由、证据/报告（见 git log）。
+
+## MuMu 实机旧 UI 紧急修复（2026-12-11）
+
+所有者 MuMu 截图（09:19–09:20）显示旧 UI：今天页「早上好，访客。今天慢慢来。/
+生活有光，我在身旁」、助手页旧分段与竖排 composer、我的页列表压缩错位。
+阶段判定维持 **PARTIAL**，直到所有者 MuMu 复验。
+
+### 根因（已复现，非猜测）
+
+LL4 此前只靠 HybridActivity 在 onPageFinished 后 evaluateJavascript 注入
+ll4.css + engine + living-shell.js 接管渲染；`living/index.html` 本身仍是
+旧 UI（内置旧渲染器与旧文案）。无头复现：只加载 index.html 不注入，
+截图即旧 UI（`evidence/mumu-fix/before-index-only-*.png`，文案与所有者
+截图一致）；注入后才是 LL4。也就是说注入只要没生效、生效的是旧包资产、
+或 WebView 命中旧缓存，看到的就是旧界面——结构上必然脆弱。之前的
+harness 手动注入 shell，没覆盖「页面自带」这一真实要求，证据不成立。
+
+### 结构性修复
+
+- `living/index.html` 重写为纯 LL4 页面：ll4.css 以 link 加载，
+  `ll4-boot.js`（新增）+ lumi-bundle + living-shell.js 以普通 script
+  标签按序加载；静态首屏即 LL4 设计。旧内置渲染器/旧文案/旧底栏/
+  桌面 rail/inspector/假状态栏全部删除，仓库内已无旧文案。
+- `ll4-boot.js` 提供 shell 期望的全局（icons/ic/art/pages/state/
+  renderers/render/goTo/toast/sheet/startCanvas），占位渲染器也是 LL4；
+  shell 失败、投影未到、离线访客看到的都是 LL4。生命球 Canvas 降级
+  改为深翡翠（不再洗白）；衬线栈改为 Noto Serif CJK SC / Source Han
+  Serif SC / Songti SC / STSong / Georgia / serif。
+- HybridActivity 注入改为幂等安全网（shell 已运行则跳过；真要注入时
+  先 boot 后 shell，boot 本身幂等不重置 live renderers/state）。
+- HybridActivity 与 IdentityExperienceActivity 的 WebView 缓存改为
+  LOAD_NO_CACHE：打包资产不许被上一版 APK 的缓存顶替。identity 页
+  本身自包含 LL4 welcome，不依赖注入。
+- 关于页显示界面版本标记 `LL4-20261211-mumu-fix`，所有者可核对装的
+  是不是新包。
+
+### 复验（真实路径，证据在 evidence/mumu-fix/）
+
+- 不注入、只开 index.html（mock Host 投影）：16 路由全部 LL4 渲染、
+  无横向溢出（implementation/，harness 已改走真实加载路径）。
+- 无宿主（投影缺失）：today/assistant 仍 LL4；shell 被阻断、全部 JS
+  被阻断：仍 LL4 首屏，无旧文案（after-*-blocked-*.png）。
+- 模拟原生重复注入：幂等，不回退、不重置（after-double-inject-me.png）。
+- 320/360/390/430 宽：无溢出。packages 三组测试 exit 0；JS 语法全过。
+- 逐页状态与上一节相同（11 PASS / voice·agent·studio·module·journal
+  PARTIAL），但证据已换成真实加载路径；APK/MuMu/真机仍 BLOCKED，
+  待所有者重新构建安装复验后才能升级判定。
+
+### 所有者重新构建安装（Windows）
+
+```powershell
+cd D:\Lumivance
+git fetch origin
+git checkout design/ll4-quiet-intelligence
+git pull
+cd android
+.\gradlew.bat :app:assembleDebug
+adb connect 127.0.0.1:16384
+adb -s 127.0.0.1:16384 install -r app\build\outputs\apk\debug\app-debug.apk
+```
+
+装好后先到「我的 → 关于 Lumivance」确认界面版本为
+`LL4-20261211-mumu-fix`，再逐页截图与设计对比。

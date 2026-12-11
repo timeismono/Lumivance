@@ -374,7 +374,9 @@ class HybridActivity : ComponentActivity() {
             allowFileAccess = false
             allowContentAccess = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            cacheMode = WebSettings.LOAD_DEFAULT
+            // Assets are packaged with the APK; never serve a stale cached page
+            // from a previous build (that is how an old UI can survive an update).
+            cacheMode = WebSettings.LOAD_NO_CACHE
             mediaPlaybackRequiresUserGesture = true
             setSupportMultipleWindows(false)
             javaScriptCanOpenWindowsAutomatically = false
@@ -658,6 +660,18 @@ class HybridActivity : ComponentActivity() {
         runCatching { assets.open(path).bufferedReader().use { it.readText() } }.getOrNull()
 
     private fun injectOverlay(view: WebView) {
+        // LL4 now ships inside index.html itself (plain link/script tags), so
+        // this injection is only a safety net for a page that somehow loaded
+        // without the shell. Idempotent: if the shell is already running,
+        // do not inject CSS/engine/shell a second time.
+        view.evaluateJavascript(
+            "window.__lumivanceU02Shell ? '1' : '0'",
+        ) { result ->
+            if (result != "\"1\"") injectOverlayNow(view)
+        }
+    }
+
+    private fun injectOverlayNow(view: WebView) {
         // U03 Lumi Visual Engine — local assets only (no CDN).
         val css = listOf(
             "living/lumi-engine/strands.css",
@@ -683,6 +697,12 @@ class HybridActivity : ComponentActivity() {
         val engine = assetText("living/lumi-engine/lumi-bundle.js")
         if (engine != null) {
             view.evaluateJavascript(engine, null)
+        }
+        // Boot first: it defines the globals the shell expects. On the normal
+        // path both already loaded via script tags and we never get here.
+        val boot = assetText("living/ll4-boot.js")
+        if (boot != null) {
+            view.evaluateJavascript(boot, null)
         }
         val overlay = assetText("living/living-shell.js")
             ?: assetText("visualparity/hybrid-overlay.js")

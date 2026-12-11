@@ -1,7 +1,7 @@
 // LL4 visual comparison harness (isolated TEST data only — never real user data).
 // Usage: NODE_PATH=<dir with playwright-core> node tools/ll4-screenshot.mjs [outDir] [width]
-// Renders the prototype HTML and the implementation (living/index.html + injected
-// engine CSS/JS + living-shell.js, same order as HybridActivity) at the same
+// Renders the prototype HTML and the implementation (living/index.html self-loads ll4.css/boot/engine/shell,
+// exactly as in the APK; no manual injection) at the same
 // viewport and screenshots each of the 16 LL4 routes.
 import fs from "fs";
 import path from "path";
@@ -106,24 +106,10 @@ const browser = await chromium.launch({ executablePath: exe, args: ["--no-sandbo
       },
     };
   }, projections);
+  // Real path: index.html loads ll4.css + ll4-boot.js + engine + shell itself.
+  // No manual injection — that is exactly the MuMu failure mode being guarded.
   await page.goto("file://" + path.join(root, "android/app/src/main/assets/living/index.html"));
-  await page.waitForTimeout(300);
-  const cssFiles = [
-    "living/lumi-engine/strands.css", "living/lumi-engine/electric-border.css",
-    "living/lumi-engine/lumi-surface.css", "living/u07-polish.css", "living/ll4.css",
-  ];
-  const css = cssFiles.map((f) => fs.readFileSync(path.join(root, "android/app/src/main/assets", f), "utf8")).join("\n");
-  await page.evaluate((cssText) => {
-    const s = document.createElement("style");
-    s.id = "lumi-engine-css";
-    s.textContent = cssText;
-    document.head.appendChild(s);
-  }, css);
-  const engine = fs.readFileSync(path.join(root, "android/app/src/main/assets/living/lumi-engine/lumi-bundle.js"), "utf8");
-  await page.evaluate(engine);
-  const shell = fs.readFileSync(path.join(root, "android/app/src/main/assets/living/living-shell.js"), "utf8");
-  await page.evaluate("(function(){\n" + shell + "\n})();");
-  await page.waitForTimeout(1200);
+  await page.waitForTimeout(1500);
   fs.mkdirSync(path.join(outDir, "implementation"), { recursive: true });
   const report = [];
   for (const [name, impl] of routes) {

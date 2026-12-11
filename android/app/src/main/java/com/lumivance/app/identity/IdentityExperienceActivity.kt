@@ -214,7 +214,8 @@ class IdentityExperienceActivity : FragmentActivity() {
             allowFileAccess = false
             allowContentAccess = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            cacheMode = WebSettings.LOAD_DEFAULT
+            // Packaged assets only; never serve a stale cached identity page.
+            cacheMode = WebSettings.LOAD_NO_CACHE
             mediaPlaybackRequiresUserGesture = true
             setSupportMultipleWindows(false)
             javaScriptCanOpenWindowsAutomatically = false

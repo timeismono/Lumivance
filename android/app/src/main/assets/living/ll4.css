@@ -59,11 +59,11 @@
 .q-word small{display:block;color:var(--muted);font-size:10px;font-weight:400;letter-spacing:0;margin-top:2px}
 .q-spacer{flex:1}
 .phone .iconbtn{width:48px;height:48px;min-width:48px;min-height:48px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:var(--paper);flex-shrink:0;color:var(--ink)}
-.q-avatar{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:var(--soft);color:var(--accent);font-family:Georgia,"Noto Serif CJK SC",serif;font-size:18px;border:1px solid var(--line);flex-shrink:0}
+.q-avatar{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:var(--soft);color:var(--accent);font-family:"Noto Serif CJK SC","Source Han Serif SC","Songti SC","STSong",Georgia,serif;font-size:18px;border:1px solid var(--line);flex-shrink:0}
 .q-backtitle{font-size:16px;font-weight:650;letter-spacing:-.4px}
 /* ---- typography ---- */
 .q-overline{font-size:10px;font-weight:650;letter-spacing:1.8px;color:var(--muted);margin:8px 0 9px;text-transform:uppercase}
-.q-display{font-family:Georgia,"Noto Serif CJK SC",serif;font-size:32px;line-height:1.28;font-weight:400;letter-spacing:-1.5px;margin:0}
+.q-display{font-family:"Noto Serif CJK SC","Source Han Serif SC","Songti SC","STSong",Georgia,serif;font-size:32px;line-height:1.28;font-weight:400;letter-spacing:-1.5px;margin:0}
 .q-display.small{font-size:28px}
 .q-sub{font-size:12px;color:var(--muted);line-height:1.65;margin-top:7px}
 .q-micro{font-size:10px;color:var(--muted);line-height:1.5}
@@ -79,11 +79,11 @@
 .q-hero:before{content:"";position:absolute;inset:0;background:repeating-radial-gradient(ellipse at 82% 51%,transparent 0 14px,#f0fbe008 15px 16px,transparent 17px 25px);z-index:-1;opacity:.65}
 .q-hero .q-tag{color:#d3e6d7;font-size:10px;letter-spacing:2px;display:flex;align-items:center;gap:6px}
 .q-dot{width:6px;height:6px;background:#a6e3ac;border-radius:50%;box-shadow:0 0 10px #a6e3ac;display:inline-block;flex-shrink:0}
-.q-hero h2{font-family:Georgia,"Noto Serif CJK SC",serif;font-size:26px;font-weight:400;line-height:1.36;letter-spacing:-.7px;margin:16px 0 8px;max-width:180px}
+.q-hero h2{font-family:"Noto Serif CJK SC","Source Han Serif SC","Songti SC","STSong",Georgia,serif;font-size:26px;font-weight:400;line-height:1.36;letter-spacing:-.7px;margin:16px 0 8px;max-width:180px}
 .q-hero p{font-size:11px;color:#c6d9ce;line-height:1.7;max-width:150px;margin:0}
 .q-hero .q-orbwrap{position:absolute;right:-8px;top:15px;width:190px;height:190px;z-index:-1}
 .q-hero .q-heroaction{display:inline-flex;align-items:center;gap:8px;font-size:12px;background:#f3f3e7;color:#24483b;border-radius:99px;padding:10px 13px;min-height:48px;margin-top:17px;font-weight:650;border:0}
-.q-hero .q-index{position:absolute;right:16px;bottom:14px;color:#a4bcac;font-family:Georgia,serif;font-size:10px;letter-spacing:1px}
+.q-hero .q-index{position:absolute;right:16px;bottom:14px;color:#a4bcac;font-family:"Noto Serif CJK SC","Source Han Serif SC","Songti SC",Georgia,serif;font-size:10px;letter-spacing:1px}
 .q-orbcanvas{width:100%;height:100%;display:block}
 .q-orbbutton{background:none;border:0;padding:0;border-radius:50%}
 /* ---- agenda / tasks ---- */
@@ -115,7 +115,7 @@
 .q-tile .q-ico{width:36px;height:36px;border-radius:12px;background:var(--soft);color:var(--accent);display:grid;place-items:center;margin-bottom:5px}
 .q-tile h3{font-size:14px;font-weight:650;margin:0}
 .q-tile p{font-size:11px;color:var(--muted);line-height:1.5;margin:0}
-.q-tile .q-num{font-family:Georgia,serif;font-size:32px;font-weight:400;letter-spacing:-1.5px}
+.q-tile .q-num{font-family:"Noto Serif CJK SC","Source Han Serif SC","Songti SC",Georgia,serif;font-size:32px;font-weight:400;letter-spacing:-1.5px}
 .q-tile.dark{background:linear-gradient(135deg,var(--hero),var(--hero2));color:#f4f4e8;border:none}
 .q-tile.dark p{color:#c0d4c8}
 .q-tile.dark .q-ico{background:#ffffff16;color:#e6f2e4}
@@ -147,7 +147,7 @@
 /* ---- assistant ---- */
 .q-assistantintro{text-align:center;padding:14px 0 6px}
 .q-assistantintro .q-orbwrap{width:122px;height:122px;margin:0 auto 4px}
-.q-assistantintro h1{font-family:Georgia,"Noto Serif CJK SC",serif;font-size:26px;font-weight:400;letter-spacing:-.8px;margin:0}
+.q-assistantintro h1{font-family:"Noto Serif CJK SC","Source Han Serif SC","Songti SC","STSong",Georgia,serif;font-size:26px;font-weight:400;letter-spacing:-.8px;margin:0}
 .q-assistantintro .q-sub{max-width:260px;margin:8px auto}
 .q-suggestions{display:grid;gap:7px;margin-top:19px}
 .q-suggest{display:flex;align-items:center;gap:10px;min-height:55px;background:var(--paper);border:1px solid var(--line);border-radius:15px;padding:11px;text-align:left;font-size:12px;color:var(--ink);width:100%}
@@ -166,13 +166,13 @@
 .q-answer p{margin:0 0 8px;white-space:pre-wrap;word-break:break-word}
 /* ---- memory / journal ---- */
 .q-memoryhero{background:linear-gradient(125deg,#e8e2d1,#dce6d9);color:#2b4d3c;border-radius:24px;padding:20px;margin-top:17px;position:relative;overflow:hidden;min-height:160px}
-.q-memoryhero h2{font-family:Georgia,"Noto Serif CJK SC",serif;font-weight:400;font-size:24px;line-height:1.45;letter-spacing:-.7px;position:relative;z-index:1;margin:0}
+.q-memoryhero h2{font-family:"Noto Serif CJK SC","Source Han Serif SC","Songti SC","STSong",Georgia,serif;font-weight:400;font-size:24px;line-height:1.45;letter-spacing:-.7px;position:relative;z-index:1;margin:0}
 .q-memoryhero p{font-size:11px;margin-top:7px;position:relative;z-index:1;line-height:1.7}
 .q-memoryhero svg{position:absolute;right:0;bottom:0;opacity:.65}
 .q-memoryhero .q-button{position:relative;z-index:1;margin-top:14px}
 .q-journal{display:flex;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);align-items:center;width:100%;text-align:left;background:none;border-top:0;border-left:0;border-right:0;color:var(--ink)}
 .q-journal:last-child{border-bottom:0}
-.q-journal .q-date{font-family:Georgia,serif;font-size:27px;letter-spacing:-1px;width:36px;text-align:center;flex-shrink:0}
+.q-journal .q-date{font-family:"Noto Serif CJK SC","Source Han Serif SC","Songti SC",Georgia,serif;font-size:27px;letter-spacing:-1px;width:36px;text-align:center;flex-shrink:0}
 .q-journal .q-date small{font-size:9px;letter-spacing:1px;display:block;color:var(--muted)}
 .q-journal .q-copy{flex:1;min-width:0}
 .q-journal b{font-size:13px;font-weight:600}
@@ -221,7 +221,7 @@
 .q-chart div{flex:1;background:var(--soft);border-radius:6px 6px 1px 1px;height:var(--bar,20%);min-height:8px}
 .q-chart div.on{background:var(--accent)}
 .q-chartlabels{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:7px}
-.q-bignum{font-family:Georgia,serif;font-size:44px;font-weight:400;letter-spacing:-1.5px;line-height:1}
+.q-bignum{font-family:"Noto Serif CJK SC","Source Han Serif SC","Songti SC",Georgia,serif;font-size:44px;font-weight:400;letter-spacing:-1.5px;line-height:1}
 .q-bignum small{font-size:14px;color:var(--muted)}
 /* ---- appearance / layout / switches ---- */
 .q-palettegrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
@@ -245,7 +245,7 @@
 .q-livepreview{border-radius:24px;padding:18px;margin-top:16px;position:relative;overflow:hidden;min-height:132px;
   background:radial-gradient(ellipse at 85% 20%,#689e7540,transparent 55%),linear-gradient(135deg,var(--hero),var(--hero2));color:#f2f5eb}
 .q-livepreview .q-tag{color:#d3e6d7;font-size:10px;letter-spacing:2px}
-.q-livepreview h3{font-family:Georgia,"Noto Serif CJK SC",serif;font-size:22px;font-weight:400;margin:10px 0 4px}
+.q-livepreview h3{font-family:"Noto Serif CJK SC","Source Han Serif SC","Songti SC","STSong",Georgia,serif;font-size:22px;font-weight:400;margin:10px 0 4px}
 .q-livepreview p{font-size:11px;color:#c6d9ce;margin:0}
 .q-livepreview .q-orbwrap{position:absolute;right:-14px;top:8px;width:128px;height:128px;opacity:.9}
 /* ---- welcome (living-shell route; identity app has its own copy) ---- */
@@ -269,7 +269,7 @@
 .phone .chip{border:1px solid var(--line);border-radius:99px;background:var(--paper);padding:9px 13px;font-size:12px;min-height:48px;display:inline-flex;align-items:center;color:var(--ink)}
 .phone .input,.phone input.input,.phone select.input,.phone textarea.input{display:block;width:100%;border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:12px;outline:none;color:var(--ink);min-height:48px;font-family:inherit}
 .phone .eyebrow{font-size:10px;font-weight:650;letter-spacing:1.8px;color:var(--muted);text-transform:uppercase}
-.phone h1{font-family:Georgia,"Noto Serif CJK SC",serif;font-size:28px;line-height:1.32;font-weight:400;letter-spacing:-1px}
+.phone h1{font-family:"Noto Serif CJK SC","Source Han Serif SC","Songti SC","STSong",Georgia,serif;font-size:28px;line-height:1.32;font-weight:400;letter-spacing:-1px}
 .phone .muted{color:var(--muted);font-size:12px;line-height:1.65}
 .phone .settingrow{display:flex;align-items:center;gap:12px;width:100%;min-height:59px;padding:10px 0;border-bottom:1px solid var(--line);background:none;border-top:0;border-left:0;border-right:0;color:var(--ink);text-align:left}
 .phone .switch{width:42px;height:24px;border-radius:20px;background:#b9c2b8;padding:3px;display:flex;align-items:center;flex-shrink:0}
