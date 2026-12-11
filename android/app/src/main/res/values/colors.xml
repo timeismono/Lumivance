@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- LL4 hero deep emerald, launcher icon background. -->
+    <color name="ic_launcher_background">#183B34</color>
+</resources>
