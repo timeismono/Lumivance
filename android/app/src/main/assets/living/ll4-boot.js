@@ -4,7 +4,10 @@
    is still LL4 (static first paint + placeholder renderer), never the old UI.
    Provides the globals living-shell.js expects: icons/ic/art/pages/mainPages/
    state/renderers/render/goTo/toast/sheet/startCanvas/escapeHtml/phone/screen. */
-window.__LL4_BUILD__ = "LI43-20261211-li43-tts-orb";
+/* Fallback only: HybridActivity overwrites this with the real
+   BuildConfig VERSION_NAME/VERSION_CODE on page load, so the About page
+   can never show a stale hand-synced marker again. */
+window.__LL4_BUILD__ = "1.0.0-li43.4 (57)";
 /* Idempotent: a redundant safety-net injection must not reset the live
    renderers/state the shell already installed. */
 var __ll4Prev = window.__lumivanceU02Shell

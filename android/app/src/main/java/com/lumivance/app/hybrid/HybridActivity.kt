@@ -27,6 +27,7 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.lumivance.app.BuildConfig
 import com.lumivance.app.data.ServiceConnection
 import com.lumivance.app.MainActivity
 import com.lumivance.app.data.LocalAlbumStore
@@ -1168,7 +1169,20 @@ class HybridActivity : ComponentActivity() {
             "window.__lumivanceU02Shell ? '1' : '0'",
         ) { result ->
             if (result != "\"1\"") injectOverlayNow(view)
+            pushBuildVersion(view)
         }
+    }
+
+    /**
+     * About-page version comes from the installed package itself, never a
+     * hand-synced string in the Web assets (a stale marker once made a
+     * successfully updated phone look like the old build).
+     */
+    private fun pushBuildVersion(view: WebView) {
+        val label = JSONObject.quote(
+            "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+        )
+        view.evaluateJavascript("window.__LL4_BUILD__ = $label;", null)
     }
 
     private fun injectOverlayNow(view: WebView) {
