@@ -17,6 +17,7 @@ enum class CapabilityId(val id: String) {
     MemoryQuery("memory.query"),
     ModuleQuery("module.query"),
     ModuleRecordCreate("module.record.create"),
+    PhoneCall("phone.call"),
     ;
 
     companion object {
@@ -63,6 +64,22 @@ object CapabilityCatalog {
                 val mid = params.optString("moduleId")
                 mid.isNotBlank() && mid.length <= 96 && params.has("values")
             }
+            CapabilityId.PhoneCall -> {
+                // {name?, number?, candidateToken?} — at least one target.
+                // candidateToken is an opaque native-issued handle for a
+                // contact the user picked; the real number never reaches Web.
+                val name = params.optString("name").trim()
+                val number = params.optString("number").trim()
+                val token = params.optString("candidateToken").trim()
+                val hasTarget = name.isNotEmpty() || number.isNotEmpty() || token.isNotEmpty()
+                hasTarget &&
+                    name.length <= 40 &&
+                    (number.isEmpty() || run {
+                        val n = PhoneNumbers.normalize(number)
+                        PhoneNumbers.isValid(n) && !PhoneNumbers.isBlocked(n)
+                    }) &&
+                    (token.isEmpty() || token.matches(Regex("[A-Za-z0-9_-]{16,64}")))
+            }
             null -> false
         }
     }
@@ -87,6 +104,16 @@ object CapabilityCatalog {
             CapabilityId.MemoryQuery -> "查询记忆"
             CapabilityId.ModuleQuery -> "查询私人模块"
             CapabilityId.ModuleRecordCreate -> "创建模块记录：${params.optString("moduleId")}"
+            CapabilityId.PhoneCall -> {
+                val name = params.optString("name").trim()
+                val number = params.optString("number").trim()
+                when {
+                    name.isNotEmpty() -> "拨打电话：$name"
+                    number.isNotEmpty() ->
+                        "拨打电话：${PhoneNumbers.mask(PhoneNumbers.normalize(number))}"
+                    else -> "拨打电话"
+                }
+            }
             null -> "未知能力"
         }
     }

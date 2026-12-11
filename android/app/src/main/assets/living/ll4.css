@@ -347,3 +347,11 @@ body.u02-large .q-display{font-size:34px}
 .q-photoactions .secondary{background:rgba(255,255,255,.12);color:#f2f5eb}
 .q-photodelete{background:rgba(179,38,30,.16);color:#f0b8b2}
 .q-photodelete.confirming{background:#b3261e;color:#fff;font-weight:650}
+
+/* phone.call candidate picker */
+.phone .sheet-note{font-size:13px;color:var(--muted);line-height:1.6;margin:6px 0 14px}
+.phone .q-phonecandidates{display:flex;flex-direction:column;gap:10px}
+.phone .q-phonecandidate{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;padding:12px 16px;border:1px solid var(--line);border-radius:16px;background:var(--paper);color:var(--ink);font-size:15px;text-align:left}
+.phone .q-phonecandidate b{font-weight:650}
+.phone .q-phonecandidate small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.phone .q-phonecandidate:active{background:var(--soft)}

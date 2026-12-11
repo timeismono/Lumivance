@@ -62,6 +62,39 @@ class HybridActivity : ComponentActivity() {
     private var pendingVoiceAfterPermission = false
     private var pendingAudioDiagAction: String? = null
 
+    // phone.call native-only state. Resolved numbers live only in these
+    // in-memory maps: never in Web params, never sent to the server/model.
+    private data class ResolvedCall(val name: String, val number: String)
+    private val resolvedCalls = mutableMapOf<String, ResolvedCall>()
+    private val candidateTokens = mutableMapOf<String, Pair<PhoneCandidate, Long>>()
+    private var pendingContactsApproval: PendingCapabilityStore.Pending? = null
+    private var pendingDial: Pair<String, ResolvedCall>? = null
+
+    private val contactsPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            val pending = pendingContactsApproval
+            pendingContactsApproval = null
+            if (pending == null) return@registerForActivityResult
+            if (granted) {
+                resolvePhoneName(pending, JSONObject(pending.paramsJson).optString("name").trim())
+            } else {
+                failPhone(
+                    pending, "contacts_permission_denied",
+                    "没有通讯录权限，我找不到这个联系人。你可以直接告诉我号码，或在拨号盘里自己拨。",
+                )
+            }
+        }
+
+    private val callPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            val dial = pendingDial
+            pendingDial = null
+            if (dial == null) return@registerForActivityResult
+            // Approved already; without CALL_PHONE we degrade to the dialer
+            // pre-filled, and the user presses call themselves.
+            dialNumber(dial.first, dial.second, direct = granted)
+        }
+
     private val approvalLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             val requestId = result.data?.getStringExtra(ApprovalActivity.EXTRA_REQUEST_ID).orEmpty()
@@ -70,6 +103,12 @@ class HybridActivity : ComponentActivity() {
             if (active?.spaceId != openedSpace || localLock.requiresPrompt()) return@registerForActivityResult
             val pending = pendingStore.get(requestId) ?: return@registerForActivityResult
             if (result.resultCode == Activity.RESULT_OK) {
+                if (pending.capabilityId == CapabilityId.PhoneCall.id) {
+                    // Dial on-device only. phone.call is excluded from the
+                    // server dual-write below: numbers never leave the phone.
+                    executePhoneCall(pending)
+                    return@registerForActivityResult
+                }
                 val params = JSONObject(pending.paramsJson)
                 val exec = executor.execute(pending.capabilityId, params)
                 // Also attempt server Capability Gateway when session is available (U05.1 dual-write).
@@ -117,6 +156,7 @@ class HybridActivity : ComponentActivity() {
                 pushHostEvent(JSONObject().put("type", "projectionDirty").put("resource", "life"))
                 pushHostEvent(JSONObject().put("type", "projectionDirty").put("resource", "memory"))
             } else {
+                resolvedCalls.remove(requestId)
                 pendingStore.remove(requestId)
                 pushHostEvent(
                     JSONObject()
@@ -124,7 +164,15 @@ class HybridActivity : ComponentActivity() {
                         .put("requestId", requestId)
                         .put("capabilityId", pending.capabilityId)
                         .put("status", "denied")
-                        .put("executed", false),
+                        .put("executed", false)
+                        .put(
+                            "message",
+                            if (pending.capabilityId == CapabilityId.PhoneCall.id) {
+                                "已取消拨打"
+                            } else {
+                                "已拒绝"
+                            },
+                        ),
                 )
             }
         }
@@ -272,8 +320,35 @@ class HybridActivity : ComponentActivity() {
                         .put("source", "asr"),
                 )
             }
-            // Shared chat session: stream reply then TTS (never returns tokens).
-            if (::bridge.isInitialized) {
+            // Phone intent is handled on-device: the contact name/number
+            // never goes to the server or model, and dialling still needs
+            // the native approval popup.
+            val phoneIntent = PhoneIntentParser.parse(transcript)
+            if (phoneIntent != null && ::pendingStore.isInitialized) {
+                val params = JSONObject()
+                phoneIntent.name?.let { params.put("name", it) }
+                phoneIntent.number?.let { params.put("number", it) }
+                if (CapabilityCatalog.validateParams(CapabilityId.PhoneCall.id, params)) {
+                    val pending = pendingStore.enqueue(CapabilityId.PhoneCall.id, params)
+                    runOnUiThread {
+                        voice.speak("好的，我来准备拨打，请在弹窗里确认号码。")
+                        preparePhoneApproval(pending)
+                    }
+                } else {
+                    runOnUiThread {
+                        voice.speak("这个号码我不能直接拨打，紧急或付费号码请你自己拨。")
+                        pushHostEvent(
+                            JSONObject()
+                                .put("type", "capabilityResult")
+                                .put("capabilityId", CapabilityId.PhoneCall.id)
+                                .put("status", "failed")
+                                .put("executed", false)
+                                .put("message", "紧急或付费号码不能由 AI 拨打，请你自己拨打。"),
+                        )
+                    }
+                }
+            } else if (::bridge.isInitialized) {
+                // Shared chat session: stream reply then TTS (never returns tokens).
                 bridge.handleVoiceUtterance(transcript) { reply ->
                     runOnUiThread { voice.speak(reply) }
                 }
@@ -307,6 +382,10 @@ class HybridActivity : ComponentActivity() {
             },
             onRequestApproval = { pending ->
                 runOnUiThread {
+                    if (pending.capabilityId == CapabilityId.PhoneCall.id) {
+                        preparePhoneApproval(pending)
+                        return@runOnUiThread
+                    }
                     approvalLauncher.launch(
                         ApprovalActivity.intent(
                             this,
@@ -639,6 +718,258 @@ class HybridActivity : ComponentActivity() {
                     null,
                 )
             }, 1100)
+        }
+    }
+
+    // ---- phone.call -------------------------------------------------------
+    // Flow: capabilityIntent -> preparePhoneApproval (resolve contact
+    // on-device / candidates / blocked check) -> ApprovalActivity with
+    // masked number -> executePhoneCall (CALL_PHONE or dialer fallback).
+    // Resolved numbers stay in resolvedCalls (memory only).
+
+    private fun preparePhoneApproval(pending: PendingCapabilityStore.Pending) {
+        val params = JSONObject(pending.paramsJson)
+        val token = params.optString("candidateToken").trim()
+        val number = params.optString("number").trim()
+        val name = params.optString("name").trim()
+        when {
+            token.isNotEmpty() -> {
+                val entry = candidateTokens.remove(token)
+                if (entry == null || entry.second < System.currentTimeMillis()) {
+                    failPhone(pending, "candidate_expired", "这个选择已经过期，请再说一次要打给谁。")
+                } else {
+                    launchPhoneApproval(
+                        pending,
+                        ResolvedCall(entry.first.name, entry.first.number),
+                    )
+                }
+            }
+            number.isNotEmpty() -> {
+                val normalized = PhoneNumbers.normalize(number)
+                when {
+                    PhoneNumbers.isBlocked(normalized) -> failPhone(
+                        pending, "number_blocked",
+                        "紧急或付费号码不能由 AI 拨打，请你自己拨打。",
+                    )
+                    !PhoneNumbers.isValid(normalized) -> failPhone(
+                        pending, "number_invalid", "这个号码看起来不对，检查一下再告诉我。",
+                    )
+                    else -> launchPhoneApproval(
+                        pending,
+                        ResolvedCall(name.ifBlank { "这个号码" }, normalized),
+                    )
+                }
+            }
+            name.isNotEmpty() -> {
+                val granted = ContextCompat.checkSelfPermission(
+                    this, Manifest.permission.READ_CONTACTS,
+                ) == PackageManager.PERMISSION_GRANTED
+                if (granted) {
+                    resolvePhoneName(pending, name)
+                } else {
+                    showPhoneRationale(
+                        title = "需要通讯录权限",
+                        message = "为了找到「$name」的号码，我需要读取通讯录。联系人只在本机查找，不会上传，也不会发给 AI 模型。",
+                        confirmLabel = "授权通讯录",
+                        onConfirm = {
+                            pendingContactsApproval = pending
+                            contactsPermissionLauncher.launch(Manifest.permission.READ_CONTACTS)
+                        },
+                        onCancel = {
+                            failPhone(
+                                pending, "contacts_permission_denied",
+                                "没有通讯录权限，我找不到这个联系人。你可以直接告诉我号码，或在拨号盘里自己拨。",
+                            )
+                        },
+                    )
+                }
+            }
+            else -> failPhone(pending, "params_invalid", "告诉我要打给谁，或直接给我号码。")
+        }
+    }
+
+    private fun resolvePhoneName(pending: PendingCapabilityStore.Pending, name: String) {
+        Thread {
+            val candidates = ContactResolver.resolve(applicationContext, name)
+            runOnUiThread {
+                when {
+                    candidates.isEmpty() -> failPhone(
+                        pending, "contact_not_found",
+                        "通讯录里没有找到「$name」。检查一下名字，或直接告诉我号码。",
+                    )
+                    candidates.size == 1 -> launchPhoneApproval(
+                        pending,
+                        ResolvedCall(candidates[0].name, candidates[0].number),
+                    )
+                    else -> {
+                        // Never guess between numbers: user picks in the
+                        // assistant page. Web only sees masked numbers and
+                        // opaque tokens; the real number stays native.
+                        pendingStore.remove(pending.requestId)
+                        val now = System.currentTimeMillis()
+                        val arr = org.json.JSONArray()
+                        candidates.take(8).forEach { c ->
+                            val token = UUID.randomUUID().toString().replace("-", "")
+                            candidateTokens[token] = c to (now + 5 * 60_000L)
+                            arr.put(
+                                JSONObject()
+                                    .put("token", token)
+                                    .put("name", c.name)
+                                    .put("label", c.label)
+                                    .put("maskedNumber", c.masked),
+                            )
+                        }
+                        pushHostEvent(
+                            JSONObject()
+                                .put("type", "phoneCandidates")
+                                .put("requestId", pending.requestId)
+                                .put("name", name)
+                                .put("candidates", arr),
+                        )
+                    }
+                }
+            }
+        }.start()
+    }
+
+    private fun launchPhoneApproval(
+        pending: PendingCapabilityStore.Pending,
+        resolved: ResolvedCall,
+    ) {
+        if (PhoneNumbers.isBlocked(resolved.number)) {
+            failPhone(pending, "number_blocked", "紧急或付费号码不能由 AI 拨打，请你自己拨打。")
+            return
+        }
+        resolvedCalls[pending.requestId] = resolved
+        val masked = PhoneNumbers.mask(resolved.number)
+        approvalLauncher.launch(
+            ApprovalActivity.intent(
+                this,
+                requestId = pending.requestId,
+                capabilityId = pending.capabilityId,
+                summary = "拨打电话：${resolved.name} $masked",
+                paramsPreview = JSONObject()
+                    .put("name", resolved.name)
+                    .put("number", masked)
+                    .toString(),
+            ),
+        )
+    }
+
+    private fun executePhoneCall(pending: PendingCapabilityStore.Pending) {
+        val resolved = resolvedCalls.remove(pending.requestId)
+        pendingStore.remove(pending.requestId)
+        if (resolved == null) {
+            pushHostEvent(
+                JSONObject()
+                    .put("type", "capabilityResult")
+                    .put("requestId", pending.requestId)
+                    .put("capabilityId", pending.capabilityId)
+                    .put("status", "failed")
+                    .put("executed", false)
+                    .put("message", "拨打信息已过期，请再说一次要打给谁。"),
+            )
+            return
+        }
+        if (PhoneNumbers.isBlocked(resolved.number) || !PhoneNumbers.isValid(resolved.number)) {
+            pushHostEvent(
+                JSONObject()
+                    .put("type", "capabilityResult")
+                    .put("requestId", pending.requestId)
+                    .put("capabilityId", pending.capabilityId)
+                    .put("status", "failed")
+                    .put("executed", false)
+                    .put("message", "紧急或付费号码不能由 AI 拨打，请你自己拨打。"),
+            )
+            return
+        }
+        val granted = ContextCompat.checkSelfPermission(
+            this, Manifest.permission.CALL_PHONE,
+        ) == PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            dialNumber(pending.requestId, resolved, direct = true)
+        } else {
+            showPhoneRationale(
+                title = "需要拨打电话权限",
+                message = "你已确认拨打给${resolved.name}。授权后我可以直接拨出；不授权的话，我会打开拨号盘预填号码，由你自己按拨打。",
+                confirmLabel = "授权并拨打",
+                onConfirm = {
+                    pendingDial = pending.requestId to resolved
+                    callPermissionLauncher.launch(Manifest.permission.CALL_PHONE)
+                },
+                onCancel = { dialNumber(pending.requestId, resolved, direct = false) },
+            )
+        }
+    }
+
+    private fun dialNumber(requestId: String, resolved: ResolvedCall, direct: Boolean) {
+        val uri = Uri.fromParts("tel", resolved.number, null)
+        val intent = Intent(
+            if (direct) Intent.ACTION_CALL else Intent.ACTION_DIAL,
+            uri,
+        )
+        val ok = runCatching { startActivity(intent) }.isSuccess
+        pushHostEvent(
+            JSONObject()
+                .put("type", "capabilityResult")
+                .put("requestId", requestId)
+                .put("capabilityId", CapabilityId.PhoneCall.id)
+                .put("status", if (ok) "executed" else "failed")
+                .put("executed", ok)
+                .put(
+                    "message",
+                    when {
+                        ok && direct -> "正在拨打${resolved.name}…"
+                        ok -> "已打开拨号盘，号码已预填，按拨打即可。"
+                        else -> "这台设备打不开拨号界面。"
+                    },
+                ),
+        )
+    }
+
+    private fun failPhone(
+        pending: PendingCapabilityStore.Pending,
+        code: String,
+        message: String,
+    ) {
+        resolvedCalls.remove(pending.requestId)
+        pendingStore.remove(pending.requestId)
+        pushHostEvent(
+            JSONObject()
+                .put("type", "capabilityResult")
+                .put("requestId", pending.requestId)
+                .put("capabilityId", pending.capabilityId)
+                .put("status", "failed")
+                .put("executed", false)
+                .put("code", code)
+                .put("message", message),
+        )
+    }
+
+    /** LL4-styled human rationale shown before any phone permission ask. */
+    private fun showPhoneRationale(
+        title: String,
+        message: String,
+        confirmLabel: String,
+        onConfirm: () -> Unit,
+        onCancel: () -> Unit,
+    ) {
+        val dialog = android.app.AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton(confirmLabel) { _, _ -> onConfirm() }
+            .setNegativeButton("取消") { _, _ -> onCancel() }
+            .setOnCancelListener { onCancel() }
+            .create()
+        dialog.show()
+        dialog.window?.setBackgroundDrawable(
+            Ll4NativeStyle.rounded(this, Ll4NativeStyle.PAPER, 24f),
+        )
+        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.let {
+            Ll4NativeStyle.stylePrimary(it)
+        }
+        dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.let {
+            Ll4NativeStyle.styleSecondary(it)
         }
     }
 

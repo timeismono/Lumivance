@@ -4,6 +4,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- P3 voiceSession stub may request mic; real ASR/TTS not wired yet. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- phone.call capability: resolve "给妈妈打电话" on-device and dial
+         only after native approval. Contacts never leave the device. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.CALL_PHONE" />
 
     <application
         android:allowBackup="false"

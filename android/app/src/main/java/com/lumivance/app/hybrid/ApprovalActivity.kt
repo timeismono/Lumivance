@@ -228,6 +228,7 @@ class ApprovalActivity : ComponentActivity() {
             "memory.query" -> "查询记忆"
             "module.query" -> "查询私人模块"
             "module.record.create" -> "新建模块记录"
+            "phone.call" -> "拨打电话"
             else -> "本地操作"
         }
         return if (capabilityId.isBlank()) name else "$name · $capabilityId"
@@ -287,6 +288,8 @@ class ApprovalActivity : ComponentActivity() {
         "idempotencyKey" -> "防重复编号"
         "date", "dueAt", "startsAt", "startAt" -> "时间"
         "note" -> "备注"
+        "name" -> "联系人"
+        "number" -> "号码"
         else -> key
     }
 

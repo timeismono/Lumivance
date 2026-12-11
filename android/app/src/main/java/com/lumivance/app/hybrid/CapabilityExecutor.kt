@@ -80,6 +80,9 @@ class CapabilityExecutor(
             CapabilityId.ModuleQuery,
             CapabilityId.ModuleRecordCreate,
             -> Result(false, "use_server_gateway")
+            // Dialling needs Activity + runtime permissions; HybridActivity
+            // executes phone.call itself after approval. Never dial here.
+            CapabilityId.PhoneCall -> Result(false, "use_activity_dialer")
             null -> Result(false, "capability_not_allowed")
         }
     }

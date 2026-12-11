@@ -2150,11 +2150,115 @@
     if (cap) cap.textContent = voiceUi.caption || "";
   }
 
+
+  /* phone.call: deterministic on-device intent. "给妈妈打电话" never goes
+     to the server/model — it becomes a capabilityIntent and the native
+     layer resolves contacts, shows the approval popup, then dials. */
+  function parsePhoneIntent(text) {
+    var t = String(text || "").trim();
+    if (!t || t.length > 60) return null;
+    if (/不要|别给|不用|取消|没有|昨天|刚才|上次|了吗|有没有|是否|怎么/.test(t)) return null;
+    var patterns = [
+      /^(?:请|帮我|麻烦)?\s*给\s*(.+?)\s*打(?:个)?电话[吧。！!？?\s]*$/,
+      /^(?:请|帮我|麻烦)?\s*打电话给\s*(.+?)[吧。！!？?\s]*$/,
+      /^(?:请|帮我|麻烦)?\s*拨打\s*(.+?)[吧。！!？?\s]*$/,
+      /^(?:请|帮我|麻烦)?\s*打给\s*(.+?)[吧。！!？?\s]*$/,
+      /^call\s+(.+?)[.!?\s]*$/i,
+    ];
+    for (var i = 0; i < patterns.length; i++) {
+      var m = t.match(patterns[i]);
+      if (!m) continue;
+      var target = m[1].trim().replace(/^[的\s，,]+|[的\s，,]+$/g, "");
+      if (!target) return null;
+      var digits = target.replace(/[\s\-+]/g, "");
+      if (/^\d+$/.test(digits) && digits.length >= 3) {
+        return { number: target.replace(/[\s\-()（）]/g, "") };
+      }
+      if (target.length > 20) return null;
+      return { name: target };
+    }
+    return null;
+  }
+
+  function proposePhoneCall(params, label) {
+    post(
+      { type: "capabilityIntent", capabilityId: "phone.call", params: params },
+      function (res) {
+        if (res && res.type === "error") {
+          chat.push({
+            role: "assistant",
+            text: "这个号码我不能直接拨打。紧急或付费号码请你自己拨打，普通号码检查一下再告诉我。",
+          });
+          safeRender(false);
+        }
+      },
+    );
+    chat.push({
+      role: "assistant",
+      text: "好的，我来准备拨打" + label + "。号码确认弹窗出现后，你批准了我才会拨出。",
+    });
+    safeRender(false);
+  }
+
+  /* Multiple numbers for one name: native sends masked candidates with
+     opaque tokens. The user picks; the real number never reaches Web. */
+  function phoneCandidateSheet(evt) {
+    var candidates = evt.candidates || [];
+    if (!candidates.length) return;
+    var existing = document.getElementById("u02phoneCandidates");
+    if (existing) existing.remove();
+    var wrap = document.createElement("div");
+    wrap.id = "u02phoneCandidates";
+    wrap.className = "modal";
+    var rows = candidates
+      .map(function (c) {
+        return (
+          '<button class="q-phonecandidate" data-phone-token="' + esc(c.token) +
+          '" data-phone-name="' + esc(c.name) + '">' +
+          "<span><b>" + esc(c.name) + "</b><small>" + esc(c.label || "") + "</small></span>" +
+          "<span>" + esc(c.maskedNumber) + "</span></button>"
+        );
+      })
+      .join("");
+    wrap.innerHTML =
+      '<div class="sheet" role="dialog" aria-modal="true" aria-label="选择要拨打的号码">' +
+      '<div class="sheet-grab" aria-hidden="true"></div>' +
+      "<h2>打给哪一个？</h2>" +
+      '<p class="sheet-note">「' + esc(evt.name || "") + '」有多个号码，我不替你猜，选一个我再拨。</p>' +
+      '<div class="q-phonecandidates">' + rows + "</div>" +
+      '<div class="actions"><button class="secondary" data-phone-cancel="1">取消</button></div></div>';
+    mountInPhone(wrap);
+    wrap.addEventListener("click", function (ev) {
+      var btn = ev.target.closest ? ev.target.closest("[data-phone-token]") : null;
+      if (btn) {
+        wrap.remove();
+        proposePhoneCall(
+          { name: btn.getAttribute("data-phone-name"), candidateToken: btn.getAttribute("data-phone-token") },
+          "「" + btn.getAttribute("data-phone-name") + "」",
+        );
+        return;
+      }
+      if (ev.target === wrap || (ev.target.getAttribute && ev.target.getAttribute("data-phone-cancel"))) {
+        wrap.remove();
+        toast("已取消拨打");
+      }
+    });
+  }
+
   function sendChat() {
     var ta = document.getElementById("chatbox");
     var text = ta ? String(ta.value || "").trim() : "";
     if (!text || chatPending || chatStreaming) return;
     chat.push({ role: "user", text: text });
+    var phoneIntent = parsePhoneIntent(text);
+    if (phoneIntent) {
+      if (ta) ta.value = "";
+      proposePhoneCall(
+        phoneIntent,
+        phoneIntent.name ? "「" + phoneIntent.name + "」" : "这个号码",
+      );
+      return;
+    }
     chat.push({ role: "assistant", text: "", pending: true, streaming: true, ok: true });
     chatPending = true;
     chatStreaming = true;
@@ -2271,6 +2375,19 @@
     if (evt.type === "capabilityResult" && evt.executed) {
       requestAll();
       toast(evt.message || "已更新");
+    }
+    if (evt.type === "phoneCandidates") {
+      phoneCandidateSheet(evt);
+    }
+    if (
+      evt.type === "capabilityResult" &&
+      evt.capabilityId === "phone.call" &&
+      !evt.executed &&
+      evt.message
+    ) {
+      chat.push({ role: "assistant", text: String(evt.message) });
+      toast(String(evt.message));
+      if (typeof state !== "undefined" && state.page === "assistant") safeRender(false);
     }
     if (evt.type === "agentRun" && evt.run) {
       agentUi.selectedRun = evt.run;
