@@ -1,0 +1,495 @@
+{
+  "commit": "c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3",
+  "checkedAt": "2026-12-11T10:42:30.206Z",
+  "licenseHeader": "MIT + Commons Clause License Condition v1.0",
+  "licenseSha256": "4bdd1fa59a6b7d5954bc3b213dbc34e455c635a94bbcecf9293553797d0fad02",
+  "components": [
+    {
+      "name": "GlassSurface",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Components/GlassSurface/GlassSurface.jsx",
+      "sha256": "c51ea58cb105e26f8b163dd1ab2566a95862e583aa52e64b481a0a90ab7dc8db",
+      "lines": 1719,
+      "imports": [
+        "import { useEffect, useState, useRef, useId } from 'react';",
+        "import './GlassSurface.css';"
+      ],
+      "props": "\n  children,\n  width = 200,\n  height = 80,\n  borderRadius = 20,\n  borderWidth = 0.07,\n  brightness = 50,\n  opacity = 0.93,\n  blur = 11,\n  displace = 0,\n  backgroundOpacity = 0,\n  saturation = 1,\n  distortionScale = -180,\n  redOffset = 0,\n  greenOffset = 10,\n  blueOffset = 20,\n  xChannel = 'R',\n  yChannel = 'G',\n  mixBlendMode = 'difference',\n  refraction = true,\n  renderer = 'auto',\n  backdrop,\n  shape,\n  className = '',\n  style = {}\n",
+      "usesRAF": true,
+      "usesWebGL": true,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "FluidGlass",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Components/FluidGlass/FluidGlass.jsx",
+      "sha256": "54f05ea86c98a9c2e4c1b23f43aed53fa35d34b3f67c5194533d497a19e1a2ce",
+      "lines": 1432,
+      "imports": [
+        "import { useEffect, useRef, useState } from 'react';",
+        "import './FluidGlass.css';"
+      ],
+      "props": "\n  text = 'Look closer.',\n  textColor,\n  fontFamily,\n  fontWeight = 600,\n  fontSize,\n  src,\n  fit = 'cover',\n  background = 'transparent',\n  shape = 'torus',\n  shapes,\n  size = 260,\n  refraction = 1,\n  dispersion = 0.35,\n  reflection = 1,\n  frost = 0,\n  color = '#ffffff',\n  tint = 0,\n  shadow = 0.5,\n  elevation = 0.4,\n  interaction = 'follow',\n  smoothness = 0.5,\n  wobble = 0.5,\n  spin = 0.3,\n  idle = true,\n  morphOnClick = true,\n  onShapeChange,\n  position = [0.5, 0.5],\n  intro = true,\n  maxDevicePixelRatio = 2,\n  className = '',\n  style,\n  children\n",
+      "usesRAF": true,
+      "usesWebGL": true,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "GlassIcons",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Components/GlassIcons/GlassIcons.jsx",
+      "sha256": "bb5e28c8b56d4c7e6cc0b420ebb0a633a7883059ef76f79c9b876ad5335b2d1b",
+      "lines": 1014,
+      "imports": [
+        "import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';",
+        "import './GlassIcons.css';"
+      ],
+      "props": "\n  items = [],\n  size = 82,\n  gap = 66,\n  columns = 3,\n  roundness = 0.6,\n  refraction = 0.8,\n  bevel = 0.6,\n  dispersion = 0,\n  frost = 0.2,\n  shine = 0.85,\n  tint = '#dfdfdf',\n  tintOpacity = 0.2,\n  iconColor,\n  plate = 'tilt',\n  tilt = 30,\n  spread = 0.5,\n  hover = 'press',\n  parallax = 1,\n  labels = 'hover',\n  intro = true,\n  theme = 'dark',\n  className = '',\n  style\n",
+      "usesRAF": true,
+      "usesWebGL": true,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "ReflectiveCard",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Components/ReflectiveCard/ReflectiveCard.jsx",
+      "sha256": "08b65537bd3a8c3a6f0a729430ece5e85e465f274bd9317c15717628da956cfe",
+      "lines": 1063,
+      "imports": [
+        "import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';",
+        "import { HugeiconsIcon } from '@hugeicons/react';",
+        "import { CheckmarkBadge01Icon, FingerPrintIcon } from '@hugeicons/core-free-icons';",
+        "import './ReflectiveCard.css';"
+      ],
+      "props": " width, height, scale, blur, roughness, video, cam ",
+      "usesRAF": true,
+      "usesWebGL": true,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "BorderGlow",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Components/BorderGlow/BorderGlow.jsx",
+      "sha256": "57b6fbb0c7220589994be412fedd3570659dff6cedf8d575f1dc9b7e14a94825",
+      "lines": 184,
+      "imports": [
+        "import { useRef, useCallback, useEffect } from 'react';",
+        "import './BorderGlow.css';"
+      ],
+      "props": "\n  children,\n  className = '',\n  edgeSensitivity = 30,\n  glowColor = '40 80 80',\n  backgroundColor = '#120F17',\n  borderRadius = 28,\n  glowRadius = 40,\n  glowIntensity = 1.0,\n  coneSpread = 25,\n  animated = false,\n  colors = ['#c084fc', '#f472b6', '#38bdf8'],\n  fillOpacity = 0.5,\n",
+      "usesRAF": true,
+      "usesWebGL": false,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "MagicBento",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Components/MagicBento/MagicBento.jsx",
+      "sha256": "e859218916383eedccc6a049b4aadd6efb1e588c5a73c55c2fc50e6f6490e492",
+      "lines": 1132,
+      "imports": [
+        "import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';",
+        "import { HugeiconsIcon } from '@hugeicons/react';",
+        "import {",
+        "import './MagicBento.css';"
+      ],
+      "props": "\n  items = DEFAULT_ITEMS,\n  columns = 4,\n  rowHeight = 200,\n  gap = 12,\n  radius = 20,\n  theme = 'dark',\n  glowColor,\n  textAutoHide = true,\n  enableBorderGlow = true,\n  enableSpotlight = true,\n  spotlightRadius = 300,\n  enableStars = false,\n  particleCount = 24,\n  enableTilt = false,\n  enableMagnetism = false,\n  clickEffect = true,\n  intro = true,\n  disableAnimations = false,\n  onItemClick,\n  className = '',\n  style\n",
+      "usesRAF": true,
+      "usesWebGL": false,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "SpotlightCard",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Components/SpotlightCard/SpotlightCard.jsx",
+      "sha256": "e0b91ba07c173c98b87b44ec451d0243fe0a3edc67864e2779ad8507d455af67",
+      "lines": 289,
+      "imports": [
+        "import { useEffect, useRef } from 'react';",
+        "import './SpotlightCard.css';"
+      ],
+      "props": "\n  children,\n  className = '',\n  style,\n  spotlightColor,\n  intensity = 0.15,\n  spotlightSize = 240,\n  softness = 0.7,\n  shape = 'circle',\n  borderGlow = 0.6,\n  proximity = 80,\n  smoothing = 0.3,\n  ambient = false,\n  flare = true,\n  grain = 0,\n  theme = 'dark',\n  ...rest\n",
+      "usesRAF": true,
+      "usesWebGL": false,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "GlareHover",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Animations/GlareHover/GlareHover.jsx",
+      "sha256": "2279e8920957cea3570cec387f184a76f23281ae2e59ccc5299cb5a71bb90fc2",
+      "lines": 291,
+      "imports": [
+        "import { useEffect, useRef } from 'react';",
+        "import './GlareHover.css';"
+      ],
+      "props": "\n  width = 'auto',\n  height = 'auto',\n  background = 'transparent',\n  borderRadius = '10px',\n  borderColor = 'transparent',\n  children,\n  glareColor = '#ffffff',\n  glareOpacity = 0.5,\n  glareAngle = -45,\n  glareSize = 30,\n  softness = 0.6,\n  variant = 'streak',\n  blendMode = 'screen',\n  rimGlint = true,\n  mode = 'hover',\n  transitionDuration = 650,\n  interval = 3,\n  playOnce = false,\n  intro = false,\n  className = '',\n  style = {}\n",
+      "usesRAF": true,
+      "usesWebGL": false,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "CardSwap",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Components/CardSwap/CardSwap.jsx",
+      "sha256": "5982ba00efb0dbe54d778e7b31cb7ef9f781eb73fef3eda66bd54fa98839cb6b",
+      "lines": 798,
+      "imports": [
+        "import {",
+        "import { HugeiconsIcon } from '@hugeicons/react';",
+        "import { BeachIcon, BridgeIcon, CloudIcon, SunsetIcon } from '@hugeicons/core-free-icons';",
+        "import './CardSwap.css';"
+      ],
+      "props": " width, height, cardDistance, verticalDistance, depth, skewAmount, visible, hoverSpread ",
+      "usesRAF": true,
+      "usesWebGL": false,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "ScrollStack",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Components/ScrollStack/ScrollStack.jsx",
+      "sha256": "e73d47bae2967bf5f4051a8600387ff460dc381a2c8c571c76d28f42aa970292",
+      "lines": 338,
+      "imports": [
+        "import { Children, Fragment, isValidElement, useLayoutEffect, useRef } from 'react';",
+        "import './ScrollStack.css';"
+      ],
+      "props": " children, itemClassName = '', style ",
+      "usesRAF": true,
+      "usesWebGL": false,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "TiltedCard",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Components/TiltedCard/TiltedCard.jsx",
+      "sha256": "c6883584dcae9752f8f72c04eacdd4ab085048d8b4b27490ea2e61090ec9704d",
+      "lines": 563,
+      "imports": [
+        "import { useEffect, useRef, useState } from 'react';",
+        "import './TiltedCard.css';"
+      ],
+      "props": " depth = 20, className = '', style, children ",
+      "usesRAF": true,
+      "usesWebGL": false,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "Stack",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Components/Stack/Stack.jsx",
+      "sha256": "73e6550721575d44af4008a861b1d59e5c01a9030b703cba999e9480532f6fec",
+      "lines": 552,
+      "imports": [
+        "import { useEffect, useLayoutEffect, useRef, useState } from 'react';",
+        "import { animate, motion, motionValue, useReducedMotion } from 'motion/react';",
+        "import './Stack.css';"
+      ],
+      "props": " stagger = 0, lift = 0, released = -1, velocity = null, kind = 'place' } = {",
+      "usesRAF": true,
+      "usesWebGL": false,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "AnimatedContent",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Animations/AnimatedContent/AnimatedContent.jsx",
+      "sha256": "f18acb24614948733f8351479f03a06d3052ddacfb291e4cbaccead58499bab2",
+      "lines": 215,
+      "imports": [
+        "import { useEffect, useLayoutEffect, useRef } from 'react';",
+        "import { gsap } from 'gsap';",
+        "import { ScrollTrigger } from 'gsap/ScrollTrigger';"
+      ],
+      "props": "\n  children,\n  container,\n  distance = 100,\n  direction = 'vertical',\n  reverse = false,\n  duration = 0.8,\n  ease = 'power3.out',\n  initialOpacity = 0,\n  animateOpacity = true,\n  scale = 1,\n  blur = 0,\n  rotate = 0,\n  tilt = 0,\n  wipe = 'none',\n  threshold = 0.1,\n  delay = 0,\n  stagger = 0,\n  staggerFrom = 'start',\n  trigger = 'scroll',\n  once = true,\n  scrub = false,\n  disappearAfter = 0,\n  disappearDuration = 0.5,\n  disappearEase = 'power3.in',\n  onStart,\n  onComplete,\n  onDisappearanceComplete,\n  className = '',\n  style,\n  ...props\n",
+      "usesRAF": false,
+      "usesWebGL": false,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "FadeContent",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Animations/FadeContent/FadeContent.jsx",
+      "sha256": "8311fcc4f3172ce66d7e0017ccdce19c8bf58c2a286425e974cd16820f8edb82",
+      "lines": 379,
+      "imports": [
+        "import { useEffect, useLayoutEffect, useRef } from 'react';",
+        "import { gsap } from 'gsap';",
+        "import { ScrollTrigger } from 'gsap/ScrollTrigger';"
+      ],
+      "props": "\n  children,\n  container,\n  effect = 'fade',\n  blur = false,\n  duration = 1,\n  ease = 'power2.out',\n  delay = 0,\n  threshold = 0.1,\n  initialOpacity = 0,\n  stagger = 0,\n  staggerFrom = 'start',\n  trigger = 'scroll',\n  once = true,\n  exit = false,\n  scrub = false,\n  disappearAfter = 0,\n  disappearDuration = 0.5,\n  disappearEase = 'power2.in',\n  onStart,\n  onComplete,\n  onDisappearanceComplete,\n  className = '',\n  style,\n  ...props\n",
+      "usesRAF": false,
+      "usesWebGL": false,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "GradualBlur",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Animations/GradualBlur/GradualBlur.jsx",
+      "sha256": "28416192b79ba19741c1cc52883c113c4d34c35e926aa4ea2998877df28a4d39",
+      "lines": 246,
+      "imports": [
+        "import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';",
+        "import './GradualBlur.css';"
+      ],
+      "props": "\n  position = 'bottom',\n  target = 'parent',\n  height = '6rem',\n  width,\n  strength = 2,\n  layers = 8,\n  curve = 'linear',\n  exponential = true,\n  opacity = 1,\n  saturation = 1,\n  tint = 'transparent',\n  autoHide = false,\n  container,\n  hoverIntensity = 1,\n  duration = 0.3,\n  easing = 'ease-out',\n  zIndex = 1000,\n  className = '',\n  style\n",
+      "usesRAF": true,
+      "usesWebGL": false,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "RippleDistortion",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Animations/RippleDistortion/RippleDistortion.jsx",
+      "sha256": "24854f9b03960040db9245b3031a411ca65ce4be15e05b1028fdd422daf50f0f",
+      "lines": 444,
+      "imports": [
+        "import { useEffect, useRef } from 'react';",
+        "import { Renderer, Program, Mesh, Geometry, Triangle, Texture, RenderTarget } from 'ogl';",
+        "import './RippleDistortion.css';"
+      ],
+      "props": "\n  src = 'https://images.unsplash.com/photo-1782977389500-dd7adad33ebe?q=80&w=3416&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',\n  brushSize = 150,\n  strength = 0.2,\n  swirl = 1,\n  rings = 4,\n  spread = 5,\n  fade = 3,\n  spacing = 15,\n  dispersion = 0,\n  glint = 0,\n  tint = '#a855f7',\n  tintAmount = 0.1,\n  grayscale = true,\n  highlightColor = '#ffffff',\n  trigger = 'hover',\n  clickStrength = 2,\n  quality = 'low',\n  enabled = true,\n  className = '',\n  style\n",
+      "usesRAF": true,
+      "usesWebGL": false,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "Magnet",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Animations/Magnet/Magnet.jsx",
+      "sha256": "f1651ba9a8470ba8f7ba9a90edd0fe3ad44d15016279203558a1e6e2672e5425",
+      "lines": 241,
+      "imports": [
+        "import { useEffect, useRef } from 'react';"
+      ],
+      "props": "\n  children,\n  padding = 100,\n  disabled = false,\n  magnetStrength = 2,\n  maxOffset,\n  exclusive = true,\n  axis = 'both',\n  tilt = 0,\n  scale = 1,\n  spring,\n  onActiveChange,\n  wrapperClassName = '',\n  innerClassName = '',\n  style,\n  ...props\n",
+      "usesRAF": true,
+      "usesWebGL": false,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "ClickSpark",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Animations/ClickSpark/ClickSpark.jsx",
+      "sha256": "d826b10004a9ba67ee88c3692230055513491495fbdc149598310e77edef170f",
+      "lines": 421,
+      "imports": [
+        "import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';"
+      ],
+      "props": "",
+      "usesRAF": true,
+      "usesWebGL": false,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "GooeyNav",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Components/GooeyNav/GooeyNav.jsx",
+      "sha256": "54fb7456882be8d2f39ae5089db26d6bf90a205af02e4e0393c904e95977aee8",
+      "lines": 807,
+      "imports": [
+        "import { useEffect, useLayoutEffect, useRef, useState } from 'react';",
+        "import './GooeyNav.css';"
+      ],
+      "props": "\n  items = DEFAULT_ITEMS,\n  initialActiveIndex = 0,\n  activeIndex,\n  onChange,\n  theme = 'dark',\n  color,\n  activeTextColor,\n  colors = [],\n  size = 'md',\n  frame = true,\n  animationTime = 600,\n  particleCount = 15,\n  timeVariance = 300,\n  spread = 56,\n  gooeyness = 0.5,\n  wobble = 0.5,\n  hoverEffect = true,\n  className = '',\n  style\n",
+      "usesRAF": true,
+      "usesWebGL": true,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "PillNav",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Components/PillNav/PillNav.jsx",
+      "sha256": "7c69d0ebff0128c8249af30c84f3fed63adf18f3b067beeb148dd4333883f7b2",
+      "lines": 861,
+      "imports": [
+        "import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';",
+        "import './PillNav.css';"
+      ],
+      "props": "\n  logo,\n  logoAlt = 'Logo',\n  logoHref = '#',\n  items = DEFAULT_ITEMS,\n  activeHref,\n  defaultActiveIndex = 0,\n  onItemClick,\n  linkComponent: LinkComponent = 'a',\n  theme = 'dark',\n  layout = 'split',\n  size = 'md',\n  surface = 'glass',\n  itemStyle = 'pill',\n  hoverEffect = 'fill',\n  indicator = 'dot',\n  highlightColor,\n  highlightTextColor,\n  barColor,\n  textColor,\n  bounce = 0.3,\n  stretch = 0.5,\n  intro = true,\n  collapse = 'auto',\n  onMenuToggle,\n  ariaLabel = 'Main',\n  className = '',\n  style\n",
+      "usesRAF": true,
+      "usesWebGL": false,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "CardNav",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Components/CardNav/CardNav.jsx",
+      "sha256": "632f19997de58437becfed5beb0af36dba804796ce80318aea5e739deca96c9c",
+      "lines": 529,
+      "imports": [
+        "import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';",
+        "import { HugeiconsIcon } from '@hugeicons/react';",
+        "import { ArrowUpRight01Icon } from '@hugeicons/core-free-icons';",
+        "import './CardNav.css';"
+      ],
+      "props": "\n  logo,\n  logoAlt = 'Logo',\n  logoHref = '#',\n  items = DEFAULT_ITEMS,\n  cta,\n  theme = 'dark',\n  surface = 'glass',\n  openOn = 'click',\n  cardEffect = 'rise',\n  stagger = 0.12,\n  bounce = 0.2,\n  speed = 1,\n  cardHeight = 176,\n  maxWidth = 800,\n  accentColor,\n  menuLabel = true,\n  intro = true,\n  defaultOpen = false,\n  open: openProp,\n  onOpenChange,\n  linkComponent: LinkComponent = 'a',\n  onLinkClick,\n  ariaLabel = 'Main',\n  className = '',\n  style\n",
+      "usesRAF": true,
+      "usesWebGL": false,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "StaggeredMenu",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Components/StaggeredMenu/StaggeredMenu.jsx",
+      "sha256": "358ebe761c073a657eff79ab8f3647e98b1285594cc14a425c5ec05721c25464",
+      "lines": 449,
+      "imports": [
+        "import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';",
+        "import { gsap } from 'gsap';",
+        "import './StaggeredMenu.css';"
+      ],
+      "props": "\n  position = 'right',\n  colors = ['#B497CF', '#5227FF'],\n  items = [],\n  socialItems = [],\n  displaySocials = true,\n  displayItemNumbering = true,\n  className,\n  logoUrl = '/src/assets/logos/reactbits-gh-white.svg',\n  menuButtonColor = '#fff',\n  openMenuButtonColor = '#fff',\n  accentColor = '#5227FF',\n  changeMenuColorOnOpen = true,\n  isFixed = false,\n  closeOnClickAway = true,\n  onMenuOpen,\n  onMenuClose\n",
+      "usesRAF": false,
+      "usesWebGL": false,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "Strands",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Animations/Strands/Strands.jsx",
+      "sha256": "1dbb9d4f442622d2622032fff3c81901d86e83fcc84e2cb3aef991022f3d99c3",
+      "lines": 677,
+      "imports": [
+        "import { useEffect, useRef } from 'react';",
+        "import './Strands.css';"
+      ],
+      "props": "",
+      "usesRAF": true,
+      "usesWebGL": true,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "ElectricBorder",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Animations/ElectricBorder/ElectricBorder.jsx",
+      "sha256": "a585512778308a88871ce62e0725c10cf9d66747851375d0cf6ae0d18f70a4d5",
+      "lines": 779,
+      "imports": [
+        "import { useEffect, useRef, useState } from 'react';",
+        "import './ElectricBorder.css';"
+      ],
+      "props": "\n  children,\n  color = '#7df9ff',\n  glowColor,\n  speed = 1,\n  chaos = 0.5,\n  spread = 0.6,\n  thickness = 1.5,\n  strands = 3,\n  glow = 0.6,\n  intensity = 0.8,\n  arcs = 1,\n  flicker = 0.5,\n  borderRadius = 24,\n  offset = 0,\n  active = true,\n  intro = true,\n  interactive = true,\n  cursorRadius = 90,\n  theme = 'dark',\n  className = '',\n  style\n",
+      "usesRAF": true,
+      "usesWebGL": true,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "AnimatedList",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Components/AnimatedList/AnimatedList.jsx",
+      "sha256": "bd554c09360298bca5b8d74a79595d22fd1c4c4aeb56ab4548eff412385bd593",
+      "lines": 553,
+      "imports": [
+        "import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';",
+        "import { HugeiconsIcon } from '@hugeicons/react';",
+        "import {",
+        "import './AnimatedList.css';"
+      ],
+      "props": "\n  items = DEFAULT_ITEMS,\n  onItemSelect,\n  renderItem,\n  initialSelectedIndex = -1,\n  selectOnHover = true,\n  enableArrowNavigation = true,\n  loop = false,\n  animation = 'pop',\n  animateOnce = false,\n  stagger = 0.05,\n  showGradients = true,\n  fadeSize = 56,\n  displayScrollbar = true,\n  frame = true,\n  theme = 'dark',\n  accentColor,\n  radius = 14,\n  gap = 8,\n  width = 420,\n  maxHeight = 440,\n  className = '',\n  itemClassName = '',\n  style\n",
+      "usesRAF": true,
+      "usesWebGL": false,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "Masonry",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Components/Masonry/Masonry.jsx",
+      "sha256": "27b38501bcf6f2f79d9a35938266bc6517bbafce318fcfb1068dcab91d1cbeee",
+      "lines": 1029,
+      "imports": [
+        "import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';",
+        "import { createPortal } from 'react-dom';",
+        "import { HugeiconsIcon } from '@hugeicons/react';",
+        "import { ArrowLeft01Icon, ArrowRight01Icon, ArrowUpRight01Icon, Cancel01Icon } from '@hugeicons/core-free-icons';",
+        "import './Masonry.css';"
+      ],
+      "props": "\n  items = [],\n  columns = 'auto',\n  columnWidth = 240,\n  gap = 12,\n  radius = 12,\n  animateFrom = 'bottom',\n  stagger = 0.05,\n  duration = 0.6,\n  bounce = 0.15,\n  blurToFocus = true,\n  revealOnScroll = true,\n  hoverEffect = 'zoom',\n  focusOnHover = false,\n  captions = 'hover',\n  parallax = 0,\n  lightbox = true,\n  draggable = true,\n  onItemClick,\n  onReorder,\n  className = '',\n  style\n",
+      "usesRAF": true,
+      "usesWebGL": false,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "Carousel",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Components/Carousel/Carousel.jsx",
+      "sha256": "8b21f3b9eaba6b69542efe024441e34d61c2cb8517a33bead6bff800e10c46a9",
+      "lines": 803,
+      "imports": [
+        "import { isValidElement, useEffect, useLayoutEffect, useRef, useState } from 'react';",
+        "import { HugeiconsIcon } from '@hugeicons/react';",
+        "import {",
+        "import './Carousel.css';"
+      ],
+      "props": " flip ",
+      "usesRAF": true,
+      "usesWebGL": false,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "Stepper",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Components/Stepper/Stepper.jsx",
+      "sha256": "9df93b5e34b767652dccd0cd56341a66792db742278310958d38bd4700fb4225",
+      "lines": 505,
+      "imports": [
+        "import { Children, isValidElement, useEffect, useLayoutEffect, useRef, useState } from 'react';",
+        "import { HugeiconsIcon } from '@hugeicons/react';",
+        "import { ArrowLeft01Icon, ArrowRight01Icon, Tick02Icon } from '@hugeicons/core-free-icons';",
+        "import './Stepper.css';"
+      ],
+      "props": "",
+      "usesRAF": false,
+      "usesWebGL": false,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "ElasticSlider",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Components/ElasticSlider/ElasticSlider.jsx",
+      "sha256": "df3d86edcea6c2245b02962bd97d9a46c9c2e37db329f3bb221216dae5dc9ae6",
+      "lines": 634,
+      "imports": [
+        "import { useEffect, useLayoutEffect, useRef, useState } from 'react';",
+        "import { HugeiconsIcon } from '@hugeicons/react';",
+        "import { VolumeHighIcon, VolumeLowIcon } from '@hugeicons/core-free-icons';",
+        "import './ElasticSlider.css';"
+      ],
+      "props": "",
+      "usesRAF": true,
+      "usesWebGL": false,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "SpecularButton",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/Components/SpecularButton/SpecularButton.jsx",
+      "sha256": "22ee7d6decc2abd1b54343f8132cc63bcb1d1e6cf8fe092bd4d33ee6176e1564",
+      "lines": 456,
+      "imports": [
+        "import { useEffect, useRef } from 'react';",
+        "import './SpecularButton.css';"
+      ],
+      "props": "\n  children = 'Get Started',\n  size = 'lg',\n  radius = 18,\n  tint = '#ffffff',\n  tintOpacity = 0.04,\n  blur = 0,\n  textColor = '#f5f5f5',\n  lineColor = '#ffffff',\n  baseColor = '#525252',\n  intensity = 1,\n  idleIntensity = 0.35,\n  shineSize = 10,\n  shineFade = 34,\n  thickness = 1.2,\n  glow = 1,\n  speed = 0.35,\n  followMouse = true,\n  proximity = 250,\n  autoAnimate = false,\n  disabled = false,\n  onClick,\n  className = '',\n  type = 'button',\n  style,\n  ...rest\n",
+      "usesRAF": true,
+      "usesWebGL": true,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    },
+    {
+      "name": "CountUp",
+      "url": "https://raw.githubusercontent.com/DavidHDev/react-bits/c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3/src/content/TextAnimations/CountUp/CountUp.jsx",
+      "sha256": "7c3d3b6cdbd6957484fd7f3a2149d9cd56ad3e4df11437e09dcfa84225b648e3",
+      "lines": 450,
+      "imports": [
+        "import { animate, cubicBezier, useInView } from 'motion/react';",
+        "import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';"
+      ],
+      "props": "",
+      "usesRAF": false,
+      "usesWebGL": false,
+      "sourceReadAsText": true,
+      "copiedIntoApp": false
+    }
+  ]
+}

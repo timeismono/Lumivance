@@ -1,0 +1,416 @@
+[
+  {
+    "viewport": 320,
+    "page": "today",
+    "width": 320,
+    "children": 6
+  },
+  {
+    "viewport": 320,
+    "page": "life",
+    "width": 320,
+    "children": 7
+  },
+  {
+    "viewport": 320,
+    "page": "assistant",
+    "width": 320,
+    "children": 1
+  },
+  {
+    "viewport": 320,
+    "page": "memory",
+    "width": 320,
+    "children": 7
+  },
+  {
+    "viewport": 320,
+    "page": "profile",
+    "width": 320,
+    "children": 6
+  },
+  {
+    "viewport": 320,
+    "page": "voice",
+    "width": 320,
+    "children": 1
+  },
+  {
+    "viewport": 320,
+    "page": "agent",
+    "width": 320,
+    "children": 4
+  },
+  {
+    "viewport": 320,
+    "page": "studio",
+    "width": 320,
+    "children": 5
+  },
+  {
+    "viewport": 320,
+    "page": "privacy",
+    "width": 320,
+    "children": 6
+  },
+  {
+    "viewport": 320,
+    "page": "appearance",
+    "width": 320,
+    "children": 7
+  },
+  {
+    "viewport": 320,
+    "page": "about",
+    "width": 320,
+    "children": 4
+  },
+  {
+    "viewport": 320,
+    "page": "schedule",
+    "width": 320,
+    "children": 5
+  },
+  {
+    "viewport": 320,
+    "page": "journal",
+    "width": 320,
+    "children": 4
+  },
+  {
+    "viewport": 320,
+    "page": "module",
+    "width": 320,
+    "children": 6
+  },
+  {
+    "viewport": 320,
+    "page": "layout",
+    "width": 320,
+    "children": 6
+  },
+  {
+    "viewport": 320,
+    "page": "modelCenter",
+    "width": 320,
+    "children": 5
+  },
+  {
+    "viewport": 320,
+    "page": "control",
+    "width": 320,
+    "children": 8
+  },
+  {
+    "viewport": 320,
+    "page": "welcome",
+    "width": 320,
+    "children": 1
+  },
+  {
+    "viewport": 320,
+    "page": "designStudio",
+    "width": 320,
+    "children": 4
+  },
+  {
+    "viewport": 320,
+    "page": "layoutStudio",
+    "width": 320,
+    "children": 4
+  },
+  {
+    "viewport": 320,
+    "page": "aiDesigner",
+    "width": 320,
+    "children": 4
+  },
+  {
+    "viewport": 320,
+    "page": "visualLab",
+    "width": 320,
+    "children": 4
+  },
+  {
+    "viewport": 320,
+    "page": "audioDiag",
+    "width": 320,
+    "children": 9
+  },
+  {
+    "viewport": 400,
+    "page": "today",
+    "width": 400,
+    "children": 6
+  },
+  {
+    "viewport": 400,
+    "page": "life",
+    "width": 400,
+    "children": 7
+  },
+  {
+    "viewport": 400,
+    "page": "assistant",
+    "width": 400,
+    "children": 1
+  },
+  {
+    "viewport": 400,
+    "page": "memory",
+    "width": 400,
+    "children": 7
+  },
+  {
+    "viewport": 400,
+    "page": "profile",
+    "width": 400,
+    "children": 6
+  },
+  {
+    "viewport": 400,
+    "page": "voice",
+    "width": 400,
+    "children": 1
+  },
+  {
+    "viewport": 400,
+    "page": "agent",
+    "width": 400,
+    "children": 4
+  },
+  {
+    "viewport": 400,
+    "page": "studio",
+    "width": 400,
+    "children": 5
+  },
+  {
+    "viewport": 400,
+    "page": "privacy",
+    "width": 400,
+    "children": 6
+  },
+  {
+    "viewport": 400,
+    "page": "appearance",
+    "width": 400,
+    "children": 7
+  },
+  {
+    "viewport": 400,
+    "page": "about",
+    "width": 400,
+    "children": 4
+  },
+  {
+    "viewport": 400,
+    "page": "schedule",
+    "width": 400,
+    "children": 5
+  },
+  {
+    "viewport": 400,
+    "page": "journal",
+    "width": 400,
+    "children": 4
+  },
+  {
+    "viewport": 400,
+    "page": "module",
+    "width": 400,
+    "children": 6
+  },
+  {
+    "viewport": 400,
+    "page": "layout",
+    "width": 400,
+    "children": 6
+  },
+  {
+    "viewport": 400,
+    "page": "modelCenter",
+    "width": 400,
+    "children": 5
+  },
+  {
+    "viewport": 400,
+    "page": "control",
+    "width": 400,
+    "children": 8
+  },
+  {
+    "viewport": 400,
+    "page": "welcome",
+    "width": 400,
+    "children": 1
+  },
+  {
+    "viewport": 400,
+    "page": "designStudio",
+    "width": 400,
+    "children": 4
+  },
+  {
+    "viewport": 400,
+    "page": "layoutStudio",
+    "width": 400,
+    "children": 4
+  },
+  {
+    "viewport": 400,
+    "page": "aiDesigner",
+    "width": 400,
+    "children": 4
+  },
+  {
+    "viewport": 400,
+    "page": "visualLab",
+    "width": 400,
+    "children": 4
+  },
+  {
+    "viewport": 400,
+    "page": "audioDiag",
+    "width": 400,
+    "children": 9
+  },
+  {
+    "viewport": 600,
+    "page": "today",
+    "width": 600,
+    "children": 6
+  },
+  {
+    "viewport": 600,
+    "page": "life",
+    "width": 600,
+    "children": 7
+  },
+  {
+    "viewport": 600,
+    "page": "assistant",
+    "width": 600,
+    "children": 1
+  },
+  {
+    "viewport": 600,
+    "page": "memory",
+    "width": 600,
+    "children": 7
+  },
+  {
+    "viewport": 600,
+    "page": "profile",
+    "width": 600,
+    "children": 6
+  },
+  {
+    "viewport": 600,
+    "page": "voice",
+    "width": 600,
+    "children": 1
+  },
+  {
+    "viewport": 600,
+    "page": "agent",
+    "width": 600,
+    "children": 4
+  },
+  {
+    "viewport": 600,
+    "page": "studio",
+    "width": 600,
+    "children": 5
+  },
+  {
+    "viewport": 600,
+    "page": "privacy",
+    "width": 600,
+    "children": 6
+  },
+  {
+    "viewport": 600,
+    "page": "appearance",
+    "width": 600,
+    "children": 7
+  },
+  {
+    "viewport": 600,
+    "page": "about",
+    "width": 600,
+    "children": 4
+  },
+  {
+    "viewport": 600,
+    "page": "schedule",
+    "width": 600,
+    "children": 5
+  },
+  {
+    "viewport": 600,
+    "page": "journal",
+    "width": 600,
+    "children": 4
+  },
+  {
+    "viewport": 600,
+    "page": "module",
+    "width": 600,
+    "children": 6
+  },
+  {
+    "viewport": 600,
+    "page": "layout",
+    "width": 600,
+    "children": 6
+  },
+  {
+    "viewport": 600,
+    "page": "modelCenter",
+    "width": 600,
+    "children": 5
+  },
+  {
+    "viewport": 600,
+    "page": "control",
+    "width": 600,
+    "children": 8
+  },
+  {
+    "viewport": 600,
+    "page": "welcome",
+    "width": 600,
+    "children": 1
+  },
+  {
+    "viewport": 600,
+    "page": "designStudio",
+    "width": 600,
+    "children": 4
+  },
+  {
+    "viewport": 600,
+    "page": "layoutStudio",
+    "width": 600,
+    "children": 4
+  },
+  {
+    "viewport": 600,
+    "page": "aiDesigner",
+    "width": 600,
+    "children": 4
+  },
+  {
+    "viewport": 600,
+    "page": "visualLab",
+    "width": 600,
+    "children": 4
+  },
+  {
+    "viewport": 600,
+    "page": "audioDiag",
+    "width": 600,
+    "children": 9
+  }
+]

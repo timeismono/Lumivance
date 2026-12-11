@@ -1,0 +1,12 @@
+CAPTURE 01-today (ADB replay + UI idle observation; visually review screenshot)
+CAPTURE 02-life (ADB replay + UI idle observation; visually review screenshot)
+CAPTURE 03-card-open (ADB replay + UI idle observation; visually review screenshot)
+CAPTURE 04-card-return (ADB replay + UI idle observation; visually review screenshot)
+CAPTURE 05-assistant (ADB replay + UI idle observation; visually review screenshot)
+CAPTURE 06-memory (ADB replay + UI idle observation; visually review screenshot)
+CAPTURE 07-me (ADB replay + UI idle observation; visually review screenshot)
+CAPTURE 08-appearance (ADB replay + UI idle observation; visually review screenshot)
+CAPTURE 09-me-return (ADB replay + UI idle observation; visually review screenshot)
+CAPTURE 10-today-scrolled (ADB replay + UI idle observation; visually review screenshot)
+CAPTURE 11-scroll-restored (ADB replay + UI idle observation; visually review screenshot)
+Finished coordinate replay. Screenrecord ends at 45 seconds; pull after process exits.

@@ -1,0 +1,12 @@
+Lumivance 1.0.0-li43.1 / Android versionCode 54 / Debug
+Source commit: 16ce34ad2d9da9527d79e5408570ce1e296b645f
+Branch: feature/li43-liquid-interaction
+SHA256: 99744899C62DA95D400C0DB603177B8B000E4F7244549269547C92D6FA59C2E5
+JDK: 17.0.19 / Gradle: 8.11.1 / compileSdk 35
+API: /v1 / Bridge: u09-rc1 / server npm metadata: 1.0.0-rc.1
+Server source includes fail-closed password-store production guard fix.
+API base: http://127.0.0.1:3000 (authorized adb reverse needed)
+Build: android/gradlew.bat --offline -I C:/Temp/lumivance-g01-build.gradle -I C:/Temp/g01-jvm.gradle :app:assembleDebug
+Temp init files are environment-specific existing G01 tooling; standard build may use app/build instead of app/build-g01.
+Gate: PARTIAL / paymentsEnabled=false / PUBLIC_RELEASE_GATE=NO_GO_PUBLIC
+APK is gitignored; local disk artifact only. Report/evidence: docs/liquid-interaction-4.3/

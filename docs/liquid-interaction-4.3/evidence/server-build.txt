@@ -1,0 +1,4 @@
+
+> @lumivance/server@1.0.0-rc.1 build
+> node -e "try{require('fs').rmSync('tsconfig.build.tsbuildinfo',{force:true})}catch(e){}" && nest build
+

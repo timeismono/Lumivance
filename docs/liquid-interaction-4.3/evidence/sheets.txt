@@ -1,0 +1,23 @@
+PASS diary sheet mounted in .phone actual=["phone",true] expected=["phone",true]
+PASS diary sheet has title+body fields actual=["u02diaryTitle","u02diaryBody"] expected=["u02diaryTitle","u02diaryBody"]
+PASS diary sheet top radius 27px actual="27px" expected="27px"
+PASS diary sheet serif title actual=true expected=true
+PASS diary buttons equal width >=48px actual=true expected=true
+PASS empty diary keeps sheet open actual=true expected=true
+PASS empty diary sends nothing actual=0 expected=0
+PASS diary sheet closed after submit actual=false expected=false
+PASS diary.create sent once with title+body actual=[{"title":"测试日记标题","body":"这是隔离测试数据，验证写日记弹窗。"}] expected=[{"title":"测试日记标题","body":"这是隔离测试数据，验证写日记弹窗。"}]
+PASS diary visible in memory actual=true expected=true
+PASS dirty cancel preserves input until explicit discard actual="不该提交" expected="不该提交"
+PASS cancel closes sheet actual=false expected=false
+PASS cancel sends nothing new actual=1 expected=1
+PASS system back closes diary sheet actual=true expected=true
+PASS sheet gone, still memory actual=[false,"memory"] expected=[false,"memory"]
+PASS todo sheet in .phone, single field actual=[true,["u02promptInput"]] expected=[true,["u02promptInput"]]
+PASS todo sheet radius/buttons actual=["27px",true] expected=["27px",true]
+PASS todo.create sent actual=[{"title":"测试待办"}] expected=[{"title":"测试待办"}]
+PASS history sheet in .phone actual=true expected=true
+PASS system back closes history sheet actual=true expected=true
+PASS toast in .phone actual=true expected=true
+PASS no overlay appended to body actual=0 expected=0
+ALL SHEET TESTS PASS (22)

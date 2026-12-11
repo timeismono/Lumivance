@@ -1,0 +1,20 @@
+PASS packaged page has no runtime errors
+PASS Life card expands using FLIP
+PASS reverse animation returns to live source card
+PASS rapid tabs and in-flight back leave one actual route and zero snapshots
+PASS missing source after data update safely falls back
+PASS same-route refresh preserves input and caret
+PASS prediction cancel keeps route and resets geometry
+PASS reduce motion skips transitional snapshots
+PASS background/security purge releases all retained visual state
+PASS narrow viewport remains within screen
+PASS navigation reuses live buttons across page changes
+PASS touch spotlight uses actual coordinates and cancels on scroll intent
+PASS failed refresh preserves cached content and exposes retry
+PASS dirty sheet back retains draft until explicit choice
+PASS missing native host shows offline recovery instead of empty records
+PASS stream updates only current answer and preserves partial content on error
+MEASURE visibility listeners 7 7 caps {"webgl2":true,"maxDpr":1,"fps":216,"frameMetric":"RAF callback rate, not rendered FPS","mountedOrbs":1,"mountedEnergies":0}
+PASS engine remount reuses a connected GL canvas and releases old listeners
+PASS all registered pages remain renderable at narrow and large widths
+All LI02 behavioral checks passed. Browser + mock host; not Android/device evidence.

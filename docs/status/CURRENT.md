@@ -1,4 +1,8 @@
-## G01 当前交接 · 2026-12-11
+## Liquid Interaction 4.3 当前候选 · 2026-12-11
+
+实际基线已从G03.11 `9a50281`推进至独立分支`feature/li43-liquid-interaction`。当前Android `1.0.0-li43.1 / 54`，候选源码`16ce34a`，整体 **PARTIAL**。已实施可取消共享元素/返回生命周期、触点聚光/稳定导航、投影异步状态/草稿保护、流式正文保留、渲染资源释放，并修复生产密码库配置标签绕过。Android构建/60 JVM用例、Release Guard5项、浏览器导航/Sheet/18组行为检查通过；MuMu实际安装、截图和录屏。真实MiniMax上游本轮失败，完整真机、所有材质/页面/25旅程验收未通过，见[当前报告](../liquid-interaction-4.3/REPORT.md)。支付关闭，PUBLIC=NO_GO_PUBLIC。下方G01/G00及旧Pxx为历史，不代表当前源码版本。
+
+## G01 历史交接 · 2026-12-11
 
 G01 工程门禁 PARTIAL，真机验收 BLOCKED。候选源码 ccc40a1，分支 fix/g01-core-experience。唯一 Launcher、入口收敛、真实访客三轮 AI、历史恢复及待办审批持久化已有 MuMu 证据。详见 [G01 报告](../living-light-4/g01/REPORT.md)。支付关闭，公开发布 NO_GO_PUBLIC。
 

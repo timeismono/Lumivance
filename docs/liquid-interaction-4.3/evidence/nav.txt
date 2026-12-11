@@ -1,0 +1,44 @@
+PASS nav to life actual="life" expected="life"
+PASS life tile -> module actual="module" expected="module"
+PASS stack after module actual=["life"] expected=["life"]
+PASS module top-back -> life actual="life" expected="life"
+PASS stack empty at life actual=[] expected=[]
+PASS system back at root -> false (host finishes) actual=false expected=false
+PASS still life after system back actual="life" expected="life"
+PASS life tile -> studio actual="studio" expected="studio"
+PASS studio top-back -> life actual="life" expected="life"
+PASS module -> studio actual="studio" expected="studio"
+PASS stack module>studio actual=["life","module"] expected=["life","module"]
+PASS studio back -> module (once) actual="module" expected="module"
+PASS module back -> life (no loop) actual="life" expected="life"
+PASS system back at life -> false actual=false expected=false
+PASS still life (no module bounce) actual="life" expected="life"
+PASS assistant -> studio actual="studio" expected="studio"
+PASS system back handled actual=true expected=true
+PASS studio system-back -> assistant actual="assistant" expected="assistant"
+PASS assistant -> voice actual="voice" expected="voice"
+PASS voice top-back -> assistant actual="assistant" expected="assistant"
+PASS studio back past voice -> assistant actual="assistant" expected="assistant"
+PASS stack cleared at assistant actual=[] expected=[]
+PASS module again actual="module" expected="module"
+PASS root switch -> memory actual="memory" expected="memory"
+PASS stack cleared by root switch actual=[] expected=[]
+PASS system back at memory -> false actual=false expected=false
+PASS privacy back -> profile actual="profile" expected="profile"
+PASS profile -> modelCenter actual="modelCenter" expected="modelCenter"
+PASS modelCenter back -> profile actual="profile" expected="profile"
+PASS today -> agent -> back actual=["agent","today"] expected=["agent","today"]
+PASS today -> appearance -> back actual=["appearance","today"] expected=["appearance","today"]
+PASS today -> layout -> back actual=["layout","today"] expected=["layout","today"]
+PASS today -> privacy -> back actual=["privacy","today"] expected=["privacy","today"]
+PASS today -> modelCenter -> back actual=["modelCenter","today"] expected=["modelCenter","today"]
+PASS today -> journal -> back actual=["journal","today"] expected=["journal","today"]
+PASS today -> schedule -> back actual=["schedule","today"] expected=["schedule","today"]
+PASS today -> welcome -> back actual=["welcome","today"] expected=["welcome","today"]
+PASS today -> studio -> back actual=["studio","today"] expected=["studio","today"]
+PASS today -> module -> back actual=["module","today"] expected=["module","today"]
+PASS same-page goTo no extra stack actual=["life"] expected=["life"]
+PASS system back closes modal first actual=true expected=true
+PASS still module after modal close actual="module" expected="module"
+PASS module back -> life after modal actual="life" expected="life"
+ALL NAV TESTS PASS (43)

@@ -1,0 +1,13 @@
+PASS packaged page has no runtime errors
+PASS Life card expands using FLIP
+PASS reverse animation returns to live source card
+PASS rapid tabs and in-flight back leave one actual route and zero snapshots
+PASS missing source after data update safely falls back
+PASS same-route refresh preserves input and caret
+PASS prediction cancel keeps route and resets geometry
+PASS reduce motion skips transitional snapshots
+PASS background/security purge releases all retained visual state
+PASS narrow viewport remains within screen
+PASS navigation reuses live buttons across page changes
+PASS touch spotlight uses actual coordinates and cancels on scroll intent
+All LI02 behavioral checks passed. Browser + mock host; not Android/device evidence.
