@@ -139,7 +139,7 @@ internal class CoreSettings(
         val key = field(if (row == null) "API Key" else "新 API Key（留空保留现有密钥）").apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             imeOptions = EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
-            isLongClickable = false
+            // Paste must stay enabled: relay keys are long random strings users copy.
             isSaveEnabled = false
             if (Build.VERSION.SDK_INT >= 26) importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO
         }
