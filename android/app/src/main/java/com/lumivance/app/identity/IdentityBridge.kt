@@ -27,6 +27,8 @@ class IdentityBridge(
 
     private data class GuestOutcome(val json: String, val enterSource: String?)
     var localLockStore: LocalLockStore? = null
+    /** Orbit Cinematic splash gate events: splashDone / splashRetry / splashWelcome. */
+    var onSplashEvent: ((String) -> Unit)? = null
     var identityStateProvider: (() -> IdentitySessionState)? = null
 
     fun handle(raw: String, reply: (String) -> Unit) {
@@ -45,6 +47,11 @@ class IdentityBridge(
             "ping" -> reply(JSONObject().put("type", "pong").put("bridge", BRIDGE_VERSION).toString())
             "ready", "pageChanged" -> {
                 audit("ok", type, json.optString("page").ifBlank { null })
+                reply(JSONObject().put("type", "ack").put("ok", true).toString())
+            }
+            "splashDone", "splashRetry", "splashWelcome" -> {
+                audit("ok", type, json.optString("reason").ifBlank { null })
+                onSplashEvent?.invoke(type)
                 reply(JSONObject().put("type", "ack").put("ok", true).toString())
             }
             "openLegal" -> {
@@ -618,6 +625,9 @@ class IdentityBridge(
             "biometricUnlock",
             "setLocalLock",
             "identityState",
+            "splashDone",
+            "splashRetry",
+            "splashWelcome",
         )
     }
 }

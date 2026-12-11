@@ -1,0 +1,102 @@
+/* Orbit Cinematic 4.2 — persistent cinematic stage for splash + identity.
+   Visual source: docs/orbit-cinematic-4.2/design/Orbit-Identity-4.2.html.
+   One stage DOM (one Strands canvas) survives splash -> welcome -> login,
+   so the core and orbit motion never re-initialise between pages. */
+.phone{display:flex!important;flex-direction:column}
+.phone .viewport{flex:1 1 auto;height:auto!important;min-height:0!important}
+.oc-stage{position:relative;flex-shrink:0;overflow:hidden;isolation:isolate;
+  background:radial-gradient(ellipse at 50% 44%,#28665b 0%,#103c35 38%,#061e1d 82%);
+  color:#f7f3df;transition:height .75s cubic-bezier(.2,.8,.2,1),opacity .5s ease}
+.oc-stage.oc-hidden{height:0;opacity:0;pointer-events:none}
+.oc-stage.oc-hero{height:min(348px,42dvh)}
+.oc-stage.oc-mini{height:198px}
+.oc-stage.oc-splash{position:absolute;inset:0;z-index:40;height:100%}
+.oc-stage:before{content:'';position:absolute;inset:0;opacity:.55;pointer-events:none;
+  background:radial-gradient(circle at 19% 26%,#e8d7b6 0 1px,transparent 2px),
+  radial-gradient(circle at 84% 40%,#e8d7b6 0 1px,transparent 2px),
+  radial-gradient(circle at 75% 12%,#e8d7b6 0 1px,transparent 2px),
+  radial-gradient(circle at 16% 72%,#e8d7b6 0 1px,transparent 2px)}
+.oc-stage:after{content:'';position:absolute;inset:auto -40% -105px;height:190px;
+  transform:rotate(-9deg);border-radius:50%;pointer-events:none;
+  background:linear-gradient(165deg,#d2c7a650,transparent 45%);
+  border-top:1px solid #e7dbb98a;box-shadow:0 -9px 60px #c9c2a129}
+/* AmbientLight */
+.oc-ambient{position:absolute;left:50%;top:46%;width:82%;aspect-ratio:1;
+  transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;opacity:0;
+  background:radial-gradient(circle,#e4d4a52c,#8ce3c719 36%,transparent 69%)}
+.oc-head{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;
+  justify-content:center;gap:8px;padding:max(22px,env(safe-area-inset-top)) 24px 0;opacity:0}
+.oc-head .oc-eyebrow{font-size:10px;letter-spacing:.24em;color:#d8d8bf}
+.oc-head .oc-wordmark{font-family:Georgia,'Noto Serif CJK SC','Songti SC',serif;font-size:22px;letter-spacing:-.6px}
+.oc-head .oc-star{width:21px;height:21px;fill:none;stroke:#efe0bb;stroke-width:1.15}
+.oc-stage.oc-hero .oc-head,.oc-stage.oc-mini .oc-head{opacity:1}
+/* Scene: fixed 360 box, scaled per mode so orbit maths stays identical */
+.oc-scene{position:absolute;left:50%;top:46%;width:min(92vw,360px);height:min(92vw,360px);
+  transform:translate(-50%,-50%);transition:transform .75s cubic-bezier(.2,.8,.2,1)}
+.oc-stage.oc-hero .oc-scene{transform:translate(-50%,-46%) scale(.9)}
+.oc-stage.oc-mini .oc-scene{transform:translate(-50%,-38%) scale(.6)}
+/* OrbitTrack */
+.oc-ring{position:absolute;left:5%;top:22%;width:90%;height:56%;border:1px solid #d5c69965;
+  border-radius:50%;box-shadow:0 0 9px #e7d9b122;z-index:2;will-change:opacity,transform}
+.oc-ring.r2{left:9%;top:17%;width:82%;height:65%;border-color:#d5c69940}
+.oc-ring.r3{left:17%;top:9%;width:66%;height:82%;border-color:#d5c6992e}
+.oc-stage.oc-eco .oc-ring.r3{display:none}
+/* LumiCore: Strands WebGL2 canvas inside a glass shell */
+.oc-core{position:absolute;width:47%;aspect-ratio:1;left:26.5%;top:50%;z-index:3;
+  transform:translateY(-50%);border-radius:50%;overflow:hidden;will-change:transform,opacity,filter;
+  border:1px solid #f3edcecc;
+  background:radial-gradient(circle at 33% 25%,#fff9d655 0,transparent 24%),
+    radial-gradient(circle at 70% 68%,#b6d9bd40,transparent 34%),
+    radial-gradient(circle at 45% 50%,#2c6157 0,#143b36 58%,#5f9c8a 82%,#e9dcb4 97%);
+  box-shadow:inset 4px 6px 18px #fff9d266,inset -7px -8px 23px #052d32b0,
+    0 0 32px #e0d4a94a,0 0 64px #69d1b32a}
+.oc-core canvas{position:absolute;inset:0;width:100%;height:100%}
+.oc-core .oc-glass{position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:4;
+  background:radial-gradient(circle at 30% 20%,#ffffff38,transparent 42%),
+    radial-gradient(circle at 78% 84%,#b5dfc72e,transparent 45%);
+  box-shadow:inset 0 0 0 1px #f5e5b655}
+.oc-core .oc-corestar{position:absolute;inset:14%;z-index:3;pointer-events:none;
+  filter:drop-shadow(0 0 10px #fff0b3)}
+/* OrbitSatellite */
+.oc-sat{position:absolute;width:80px;height:71px;display:grid;place-content:center;justify-items:center;
+  gap:3px;border-radius:15px;transform:translate(-50%,-50%);white-space:nowrap;
+  background:linear-gradient(140deg,#d4e6d140,#c9e3d019 60%,#f4e2ba22);
+  border:1px solid #e2e5c780;box-shadow:inset 0 1px 1px #f5efcf9c,0 7px 18px #051c2755;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  color:#f5ebcf;font-size:11px;letter-spacing:.05em;will-change:transform,left,top,opacity}
+.oc-stage.oc-eco .oc-sat{backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+.oc-sat svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.35;
+  stroke-linejoin:round;stroke-linecap:round}
+.oc-sat i{position:absolute;top:-3px;right:8px;width:5px;height:5px;background:#e7cda1;
+  border-radius:50%;box-shadow:0 0 9px #f8e7b6}
+/* Brand presentation */
+.oc-title{position:absolute;left:0;right:0;top:calc(46% + min(46vw,180px) + 6px);z-index:6;
+  text-align:center;opacity:0;will-change:opacity,transform;pointer-events:none}
+.oc-title h1{margin:0;font-family:Georgia,'Noto Serif CJK SC','Songti SC',serif;font-weight:500;
+  font-size:clamp(34px,10vw,45px);letter-spacing:-1.5px;line-height:1.15;color:#f7f3df}
+.oc-title p{margin:10px 0 0;font-size:12px;color:#e0e1cb;letter-spacing:.14em}
+.oc-note{position:absolute;bottom:max(26px,env(safe-area-inset-bottom));left:0;right:0;z-index:6;
+  text-align:center;color:#e1d8b5;font-size:10px;letter-spacing:.2em}
+.oc-note button{display:block;margin:6px auto 0;background:transparent;border:0;color:#dfe8d8;
+  min-height:48px;min-width:120px;padding:10px 16px;font-size:12px;letter-spacing:.08em;opacity:.85}
+.oc-wait{position:absolute;left:24px;right:24px;bottom:max(30px,env(safe-area-inset-bottom));z-index:7;
+  display:none;text-align:center;color:#e6e8d2;font-size:13px;line-height:1.7}
+.oc-wait.show{display:block}
+.oc-wait .oc-wait-actions{display:none;gap:10px;justify-content:center;margin-top:14px}
+.oc-wait .oc-wait-actions.show{display:flex}
+.oc-wait button{min-height:48px;padding:10px 18px;border-radius:14px;font-size:13px;font-weight:650}
+.oc-wait .oc-retry{background:#f8f7f1;color:#123e36;border:0}
+.oc-wait .oc-towelcome{background:transparent;color:#e6e8d2;border:1px solid #e2e5c780}
+.oc-stage:not(.oc-splash) .oc-title,.oc-stage:not(.oc-splash) .oc-note{display:none}
+/* Sheet衔接: viewport rises over the stage like the prototype */
+.phone[data-oc="hero"] .viewport,.phone[data-oc="mini"] .viewport{
+  margin-top:-21px;border-radius:28px 28px 0 0;background:linear-gradient(180deg,#f9f7f0,#f8f7f1 65%);
+  position:relative;z-index:5;box-shadow:0 -8px 30px #061e1d33}
+.phone[data-oc="hero"] .q-welcome{justify-content:flex-start;padding-top:8px}
+.phone.reduce .oc-stage,.phone.reduce .oc-scene{transition:none}
+@media(max-height:680px){.oc-stage.oc-hero{height:300px}.oc-note{bottom:12px}}
+.oc-stage.oc-splash .oc-wordmark,.oc-stage.oc-splash .oc-star{display:none}
+.oc-stage.oc-hero .oc-eyebrow,.oc-stage.oc-mini .oc-eyebrow{display:none}
+.phone[data-oc="hero"] .q-top{display:none}
+.oc-stage.oc-mini{height:215px}
+.oc-stage.oc-mini .oc-scene{transform:translate(-50%,-40%) scale(.72)}

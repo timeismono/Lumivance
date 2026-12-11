@@ -43,6 +43,13 @@ class IdentityExperienceActivity : FragmentActivity() {
     private var enteredApp = false
     private var backCallbackInstalled = false
     private val bootstrapIo = Executors.newSingleThreadExecutor()
+    // Orbit Cinematic 4.2 splash gate: animation and identity bootstrap run
+    // in parallel; navigation happens only when BOTH have finished.
+    private var splashGateActive = false
+    private var splashFinished = false
+    private var splashBootstrapResult: String? = null // enter | welcome | error
+    private var splashBootstrapRunning = false
+    private var splashBootstrapGeneration = 0
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -85,6 +92,9 @@ class IdentityExperienceActivity : FragmentActivity() {
             },
             appContext = applicationContext,
         )
+        bridge.onSplashEvent = { event ->
+            runOnUiThread { onSplashEvent(event) }
+        }
         bridge.onBiometricUnlock = { cb ->
             runOnUiThread {
                 LocalBiometricGate.prompt(this) { ok, msg ->
@@ -117,6 +127,19 @@ class IdentityExperienceActivity : FragmentActivity() {
 
         val forceShow = intent?.getBooleanExtra(EXTRA_FORCE_SHOW, false) == true
         window.decorView.postDelayed({ keepSplash = false }, 2000)
+        // Orbit Cinematic: ordinary cold start plays the 3.8s brand animation
+        // while identity/service checks run in parallel. In-app returns
+        // (forceShow/stay/route), process restore and LocalLock skip it —
+        // security gates are never delayed behind decoration.
+        val stayOnIdentity = forceShow ||
+            intent?.getBooleanExtra(EXTRA_STAY_ON_IDENTITY, false) == true ||
+            intent?.getStringExtra(EXTRA_ROUTE) != null
+        if (savedInstanceState == null && !stayOnIdentity && !localLock.requiresPrompt()) {
+            splashGateActive = true
+            mountWebUi(splash = true)
+            startSplashBootstrap()
+            return
+        }
         if (!forceShow && onboarding.onboardingCompleted && sessionStore.read() != null) {
             bootstrapIo.execute {
                 val ok = bridge.ensureSessionFresh()
@@ -142,6 +165,88 @@ class IdentityExperienceActivity : FragmentActivity() {
                     null,
                 )
             }, 400)
+        }
+    }
+
+    private fun startSplashBootstrap() {
+        if (splashBootstrapRunning) return
+        if (!(onboarding.onboardingCompleted && sessionStore.read() != null)) {
+            // First use / no session: welcome is the target. Warm the service
+            // connection in parallel without blocking the transition.
+            splashBootstrapResult = "welcome"
+            bootstrapIo.execute {
+                runCatching { IdentityApi(ServiceConnection.baseUrl).capabilities() }
+            }
+            resolveSplashGate()
+            return
+        }
+        splashBootstrapRunning = true
+        val generation = ++splashBootstrapGeneration
+        bootstrapIo.execute {
+            val result = try {
+                val ok = bridge.ensureSessionFresh()
+                if (ok && sessionStore.read() != null) "enter" else "welcome"
+            } catch (e: Exception) {
+                "error"
+            }
+            runOnUiThread {
+                if (generation != splashBootstrapGeneration) return@runOnUiThread
+                splashBootstrapRunning = false
+                splashBootstrapResult = result
+                resolveSplashGate()
+            }
+        }
+    }
+
+    private fun onSplashEvent(event: String) {
+        when (event) {
+            "splashDone" -> {
+                splashFinished = true
+                resolveSplashGate()
+            }
+            "splashRetry" -> {
+                if (splashGateActive && !splashBootstrapRunning) {
+                    splashBootstrapResult = null
+                    startSplashBootstrap()
+                }
+            }
+            "splashWelcome" -> {
+                // User chose welcome from the waiting state; a late bootstrap
+                // result must not yank them into the app afterwards.
+                splashGateActive = false
+                splashBootstrapGeneration++
+                splashBootstrapResult = null
+            }
+        }
+    }
+
+    private fun resolveSplashGate() {
+        if (!splashGateActive || !splashFinished) return
+        val result = splashBootstrapResult ?: return // still checking; Web shows waiting state
+        if (result == "error") {
+            // Explicit failure surface with retry/welcome — never loop the
+            // animation to mask a failed startup. Gate stays open for retry.
+            webView?.evaluateJavascript(
+                "try{if(window.__orbitResolve)window.__orbitResolve('error');}catch(e){}",
+                null,
+            )
+            return
+        }
+        splashGateActive = false
+        keepSplash = false
+        if (result == "enter") {
+            if (localLock.requiresPrompt()) {
+                webView?.evaluateJavascript(
+                    "try{if(window.__orbitResolve)window.__orbitResolve('lock');}catch(e){}",
+                    null,
+                )
+            }
+            maybeEnterApp("skip")
+        } else {
+            webView?.evaluateJavascript(
+                "try{if(window.__orbitResolve)window.__orbitResolve('welcome');}catch(e){}",
+                null,
+            )
         }
     }
 
@@ -177,7 +282,7 @@ class IdentityExperienceActivity : FragmentActivity() {
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun mountWebUi() {
+    private fun mountWebUi(splash: Boolean = false) {
         webView?.apply {
             stopLoading()
             destroy()
@@ -253,7 +358,7 @@ class IdentityExperienceActivity : FragmentActivity() {
                     val w = webView
                     if (w != null) {
                         w.evaluateJavascript(
-                            "try{if(window.route==='welcome'){false}else if(typeof window.__identityGo==='function'){window.__identityGo(window.route==='intro'?'welcome':window.route==='code'?'email':window.route==='email'||window.route==='guest'||window.route==='methods'||window.route==='recovery'?'welcome':'welcome');true}else{false}}catch(e){false}",
+                            "try{if(window.__orbitSplashActive){window.__orbitSkip();true}else if(window.route==='welcome'){false}else if(typeof window.__identityGo==='function'){window.__identityGo(window.route==='intro'?'welcome':window.route==='code'?'email':window.route==='email'||window.route==='guest'||window.route==='methods'||window.route==='recovery'?'welcome':'welcome');true}else{false}}catch(e){false}",
                         ) { result ->
                             if (result == "false" || result == "null") {
                                 if (w.canGoBack()) w.goBack() else finish()
@@ -273,6 +378,7 @@ class IdentityExperienceActivity : FragmentActivity() {
         val large = intent?.getBooleanExtra(EXTRA_LARGE, false) == true
         val q = buildString {
             val parts = mutableListOf<String>()
+            if (splash) parts += "splash=1"
             if (route != null) parts += "route=$route"
             if (theme != null) parts += "theme=$theme"
             if (reduce) parts += "reduce=1"

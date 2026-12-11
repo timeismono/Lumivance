@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Lumivance" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:statusBarColor">#102A30</item>
-        <item name="android:navigationBarColor">#102A30</item>
-        <item name="android:windowBackground">#102A30</item>
+        <item name="android:statusBarColor">#123E36</item>
+        <item name="android:navigationBarColor">#123E36</item>
+        <item name="android:windowBackground">#123E36</item>
     </style>
 
     <style name="Theme.Lumivance.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">#102A30</item>
+        <item name="windowSplashScreenBackground">#123E36</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_lumi_mark</item>
         <item name="postSplashScreenTheme">@style/Theme.Lumivance</item>
     </style>
