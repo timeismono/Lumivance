@@ -1,5 +1,6 @@
 package com.lumivance.app.hybrid
 
+import com.lumivance.app.data.LocalAlbumStore
 import com.lumivance.app.data.LocalExperienceStore
 import com.lumivance.app.data.LocalHomeStore
 import com.lumivance.app.data.LocalLifeStore
@@ -25,6 +26,7 @@ import java.util.Locale
  */
 object ShellProjections {
     private const val MAX = 40
+    private const val ALBUM_MAX = 200
 
     fun today(
         lifeStore: LocalLifeStore,
@@ -204,6 +206,7 @@ object ShellProjections {
     fun memory(
         personal: LocalPersonalStore,
         memory: LocalMemoryStore,
+        albumStore: LocalAlbumStore? = null,
     ): JSONObject {
         val diaries = JSONArray()
         personal.listDiaries().take(MAX).forEach { d ->
@@ -215,15 +218,23 @@ object ShellProjections {
                     .put("kind", "user_diary"),
             )
         }
+        // Real device-local photos only. Legacy album metadata hints (no
+        // bitmap behind them) are no longer projected as if they were photos.
+        // URLs resolve through AlbumAssetHandler for the current space only;
+        // no base64 and no file/content URIs cross into the Web layer.
         val album = JSONArray()
-        personal.listAlbum().take(MAX).forEach { a ->
+        albumStore?.list()?.take(ALBUM_MAX)?.forEach { p ->
             album.put(
                 JSONObject()
-                    .put("id", a.id)
-                    .put("caption", a.caption)
-                    .put("localUriHint", a.localUriHint)
-                    .put("kind", "album_meta")
-                    .put("note", "非用户真实照片位图；仅元数据提示"),
+                    .put("id", p.id)
+                    .put("caption", p.name)
+                    .put("createdAt", p.createdAt)
+                    .put("width", p.width)
+                    .put("height", p.height)
+                    .put("size", p.size)
+                    .put("thumbUrl", "/album/${p.id}/thumb.jpg")
+                    .put("fullUrl", "/album/${p.id}/full.jpg")
+                    .put("kind", "album_photo"),
             )
         }
         val longTerm = JSONArray()

@@ -110,6 +110,13 @@ object HostBridgeSchema {
                 mime.length <= 80
             }
             "clearAttachment" -> true
+            "album" -> when (json.optString("action")) {
+                "pick" -> json.length() <= 3
+                "delete" -> runCatching {
+                    java.util.UUID.fromString(json.getString("id")).toString() == json.getString("id")
+                }.getOrDefault(false)
+                else -> false
+            }
             "audioDiag" -> {
                 val action = json.optString("action", "query")
                 action in AUDIO_DIAG_ACTIONS &&

@@ -28,6 +28,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.lumivance.app.data.ServiceConnection
 import com.lumivance.app.MainActivity
+import com.lumivance.app.data.LocalAlbumStore
 import com.lumivance.app.data.LocalExperienceStore
 import com.lumivance.app.data.LocalHomeStore
 import com.lumivance.app.data.LocalLifeStore
@@ -39,6 +40,7 @@ import com.lumivance.app.identity.LocalLockStore
 import com.lumivance.app.identity.OnboardingStore
 import com.lumivance.app.identity.SecureSessionStore
 import org.json.JSONObject
+import java.io.File
 import java.util.UUID
 
 /**
@@ -51,6 +53,7 @@ class HybridActivity : ComponentActivity() {
     private var openedSpace: String? = null
     private lateinit var lifeStore: LocalLifeStore
     private lateinit var personalStore: LocalPersonalStore
+    private lateinit var albumStore: LocalAlbumStore
     private lateinit var pendingStore: PendingCapabilityStore
     private lateinit var executor: CapabilityExecutor
     private lateinit var voice: VoiceSessionController
@@ -142,6 +145,51 @@ class HybridActivity : ComponentActivity() {
             }
         }
 
+    // Album import is separate from the assistant attachment picker so the
+    // two flows can never consume each other's result. Photos stay on-device.
+    private val albumPicker =
+        registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
+            if (uris.isEmpty()) {
+                pushHostEvent(
+                    JSONObject()
+                        .put("type", "album")
+                        .put("ok", false)
+                        .put("code", "cancelled"),
+                )
+                return@registerForActivityResult
+            }
+            if (!::albumStore.isInitialized) return@registerForActivityResult
+            val picked = uris.take(LocalAlbumStore.MAX_PICK)
+            val skipped = uris.size - picked.size
+            Thread {
+                var imported = 0
+                val errors = org.json.JSONArray()
+                picked.forEach { uri ->
+                    when (val result = albumStore.import(contentResolver, uri)) {
+                        is LocalAlbumStore.ImportResult.Ok -> imported++
+                        is LocalAlbumStore.ImportResult.Err ->
+                            errors.put(JSONObject().put("code", result.code).put("message", result.message))
+                    }
+                }
+                runOnUiThread {
+                    pushHostEvent(
+                        JSONObject()
+                            .put("type", "album")
+                            .put("ok", imported > 0)
+                            .put("status", "imported")
+                            .put("imported", imported)
+                            .put("skipped", skipped)
+                            .put("errors", errors),
+                    )
+                    if (imported > 0) {
+                        pushHostEvent(
+                            JSONObject().put("type", "projectionDirty").put("resource", "memory"),
+                        )
+                    }
+                }
+            }.start()
+        }
+
     private val micPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted && pendingVoiceAfterPermission) {
@@ -199,6 +247,13 @@ class HybridActivity : ComponentActivity() {
         }
         lifeStore = LocalLifeStore(contentContext)
         personalStore = LocalPersonalStore(contentContext)
+        // Per-space private directory; digest key mirrors the prefs isolation above.
+        albumStore = LocalAlbumStore(
+            File(
+                File(applicationContext.filesDir, "album"),
+                LocalAlbumStore.spaceKey(session.source, session.userId, session.spaceId),
+            ),
+        )
         pendingStore = PendingCapabilityStore(contentContext)
         executor = CapabilityExecutor(lifeStore, personalStore)
         localLock = LocalLockStore(applicationContext)
@@ -322,6 +377,12 @@ class HybridActivity : ComponentActivity() {
                     attachmentPicker.launch(types)
                 }
             },
+            albumStore = albumStore,
+            onPickAlbum = {
+                runOnUiThread {
+                    albumPicker.launch(arrayOf("image/jpeg", "image/png", "image/webp", "image/gif"))
+                }
+            },
         )
 
         val root = FrameLayout(this)
@@ -335,6 +396,7 @@ class HybridActivity : ComponentActivity() {
 
         val assetLoader = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .addPathHandler("/album/", AlbumAssetHandler(albumStore))
             .build()
 
         val wv = WebView(this).also { webView = it }

@@ -379,6 +379,56 @@
     }, 50);
   }
 
+  /* Album photo preview: full-screen LL4 overlay (.modal so system back
+     closes it first via lumiBack). Delete is a two-step inline confirm. */
+  function albumPreview(photo) {
+    var existing = document.getElementById("u02albumPreview");
+    if (existing) existing.remove();
+    var wrap = document.createElement("div");
+    wrap.id = "u02albumPreview";
+    wrap.className = "modal q-photomodal";
+    var dateLabel = "";
+    if (photo.createdAt) {
+      var d = new Date(photo.createdAt);
+      if (!isNaN(d)) dateLabel = d.getFullYear() + " 年 " + (d.getMonth() + 1) + " 月 " + d.getDate() + " 日";
+    }
+    wrap.innerHTML =
+      '<div class="q-photopreview" role="dialog" aria-modal="true" aria-label="照片预览">' +
+      '<div class="q-phototop"><div class="q-photometa"><b>' + esc(photo.caption || "照片") + "</b>" +
+      (dateLabel ? "<small>" + esc(dateLabel) + "</small>" : "") + "</div>" +
+      '<button class="iconbtn q-photoclose" data-album="close" aria-label="关闭预览">' + ic("x") + "</button></div>" +
+      '<div class="q-photostage"><img src="' + esc(photo.fullUrl || photo.thumbUrl) + '" alt="' + esc(photo.caption || "照片") + '"></div>' +
+      '<div class="q-photoactions">' +
+      '<button class="secondary" data-album="close">关闭</button>' +
+      '<button class="q-photodelete" data-album="delete">' + ic("trash") + "删除照片</button>" +
+      "</div></div>";
+    mountInPhone(wrap);
+    var confirming = false;
+    wrap.addEventListener("click", function (ev) {
+      var btn = ev.target.closest ? ev.target.closest("[data-album]") : null;
+      var act = btn ? btn.getAttribute("data-album") : null;
+      if (act === "close" || ev.target === wrap) { wrap.remove(); return; }
+      if (act === "delete") {
+        if (!confirming) {
+          confirming = true;
+          btn.classList.add("confirming");
+          btn.textContent = "确认删除？文件将从本机移除";
+          return;
+        }
+        btn.disabled = true;
+        post({ type: "album", action: "delete", id: photo.id }, function (res) {
+          if (res && res.ok) {
+            wrap.remove();
+            toast("已删除照片");
+          } else {
+            btn.disabled = false;
+            toast("删除失败，照片未移除");
+          }
+        });
+      }
+    });
+  }
+
   function ingestProjection(res) {
     if (!(res && res.resource)) return;
     proj[res.resource] = res;
@@ -709,10 +759,14 @@
     var monthLabel = ["一","二","三","四","五","六","七","八","九","十","十一","十二"][now.getMonth()] + "月 · " + now.getFullYear();
     var extra = "";
     if (memoryTab === "相册") {
-      var album = M.album || [];
-      extra = '<div class="q-section">' + qSec("相册") + (album.length
-        ? '<div class="gallery">' + album.map(function (a) { return '<div class="photo small"><span>' + esc(a.caption || a.localUriHint || "条目") + "</span></div>"; }).join("") + "</div>"
-        : '<div class="q-empty"><h3>还没有相册元数据</h3><p>原型插画不会冒充你的真实照片。</p></div>') + "</div>";
+      var album = (M.album || []).filter(function (a) { return a && a.thumbUrl; });
+      var uploadBtn = '<button class="q-button q-album-upload" data-u02="album-upload">' + ic("image") + "上传照片</button>";
+      extra = '<div class="q-section">' + qSec("相册", album.length ? album.length + " 张 · 仅存本机" : "仅存本机", "") + (album.length
+        ? '<div class="q-albumgrid">' + album.map(function (a) {
+            return '<button class="q-photo" data-u02="album-open" data-id="' + esc(a.id) + '" aria-label="查看照片 ' + esc(a.caption || "") + '"><img src="' + esc(a.thumbUrl) + '" alt="' + esc(a.caption || "照片") + '" loading="lazy"></button>';
+          }).join("") + "</div>" + uploadBtn +
+          '<p class="q-micro q-album-note">照片只保存在这台设备上，不会自动发给 AI。</p>'
+        : '<div class="q-empty q-album-empty"><h3>还没有照片</h3><p>把值得留下的日子放进来。照片只保存在这台设备上，不会自动发给 AI。</p>' + uploadBtn + "</div>") + "</div>";
     } else if (memoryTab === "时间轴") {
       var lt = M.longTerm || [];
       extra = '<div class="q-section">' + qSec("AI 长期记忆") + (M.longTermEnabled
@@ -1374,6 +1428,17 @@
         } else if (act === "memory-tab") {
           memoryTab = el.getAttribute("data-tab") || "日记";
           safeRender(false);
+        } else if (act === "album-upload") {
+          post({ type: "album", action: "pick" }, function (res) {
+            if (!res || res.ok === false) toast("未打开相册选择器");
+          });
+        } else if (act === "album-open") {
+          var albumItems = (proj.memory && proj.memory.album) || [];
+          var photo = null;
+          for (var ai = 0; ai < albumItems.length; ai++) {
+            if (albumItems[ai].id === el.getAttribute("data-id")) photo = albumItems[ai];
+          }
+          if (photo) albumPreview(photo);
         } else if (act === "diary-new") {
           diarySheet(function (entry) {
             if (!entry) return;
@@ -2264,6 +2329,19 @@
         } else {
           safeRender(false);
         }
+      }
+    }
+    if (evt.type === "album") {
+      if (evt.status === "imported") {
+        var errs = evt.errors || [];
+        if (evt.imported > 0) {
+          toast("已添加 " + evt.imported + " 张照片到相册" +
+            (evt.skipped ? "（一次最多 9 张，其余未导入）" : ""));
+        }
+        if (errs.length) toast(errs[0].message || "有照片未能导入");
+        if (!evt.imported && !errs.length) toast("没有导入照片");
+      } else if (evt.code === "cancelled") {
+        toast("已取消选择照片");
       }
     }
     if (evt.type === "attachment") {

@@ -226,4 +226,19 @@ class HostBridgeSchemaTest {
             ),
         )
     }
+    @Test
+    fun albumActionsAreStrictlyValidated() {
+        assertTrue(HostBridgeSchema.validate("album", JSONObject().put("action", "pick")))
+        val id = java.util.UUID.randomUUID().toString()
+        assertTrue(
+            HostBridgeSchema.validate("album", JSONObject().put("action", "delete").put("id", id)),
+        )
+        assertFalse(
+            HostBridgeSchema.validate(
+                "album",
+                JSONObject().put("action", "delete").put("id", "../../index"),
+            ),
+        )
+        assertFalse(HostBridgeSchema.validate("album", JSONObject().put("action", "uploadAll")))
+    }
 }

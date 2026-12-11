@@ -255,3 +255,44 @@ versionCode 37（覆盖 36），界面版本标记 `LL4-20261211-g02-sheetfix`�
 导航回归 `tools/ll4-nav-test.mjs` 43 项全过；packages 三组测试 exit 0；
 JS 语法通过。Android 单测/APK 本机无 JDK 未跑，BLOCKED，所有者
 Windows 重构建覆盖安装后 MuMu 复验写日记弹窗。
+
+## G02 相册上传照片（2026-12-11，所有者确认要做）
+
+功能：记忆页「相册」标签新增真实上传——LL4 空状态与网格下方均有
+「上传照片」入口（≥52px），点开系统多选文档选择器（OpenMultipleDocuments，
+仅 image/jpeg|png|webp|gif，一次最多导入 9 张）；缩略图三列网格（16px
+圆角、方形裁切），点开全屏 LL4 预览（深绿遮罩、文件名+日期、关闭），
+预览内删除为两步确认（删除照片→确认删除），真实删除索引与文件；系统
+返回键先关预览（.modal + lumiBack）。助手页附件选择器与相册选择器是
+两个独立 launcher，互不消费结果。
+
+存储方案：设备本地私有存储，不走服务端。理由：云同步 NOT_IMPLEMENTED，
+照片不出设备符合隐私定位与 AGENTS.md「禁止默认上传私人相册」红线。
+照片存 `filesDir/album/<spaceKey>/`（index.json + `<uuid>-full.jpg` +
+`<uuid>-thumb.jpg`），导入时重编码 JPEG（最长边 2048、缩略图 480），
+顺带剥离 EXIF/GPS；投影只给 `/album/<uuid>/thumb|full.jpg` 相对 URL，
+由 AlbumAssetHandler 在 appassets 域 serving，不把 base64 塞进投影 JSON，
+不暴露 file://content:// URI。旧 album 元数据提示（无位图）不再投影
+冒充照片（原 prefs 数据未删）。
+
+隔离与限制：spaceKey 为 SHA-256(userId:spaceId) 摘要（local_offline 用
+固定键，与 HybridActivity 的 SharedPreferences 隔离规则一致），换身份
+目录不同，列表/serving/删除都只认当前空间索引，UUID 严格校验防路径
+穿越。单张 ≤15MB、≤5000 万像素、仅 JPG/PNG/WebP/GIF（GIF 存静态首帧，
+HEIC 等无法解码格式明确报错）、相册上限 500 张，超限均有中文提示。
+相册照片不自动发给 AI，图像理解 BLOCKED 事实不变。版本升至
+`1.0.0-g02.4` / versionCode 39，界面标记 `LL4-20261211-g02-album`。
+阶段仍 **PARTIAL**，paymentsEnabled=false，NO_GO_PUBLIC 未变。
+
+验证：`tools/ll4-album-test.mjs` 无头浏览器真实点击 20 项全过（mock
+host 注入隔离测试图片，模拟原生 imported+projectionDirty 事件）——
+空状态→上传→2 张缩略图网格→预览→返回先关预览→两步删除→删空恢复
+空状态、助手附件回归（pickAttachment + BLOCKED 提示）、320/360/390/430
+无横向溢出；截图 `evidence/g02-album/`。导航回归 43 项、sheet 回归
+21 项全过（nav 测试点击句柄改为选择器点击，修重渲染 detach 脆弱性）；
+packages 三组测试 exit 0；JS 语法通过。新增 Android 单测
+LocalAlbumStoreTest（隔离键/尺寸缩放/穿越拒绝/双空间互不可见与删除）
+与 HostBridgeSchemaTest album 校验，本机无 JDK 未运行，BLOCKED。
+原生 picker、真实文件落盘与重启持久化本机无 MuMu 无法实测，BLOCKED，
+所有者 MuMu 验证：导入图片到 MuMu→记忆/相册上传→杀进程重启照片还在
+→预览删除→换访客/身份看不到原照片。

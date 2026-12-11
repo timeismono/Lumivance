@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.lumivance.app.data.ServiceConnection
 import com.lumivance.app.data.ChatApi
+import com.lumivance.app.data.LocalAlbumStore
 import com.lumivance.app.data.LocalExperienceStore
 import com.lumivance.app.data.LocalHomeStore
 import com.lumivance.app.data.LocalLifeStore
@@ -53,6 +54,8 @@ class HostBridge(
     private val onHostEvent: (JSONObject) -> Unit = {},
     private val onPageChanged: (String) -> Unit = {},
     private val onPickAttachment: ((mime: String) -> Unit)? = null,
+    private val albumStore: LocalAlbumStore? = null,
+    private val onPickAlbum: (() -> Unit)? = null,
 ) {
     private val io = Executors.newSingleThreadExecutor()
     @Volatile private var chatSessionId: String? = null
@@ -252,6 +255,38 @@ class HostBridge(
                     picker.invoke(mime)
                 }
             }
+            "album" -> {
+                // Device-local album only. Photos are never sent to the AI;
+                // image understanding remains BLOCKED.
+                when (json.optString("action")) {
+                    "pick" -> {
+                        val picker = onPickAlbum
+                        if (picker == null || albumStore == null) {
+                            reply(JSONObject().put("type", "album").put("ok", false)
+                                .put("code", "PICKER_UNAVAILABLE").toString())
+                        } else {
+                            audit("ok", type, "pick")
+                            reply(JSONObject().put("type", "album").put("ok", true)
+                                .put("status", "opening_picker").toString())
+                            picker.invoke()
+                        }
+                    }
+                    "delete" -> {
+                        val id = json.optString("id")
+                        val deleted = albumStore?.delete(id) ?: false
+                        audit(if (deleted) "ok" else "reject", type, "delete")
+                        if (deleted) {
+                            onHostEvent(JSONObject().put("type", "projectionDirty")
+                                .put("resource", "memory"))
+                        }
+                        reply(JSONObject().put("type", "album").put("ok", deleted)
+                            .put("deleted", deleted)
+                            .put("code", if (deleted) JSONObject.NULL else "not_found")
+                            .toString())
+                    }
+                    else -> reply(error("action_not_allowed"))
+                }
+            }
             "clearAttachment" -> {
                 pendingAttachment = null
                 reply(JSONObject().put("type", "attachment").put("ok", true).put("cleared", true).toString())
@@ -335,7 +370,7 @@ class HostBridge(
             "life" -> mergeServerModules(
                 ShellProjections.life(lifeStore, homeStore, sensitiveStore, modulesStore, personalStore),
             )
-            "memory" -> ShellProjections.memory(personalStore, memoryStore)
+            "memory" -> ShellProjections.memory(personalStore, memoryStore, albumStore)
             "me" -> ShellProjections.me(session, onboardingStore, localLockStore, experienceStore)
             "experience" -> ShellProjections.experience(experienceStore)
             "agent", "approvals", "studio", "automation" -> projectServerResource(resource)
@@ -1338,6 +1373,7 @@ class HostBridge(
             "openConnectionSettings",
             "openModelSettings",
             "pickAttachment",
+            "album",
             "clearAttachment",
             "audioDiag",
             "agent",

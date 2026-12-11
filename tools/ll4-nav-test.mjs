@@ -85,9 +85,12 @@ function check(name, actual, expected) {
 const cur = () => page.evaluate(() => state.page);
 const stack = () => page.evaluate(() => window.__ll4NavStack());
 async function click(sel) {
-  const el = await page.$(sel);
-  if (!el) throw new Error("missing element " + sel + " on page " + (await cur()));
-  await el.click();
+  // Selector click (re-queries): element handles detach when the shell
+  // re-renders between query and click.
+  await page.waitForSelector(sel, { timeout: 5000 }).catch(async () => {
+    throw new Error("missing element " + sel + " on page " + (await cur()));
+  });
+  await page.click(sel);
   await page.waitForTimeout(250);
 }
 const nav = (p) => click('#nav [data-go="' + p + '"]');
