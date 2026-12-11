@@ -128,6 +128,14 @@ const browser = await chromium.launch({ executablePath: exe, args: ["--no-sandbo
   const report = [];
   for (const [name, impl] of routes) {
     await page.evaluate((r) => { if (typeof goTo === "function") goTo(r); }, impl);
+    if (name === "module") {
+      await page.evaluate(() => { if (typeof goTo === "function") goTo("life"); });
+      await page.waitForTimeout(300);
+      await page.evaluate(() => {
+        const b = document.querySelector('[data-module="test-module"]');
+        if (b) b.click();
+      });
+    }
     await page.waitForTimeout(500);
     if (name === "model") {
       await page.evaluate(() => {

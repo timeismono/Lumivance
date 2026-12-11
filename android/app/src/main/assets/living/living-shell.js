@@ -779,8 +779,8 @@
       '<div class="q-section"><div class="q-card"><div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:13px">Today 首页布局</b><span class="q-badge">即时预览</span></div><div class="q-divider"></div>' +
       comps.map(function (c, i) {
         return '<div class="q-layoutitem"><span class="q-micro">' + String(i + 1).padStart(2, "0") + '</span><span style="flex:1">' + esc(c.label || c.id) +
-          '</span><button class="q-mini" data-u06="layout-up" data-id="' + esc(c.id) + '" aria-label="上移"' + (i === 0 ? " disabled" : "") + ">" + ic("arrow") +
-          '</button><button class="q-mini" data-u06="layout-down" data-id="' + esc(c.id) + '" aria-label="下移"' + (i === comps.length - 1 ? " disabled" : "") + ">" + ic("arrow") +
+          '</span><button class="q-mini" data-u06="layout-up" data-id="' + esc(c.id) + '" aria-label="上移" style="transform:rotate(-90deg)"' + (i === 0 ? " disabled" : "") + ">" + ic("arrow") +
+          '</button><button class="q-mini" data-u06="layout-down" data-id="' + esc(c.id) + '" aria-label="下移" style="transform:rotate(90deg)"' + (i === comps.length - 1 ? " disabled" : "") + ">" + ic("arrow") +
           '</button><button class="q-switch' + (c.hidden ? "" : " on") + '" data-u06="layout-hide" data-id="' + esc(c.id) + '" role="switch" aria-checked="' + (c.hidden ? "false" : "true") + '" aria-label="显示"><i></i></button></div>';
       }).join("") + "</div></div>" +
       '<div class="q-section"><div class="q-card"><div style="display:flex;align-items:center;gap:10px"><span class="q-liico">' + ic("chat") + '</span><b style="font-size:13px">让 Lumi 帮你设计</b></div>' +
@@ -989,7 +989,7 @@
       body = rows;
     }
     return (
-      qHead("LUMI / MODEL SERVICE", "选择你的智能。", "你可以使用自己的模型服务。费用与数据范围以你配置的服务商为准；密钥不会出现在本页。") +
+      qHead("LUMI / MODEL SERVICE", "选择你的智能。", "你可以使用自己的模型服务。") +
       '<div class="q-section">' +
       body +
       '<div style="margin-top:14px;display:flex;gap:8px">' +
@@ -1009,12 +1009,7 @@
       '<div class="q-listitem"><span class="q-liico">' + ic("chat") + '</span><span><b>' +
       esc(p.label || p.id || "provider") +
       "</b><small>" +
-      esc(p.kind || "") +
-      (isSystem ? " · system" : "") +
-      " · " +
-      esc(p.baseUrl || "") +
-      " · hasApiKey=" +
-      (p.hasApiKey ? "true" : "false") +
+      esc(p.kind || "模型服务") + (isSystem ? " · 系统默认" : "") +
       (p.enabled === false ? " · disabled" : "") +
       '</small></span><span class="q-tail"><span class="q-badge' + (p.hasApiKey ? "" : " warm") + '">' + (p.hasApiKey ? "已连接" : "未连接") + "</span></span></div>"
     );
@@ -2822,7 +2817,7 @@
       return (
         qHead("STUDIO / CREATE", "想要的功能，<br>自己创造。", "你描述生活，Lumi 帮你把想法变成工具。") +
         '<div class="q-hero q-studiohero"><div class="q-tag"><span class="q-dot"></span>LUMI STUDIO / 01</div><h2>从一个小想法，<br>开始。</h2><p>记录、统计、管理。<br>为你自己的生活设计。</p><div class="q-orbwrap">' + qOrb() + "</div></div>" +
-        '<div class="q-section">' + renderStudioWorkbench() + "</div>"
+        '<div class="q-section">' + String(renderStudioWorkbench()).replace(/<div class="eyebrow">[^<]*<\/div>/,"").replace(/<h1[^>]*>[\s\S]*?<\/h1>/,"") + "</div>"
       );
     };
     renderers.designStudio = function () { return qWrap("PERSONAL DESIGN", "界面设计。", "颜色、主题与预览；确认后才应用。", renderDesignStudio()); };

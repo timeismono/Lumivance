@@ -5,7 +5,7 @@
    into the app. Touch targets raised to >=48px (prototype iconbtn 44 / pill 40);
    that is the one deliberate deviation, for accessibility. */
 .phone{
-  --bg:#f8f7f1;--paper:#fffefa;--surface:#fffefa;--ink:#192d27;--muted:#75827a;
+  --bg:#f8f7f1;--paper:#fffefa;--surface:#fffefa;--ink:#192d27;--muted:#66756b; /* deepened from prototype #75827a: contrast 3.74 -> 4.53 on bg */
   --line:#e3e5db;--accent:#28594a;--soft:#e8eee4;--hero:#183b34;--hero2:#102c28;
   --glow:#b5dfc7;--gold:#d4b984;--nav:#fffefa;--shadow:rgba(35,59,40,.06);
   background:var(--bg);color:var(--ink);
@@ -227,7 +227,7 @@
 .q-palettegrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .q-themechoice{border:1px solid var(--line);background:var(--paper);border-radius:17px;padding:9px;text-align:left;color:var(--ink)}
 .q-themechoice.selected{outline:2px solid var(--accent);outline-offset:1px}
-.q-themechoice .q-sample{height:76px;border-radius:10px;padding:9px;position:relative;overflow:hidden}
+.q-themechoice .q-sample{display:block;height:76px;border-radius:10px;padding:9px;position:relative;overflow:hidden}
 .q-themechoice .q-sample span{display:block;width:45%;height:7px;border-radius:4px;background:currentColor;opacity:.7;margin:3px 0}
 .q-themechoice .q-sample i{display:block;width:100%;height:34px;border-radius:9px;background:currentColor;opacity:.18;margin-top:8px}
 .q-themechoice b{display:block;font-size:12px;margin:8px 4px 2px}
