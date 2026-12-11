@@ -324,6 +324,19 @@ class HybridActivity : ComponentActivity() {
                     }
                 }, "lumi-cloud-asr").apply { isDaemon = true; start() }
             },
+            synthesizeSpeech = { text, callback ->
+                Thread({
+                    val active = SecureSessionStore(applicationContext).read()
+                    if (active == null || active.source != "server" ||
+                        active.accessToken.startsWith("local.")
+                    ) {
+                        callback(null, "服务端朗读需要已登录服务端账号（本地访客无法合成）。请先登录或改用文字。")
+                    } else {
+                        val result = CloudSpeaker.synthesize(active.accessToken, text)
+                        callback(result.audio, result.errorMessage)
+                    }
+                }, "lumi-server-tts").apply { isDaemon = true; start() }
+            },
         )
         audioDiag = AudioDiagnosticController(applicationContext) { evt ->
             runOnUiThread { pushHostEvent(evt) }

@@ -18,6 +18,7 @@ import {
   validateAudio,
 } from './voice-transcribe';
 import { sharedLocalAsr } from './local-asr';
+import { cleanSpeechText, sharedLocalTts, TtsError } from './local-tts';
 
 /**
  * POST /v1/ai/voice/transcribe — cloud ASR fallback for phones without a
@@ -94,6 +95,58 @@ export class VoiceController {
       this.logger.warn(`asr failed code=UNKNOWN elapsedMs=${Date.now() - startedAt}`);
       throw new HttpException(
         { code: 'ASR_UPSTREAM_FAILED', message: '语音转写失败，请稍后重试' },
+        502,
+      );
+    }
+  }
+
+  /**
+   * POST /v1/ai/voice/synthesize — server-side speech synthesis for phones
+   * without a system TTS engine. Authenticated like transcription; audio
+   * is synthesized in memory on the owner's PC and discarded. Audit logs
+   * text length + outcome only, never the text.
+   */
+  @Post('synthesize')
+  async synthesize(
+    @Headers('authorization') authorization: string | undefined,
+    @Req() req: Request,
+  ) {
+    const me = await this.identity.me(authorization);
+    if (!me) throw new UnauthorizedException({ code: 'UNAUTHENTICATED' });
+    const startedAt = Date.now();
+    try {
+      const body = await readBody(req, 64 * 1024);
+      let parsed: { text?: unknown };
+      try {
+        parsed = JSON.parse(body.toString('utf8')) as { text?: unknown };
+      } catch {
+        throw new TtsError('TTS_TEXT_EMPTY', '朗读文本为空', 400);
+      }
+      const text = cleanSpeechText(typeof parsed.text === 'string' ? parsed.text : '');
+      if (!text) throw new TtsError('TTS_TEXT_EMPTY', '朗读文本为空', 400);
+      const result = await sharedLocalTts().synthesize(text);
+      this.logger.log(
+        `tts ok voice=${result.voice} chars=${text.length} bytes=${result.audio.length} elapsedMs=${Date.now() - startedAt}`,
+      );
+      return {
+        ok: true,
+        format: 'mp3',
+        voice: result.voice,
+        audioBase64: result.audio.toString('base64'),
+      };
+    } catch (error) {
+      if (error instanceof TtsError) {
+        this.logger.warn(
+          `tts failed code=${error.code} elapsedMs=${Date.now() - startedAt}`,
+        );
+        throw new HttpException(
+          { code: error.code, message: error.message },
+          error.httpStatus,
+        );
+      }
+      this.logger.warn(`tts failed code=UNKNOWN elapsedMs=${Date.now() - startedAt}`);
+      throw new HttpException(
+        { code: 'TTS_UPSTREAM_FAILED', message: '语音合成失败，请稍后重试' },
         502,
       );
     }

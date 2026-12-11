@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.os.Build
 import android.os.Bundle
@@ -38,6 +39,14 @@ class VoiceSessionController(
      * owner's own Lumivance server, which transcribes locally.
      */
     private val transcribeAudio: ((ByteArray, Long, (String?, String?) -> Unit) -> Unit)? = null,
+    /**
+     * Server-side speech synthesis fallback when the phone has no system
+     * TTS engine. Receives reply text; callback gets (mp3 bytes, null) or
+     * (null, user-readable error). Implemented by the host with the native
+     * session token; synthesis runs on the owner's PC, audio is played
+     * once from cache and deleted.
+     */
+    private val synthesizeSpeech: ((String, (ByteArray?, String?) -> Unit) -> Unit)? = null,
 ) {
     enum class State(val id: String) {
         Idle("idle"),
@@ -66,6 +75,12 @@ class VoiceSessionController(
     private var recordFile: File? = null
     private var recordStartedAt = 0L
     private var transcribing = false
+    private var player: MediaPlayer? = null
+    private var playerFile: File? = null
+    // Generation guards: stale async callbacks/timers from an earlier turn
+    // must never move the state machine of the current turn.
+    private var speakSeq = 0
+    private var turnSeq = 0
 
     /** Fired on the main thread with final ASR transcript (never raw audio). */
     @Volatile
@@ -90,7 +105,7 @@ class VoiceSessionController(
 
     /** Speak assistant reply text when a turn reaches Speaking. */
     fun speak(text: String) {
-        val cleaned = text.trim().take(800)
+        val cleaned = cleanSpeechText(text)
         if (cleaned.isEmpty()) return
         main.post {
             pendingSpeak = cleaned
@@ -129,6 +144,8 @@ class VoiceSessionController(
     private fun stop(): JSONObject {
         sessionActive.set(false)
         pendingSpeak = null
+        speakSeq++
+        turnSeq++
         cancelCloudRecording()
         stopCaptureInternal()
         stopTtsInternal()
@@ -143,6 +160,8 @@ class VoiceSessionController(
     private fun pause(): JSONObject {
         if (state == State.Idle) return snapshot()
         sessionActive.set(false)
+        speakSeq++
+        turnSeq++
         cancelCloudRecording()
         stopCaptureInternal()
         stopTtsInternal()
@@ -310,8 +329,16 @@ class VoiceSessionController(
                 } else {
                     lastAsrUsed = false
                     lastCaption = error ?: "转写失败，请重试"
-                    sessionActive.set(false)
-                    setState(State.Idle, "cloud_transcribe_failed")
+                    val hardSetup = error?.contains("未安装") == true ||
+                        error?.contains("需要已登录") == true
+                    if (sessionActive.get() && !hardSetup) {
+                        main.postDelayed({
+                            if (sessionActive.get()) beginListening("cloud_transcribe_retry")
+                        }, 600)
+                    } else {
+                        sessionActive.set(false)
+                        setState(State.Idle, "cloud_transcribe_failed")
+                    }
                 }
             }
         }
@@ -330,37 +357,118 @@ class VoiceSessionController(
         if (file != null) runCatching { file.delete() }
     }
 
-    private fun beginSpeak(text: String) {
-        if (!sessionActive.get() && state != State.Thinking) {
-            // Allow speak during an active thinking turn only
+    /**
+     * Single turn exit: every terminal path (spoken, TTS unavailable,
+     * synthesis/playback failure, model timeout, cancel) lands here so the
+     * state machine can never stick in THINKING. Listening resumes only
+     * while the user still wants the session.
+     */
+    private fun finishTurn(reason: String) {
+        lastTtsUsed = false
+        smoothedLevel = 0f
+        if (sessionActive.get()) {
+            beginListening(reason)
+        } else {
+            setState(State.Idle, reason)
         }
+    }
+
+    private fun beginSpeak(text: String) {
         stopCaptureInternal()
+        stopTtsInternal()
         lastAsrUsed = false
-        if (!ttsReady || tts == null) {
+        val seq = ++speakSeq
+        if (ttsReady && tts != null) {
+            lastTtsUsed = true
+            lastCaption = text.take(160)
+            setState(State.Speaking, "tts")
+            val id = UUID.randomUUID().toString()
+            val uttered = tts?.speak(text, TextToSpeech.QUEUE_FLUSH, Bundle(), id)
+            if (uttered == null || uttered == TextToSpeech.ERROR) {
+                speakViaServer(text, seq)
+            }
+            return
+        }
+        speakViaServer(text, seq)
+    }
+
+    /** No system TTS engine: synthesize on the owner's PC, play the mp3. */
+    private fun speakViaServer(text: String, seq: Int) {
+        val synthesize = synthesizeSpeech
+        if (synthesize == null) {
             lastTtsUsed = false
-            lastCaption = "识别到内容，但本机 TTS 不可用：$text"
-            setState(State.Thinking, "tts_unavailable")
-            // Degrade: brief hold then resume listening if session still wanted
-            main.postDelayed({
-                if (sessionActive.get()) beginListening("after_tts_unavailable")
-                else {
-                    lastCaption = "语音会话空闲（TTS 不可用）"
-                    setState(State.Idle, "tts_unavailable_idle")
-                }
-            }, 900)
+            lastCaption = text.take(300)
+            finishTurn("tts_unavailable")
             return
         }
         lastTtsUsed = true
-        lastCaption = text.take(120)
-        setState(State.Speaking, "tts")
-        val id = UUID.randomUUID().toString()
-        val uttered = tts?.speak(text, TextToSpeech.QUEUE_FLUSH, Bundle(), id)
-        if (uttered == null || uttered == TextToSpeech.ERROR) {
-            lastTtsUsed = false
-            lastCaption = "TTS 播报失败"
-            if (sessionActive.get()) beginListening("tts_error_retry")
-            else setState(State.Idle, "tts_error")
+        lastCaption = text.take(160)
+        setState(State.Speaking, "server_tts")
+        synthesize(text) { audio, error ->
+            main.post {
+                if (seq != speakSeq) return@post // interrupted / newer turn
+                if (audio != null && audio.isNotEmpty()) {
+                    playServerAudio(audio, text, seq)
+                } else {
+                    lastTtsUsed = false
+                    lastCaption = listOfNotNull(
+                        text.take(160),
+                        error?.let { "（朗读失败：$it）" },
+                    ).joinToString(" ")
+                    finishTurn("server_tts_failed")
+                }
+            }
         }
+    }
+
+    private fun playServerAudio(audio: ByteArray, text: String, seq: Int) {
+        stopPlayerInternal()
+        val file = File(appContext.cacheDir, "lumi-tts-${System.currentTimeMillis()}.mp3")
+        val mp = MediaPlayer()
+        try {
+            file.writeBytes(audio)
+            mp.setDataSource(file.absolutePath)
+            mp.setOnCompletionListener {
+                main.post {
+                    if (seq != speakSeq) return@post
+                    stopPlayerInternal()
+                    finishTurn("server_tts_done")
+                }
+            }
+            mp.setOnErrorListener { _, _, _ ->
+                main.post {
+                    if (seq == speakSeq) {
+                        stopPlayerInternal()
+                        lastCaption = text.take(160)
+                        finishTurn("server_tts_play_error")
+                    }
+                }
+                true
+            }
+            mp.prepare()
+            player = mp
+            playerFile = file
+            lastTtsUsed = true
+            lastCaption = text.take(160)
+            setState(State.Speaking, "server_tts_playing")
+            mp.start()
+        } catch (e: Exception) {
+            runCatching { mp.release() }
+            runCatching { file.delete() }
+            lastCaption = text.take(160)
+            finishTurn("server_tts_play_error")
+        }
+    }
+
+    private fun stopPlayerInternal() {
+        val mp = player
+        player = null
+        if (mp != null) {
+            runCatching { mp.stop() }
+            runCatching { mp.release() }
+        }
+        playerFile?.let { runCatching { it.delete() } }
+        playerFile = null
     }
 
     private val listener = object : RecognitionListener {
@@ -466,26 +574,22 @@ class VoiceSessionController(
         }
         lastCaption = "听到：$text"
         setState(State.Thinking, "asr_final")
+        val turn = ++turnSeq
         val hostWillReply = onFinalTranscript != null
         onFinalTranscript?.invoke(text)
         // Host chat path may take seconds; local echo only if no host callback or timeout.
         val waitMs = if (hostWillReply) 45_000L else 900L
         main.postDelayed({
-            if (state != State.Thinking) return@postDelayed
+            if (turn != turnSeq || state != State.Thinking) return@postDelayed
             val local = pendingSpeak
             pendingSpeak = null
             if (!local.isNullOrBlank()) {
                 beginSpeak(local)
             } else if (hostWillReply) {
                 lastCaption = "已识别：$text（等待模型回复超时，请看字幕或改用文字）"
-                if (sessionActive.get()) beginListening("host_timeout")
-                else setState(State.Idle, "host_timeout")
-            } else if (ttsReady) {
-                beginSpeak("我听到了：$text")
+                finishTurn("host_timeout")
             } else {
-                lastCaption = "已识别：$text（TTS 不可用，请看字幕）"
-                if (sessionActive.get()) beginListening("no_tts_continue")
-                else setState(State.Idle, "recognized_no_tts")
+                beginSpeak("我听到了：$text")
             }
         }, waitMs)
     }
@@ -497,23 +601,16 @@ class VoiceSessionController(
 
         override fun onDone(utteranceId: String?) {
             main.post {
-                lastTtsUsed = false
-                if (sessionActive.get()) {
-                    beginListening("turn_complete")
-                } else {
-                    lastCaption = "语音会话空闲"
-                    setState(State.Idle, "tts_done")
-                }
+                if (!sessionActive.get()) lastCaption = "语音会话空闲"
+                finishTurn("tts_done")
             }
         }
 
         @Deprecated("Deprecated in Java")
         override fun onError(utteranceId: String?) {
             main.post {
-                lastTtsUsed = false
                 lastCaption = "播报出错"
-                if (sessionActive.get()) beginListening("tts_error_continue")
-                else setState(State.Idle, "tts_error")
+                finishTurn("tts_error")
             }
         }
     }
@@ -552,6 +649,7 @@ class VoiceSessionController(
 
     private fun stopTtsInternal() {
         runCatching { tts?.stop() }
+        stopPlayerInternal()
         lastTtsUsed = false
     }
 
@@ -581,8 +679,19 @@ class VoiceSessionController(
             .put("caption", lastCaption)
             .put("asrAvailable", asrAvailable || cloudMode)
             .put("cloudAsr", cloudMode)
-            .put("ttsAvailable", ttsReady)
+            .put("ttsAvailable", ttsReady || synthesizeSpeech != null)
     }
+
+    /** Strip markdown so neither caption nor voice reads symbols aloud. */
+    private fun cleanSpeechText(raw: String): String = raw
+        .replace(Regex("```[\\s\\S]*?```"), " ")
+        .replace(Regex("`([^`]*)`"), "$1")
+        .replace(Regex("!?\\[([^\\]]*)\\]\\([^)]*\\)"), "$1")
+        .replace(Regex("(?m)^\\s*[-*+]\\s+"), "")
+        .replace(Regex("[*_#>|~]"), "")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+        .take(800)
 
     private fun asrErrorMessage(error: Int): String = when (error) {
         SpeechRecognizer.ERROR_AUDIO -> "麦克风音频错误（设备可能无可用麦）"
@@ -606,6 +715,8 @@ class VoiceSessionController(
     fun release() {
         sessionActive.set(false)
         pendingSpeak = null
+        speakSeq++
+        turnSeq++
         cancelCloudRecording()
         stopCaptureInternal()
         stopTtsInternal()

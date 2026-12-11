@@ -42,3 +42,13 @@ LI01资产深度逐项审计、完整5级光学折射材质、相册共享图像
 优先切回保留的G03分支`feature/g03-orbit-cinematic-4.2`，源码基线`9a50281`；不要reset清除他人修改。code54安装code53涉及降级与签名，先在独立测试用户评估，不清空机主数据。完整系统回滚仍按release/ROLLBACK-GUIDE，备份数据库和server/data；本轮不做业务数据库迁移。
 
 MuMu user0未清空；测试使用user10。测试调整旋转/ADB映射并在收尾恢复原设置与原用户，临时测试服务停止；合成测试数据保留而不删除。已有本机3000服务未停止或改配置，server/.env未改写。临时服务停止后user10的内存访客需重新连接，不能当作可持续服务交付。
+
+## 验收返工（2026-12-11 晚，li43.2 / 55）
+
+所有者 OPPO A55 真机验收：卡片展开/返回、触点聚光、草稿保护通过；语音转写与 AI 文本回复已到，但本机 TTS 不可用、状态卡 THINKING、光球仍闪。整体仍 **PARTIAL**。
+
+- 合并 G03 四提交（PyAV 锁定、光球闪烁修复、update-app 一键脚本及加固）进本分支；冲突 4 处按 LI43 交互语义优先手工融合，光球修复完整保留，`scripts/update-app.ps1` 成为正式跟踪文件。版本 `1.0.0-li43.2 / 55`，标记 `LI43-20261211-li43-tts-orb`。
+- 服务端合成 TTS：`POST /v1/ai/voice/synthesize`（会话鉴权、文本上限 800 字、内存转发不落盘、审计只记长度/成败），PC 本机 edge-tts 常驻进程，默认音色 `zh-CN-XiaoxiaoNeural`（env `LUMIVANCE_TTS_VOICE` 可换）。edge-tts 经微软免费语音服务合成，回复文本会发往该服务；无密钥无额度。安装：`powershell -File scripts\install-tts.ps1`（纯 ASCII）。系统 TTS 可用时仍优先；未装引擎时明确文案，不假装朗读。
+- Android：无系统 TTS 时请求服务端合成并 MediaPlayer 播放（缓存文件播后删除），停止/暂停/新一轮打断正确；朗读文本先去 markdown。
+- 状态机：统一 `finishTurn` 收尾，回复到达/播放结束/合成失败/TTS 不可用/模型超时/取消均离开 THINKING；轮次与朗读代际守卫防旧定时器/回调串扰；模型空回复必回调；转写失败（非安装类）恢复聆听重试。
+- 验证（本机）：voice Web 测试全过（含新增 speaking→listening 恢复、合成失败恢复断言）、nav 43、phone、control 全过，packages 三组全过；服务端合成 mock 引擎断言全过（jest 规格已写，本机无 server node_modules 未跑 jest）；sheet 测试 1 项失败（diary sheet closed after submit）在合并前基线 897600d 同样复现，非本次回归。Android 编译本机无 JDK 未运行，真机朗读/闪烁待所有者验收。paymentsEnabled=false，PUBLIC_RELEASE_GATE=NO_GO_PUBLIC 不变。

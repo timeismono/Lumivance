@@ -377,10 +377,12 @@ class HostBridge(
                 if (!ok) failed = err
             })
             val replyText = result.toString().trim()
-            if (replyText.isNotEmpty()) {
-                onReply(replyText)
-            } else if (!failed.isNullOrBlank()) {
-                onReply("抱歉，暂时无法回答：$failed")
+            // Always call back: a silent empty reply left the voice state
+            // machine stuck in THINKING until its watchdog fired.
+            when {
+                replyText.isNotEmpty() -> onReply(replyText)
+                !failed.isNullOrBlank() -> onReply("抱歉，暂时无法回答：$failed")
+                else -> onReply("抱歉，我没有生成回复，请再说一次。")
             }
         }
     }

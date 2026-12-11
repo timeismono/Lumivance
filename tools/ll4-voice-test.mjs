@@ -128,6 +128,42 @@ await page.waitForTimeout(300);
 check("install hint shown", await page.evaluate(() =>
   document.body.textContent.includes("install-asr.ps1")), true);
 
+// Turn recovery (OPPO A55 stuck-THINKING regression): speaking via server
+// TTS, then finishTurn back to listening; a synthesis failure also exits
+// to listening with the reply text visible, never stuck on thinking.
+await page.evaluate(() => {
+  window.__lumivanceOnHostEvent({
+    type: "voiceState", state: "speaking", reason: "server_tts_playing",
+    asr: false, tts: true, audioLevel: 0, cloudAsr: true, ttsAvailable: true,
+    caption: "1 加 1 等于 2。",
+  });
+});
+await page.waitForTimeout(300);
+check("speaking title shown", await page.evaluate(() =>
+  document.body.textContent.includes("我在说")), true);
+await page.evaluate(() => {
+  window.__lumivanceOnHostEvent({
+    type: "voiceState", state: "listening", reason: "server_tts_done",
+    asr: true, tts: false, audioLevel: 0.2, cloudAsr: true, ttsAvailable: true,
+    caption: "我在听…说完点「说完了」",
+  });
+});
+await page.waitForTimeout(300);
+check("recovers to listening after speaking", await page.evaluate(() =>
+  document.body.textContent.includes("我在听") &&
+  !document.body.textContent.includes("想一想")), true);
+await page.evaluate(() => {
+  window.__lumivanceOnHostEvent({
+    type: "voiceState", state: "listening", reason: "server_tts_failed",
+    asr: true, tts: false, audioLevel: 0.2, cloudAsr: true, ttsAvailable: true,
+    caption: "1 加 1 等于 2。 （朗读失败：服务端语音合成引擎未安装）",
+  });
+});
+await page.waitForTimeout(300);
+check("tts failure shows reply and recovers", await page.evaluate(() =>
+  document.body.textContent.includes("朗读失败") &&
+  !document.body.textContent.includes("想一想")), true);
+
 await browser.close();
 console.log(failures ? `VOICE_TEST_FAIL ${failures}` : "VOICE_TEST_ALL_PASS");
 process.exit(failures ? 1 : 0);
