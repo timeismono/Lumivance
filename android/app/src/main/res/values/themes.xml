@@ -7,8 +7,8 @@
     </style>
 
     <style name="Theme.Lumivance.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">#123E36</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_lumi_mark</item>
+        <item name="windowSplashScreenBackground">#0A3833</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_icon</item>
         <item name="postSplashScreenTheme">@style/Theme.Lumivance</item>
     </style>
 </resources>
