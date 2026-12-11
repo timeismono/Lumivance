@@ -2,7 +2,7 @@
    FLIP geometry + WAAPI; no dependency on View Transition or remote scripts. */
 (function (g) {
   'use strict';
-  var active = null, serial = 0, frames = new Map(), origins = new Map();
+  var active = null, serial = 0, frames = new Map(), origins = new Map(), gestureAnimation = null;
   var trigger = null, renderFrame = null, gesture = null, suspended = false, navigating = false;
   var tokens = Object.freeze({ press: 100, release: 160, tab: 220, expand: 360,
     back: 280, sheet: 300, theme: 380, enter: 'cubic-bezier(.18,.8,.22,1)',
@@ -71,7 +71,11 @@
     if (root()) delete root().dataset.liTransition;
     document.dispatchEvent(new CustomEvent('li:transitionend', { detail: { id: a.id } }));
   }
-  function cancel() { serial++; finish(); }
+  function cancel() {
+    serial++; finish();
+    if (gestureAnimation) { gestureAnimation.cancel(); gestureAnimation = null; }
+    if (gesture && screen()) { screen().style.transform = ''; screen().style.borderRadius = ''; gesture = null; }
+  }
   function snapshot(el, rect) {
     var box = document.createElement('div'), clone = el.cloneNode(true);
     box.className = 'li-flight'; box.setAttribute('aria-hidden', 'true'); box.inert = true;
@@ -182,7 +186,7 @@
     } else if (action === 'cancel' || action === 'commit') {
       if (gesture && gesture.enabled && action === 'cancel') {
         var prior = s.style.transform; s.style.transform = ''; s.style.borderRadius = '';
-        if (s.animate) s.animate([{ transform: prior }, { transform: 'none' }], { duration: duration(tokens.release), easing: tokens.spring });
+        if (s.animate) gestureAnimation = s.animate([{ transform: prior }, { transform: 'none' }], { duration: duration(tokens.release), easing: tokens.spring });
       } else { s.style.transform = ''; s.style.borderRadius = ''; }
       gesture = null;
     }
