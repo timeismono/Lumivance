@@ -76,6 +76,33 @@ class IdentityApi(
         return parseSession(json).copy(isNewUser = json.optBoolean("isNewUser", false))
     }
 
+    fun registerWithPassword(
+        account: String,
+        password: String,
+        consentAccepted: Boolean,
+    ): SessionBundle {
+        val json = request(
+            "POST",
+            "/v1/identity/password/register",
+            null,
+            JSONObject()
+                .put("account", account)
+                .put("password", password)
+                .put("consentAccepted", consentAccepted),
+        )
+        return parseSession(json).copy(isNewUser = json.optBoolean("isNewUser", false))
+    }
+
+    fun loginWithPassword(account: String, password: String): SessionBundle {
+        val json = request(
+            "POST",
+            "/v1/identity/password/login",
+            null,
+            JSONObject().put("account", account).put("password", password),
+        )
+        return parseSession(json).copy(isNewUser = json.optBoolean("isNewUser", false))
+    }
+
     fun refresh(refreshToken: String): SessionBundle {
         val json = request(
             "POST",

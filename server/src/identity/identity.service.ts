@@ -25,6 +25,10 @@ import {
 import { generateOtpCode, hashOtpCode, safeEqualHex } from './crypto/tokens';
 import { AuthPolicy } from './policy/auth.policy';
 import { IdentityDbRepository } from './repository/identity.db.repository';
+import {
+  PasswordAccountStore,
+  PasswordStoreError,
+} from './password/password.store';
 
 export type ClientMeta = { ip?: string; userAgent?: string };
 
@@ -32,6 +36,112 @@ export type ClientMeta = { ip?: string; userAgent?: string };
 export class IdentityService {
   private readonly dbRepo = new IdentityDbRepository();
   private readonly email: EmailProvider = createEmailProvider();
+  // Account+password identities live in a local file store so register/
+  // login keep working while Postgres is down (see password.store.ts).
+  private readonly passwordStore = new PasswordAccountStore();
+  private readonly passwordIpHits = new Map<string, number[]>();
+
+  private throttlePasswordIp(kind: 'register' | 'login', ip?: string) {
+    if (!ip) return;
+    const limit =
+      kind === 'register'
+        ? AuthPolicy.passwordRegisterMaxPerIpHour
+        : AuthPolicy.passwordLoginMaxPerIpHour;
+    const key = `${kind}:${ip}`;
+    const now = Date.now();
+    const hits = (this.passwordIpHits.get(key) || []).filter(
+      (t) => now - t < 60 * 60 * 1000,
+    );
+    if (hits.length >= limit) {
+      throw new HttpException(
+        { code: 'RATE_LIMITED', message: '操作过于频繁，请稍后再试', retryAfterSec: 300 },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    hits.push(now);
+    this.passwordIpHits.set(key, hits);
+  }
+
+  private passwordBundleResponse(bundle: ReturnType<PasswordAccountStore['login']>) {
+    return {
+      ok: true,
+      isNewUser: bundle.isNewUser,
+      userId: bundle.userId,
+      spaceId: bundle.spaceId,
+      kind: 'registered' as const,
+      account: bundle.account,
+      accessToken: bundle.accessToken,
+      refreshToken: bundle.refreshToken,
+      expiresAt: bundle.accessExpiresAt,
+      refreshExpiresAt: bundle.refreshExpiresAt,
+      sessionToken: bundle.accessToken,
+      sessionId: bundle.sessionId,
+      durable: true,
+      guestMigration: 'deferred_i03',
+    };
+  }
+
+  private mapPasswordError(e: unknown): never {
+    if (e instanceof PasswordStoreError) {
+      const status =
+        e.code === 'INVALID_CREDENTIALS'
+          ? HttpStatus.UNAUTHORIZED
+          : e.code === 'ACCOUNT_LOCKED'
+            ? HttpStatus.TOO_MANY_REQUESTS
+            : e.code === 'ACCOUNT_TAKEN'
+              ? HttpStatus.CONFLICT
+              : HttpStatus.BAD_REQUEST;
+      throw new HttpException(
+        { code: e.code, message: e.message, retryAfterSec: e.retryAfterSec },
+        status,
+      );
+    }
+    throw e;
+  }
+
+  async registerWithPassword(
+    input: { account: string; password: string; consentAccepted?: boolean },
+    meta: ClientMeta = {},
+  ) {
+    if (!AuthPolicy.providersEnabled.password) {
+      throw new BadRequestException({ code: 'PROVIDER_DISABLED' });
+    }
+    if (input.consentAccepted !== true) {
+      throw new BadRequestException({
+        code: 'CONSENT_REQUIRED',
+        message: '注册需先同意用户协议',
+      });
+    }
+    this.throttlePasswordIp('register', meta.ip);
+    try {
+      const bundle = this.passwordStore.register(
+        { account: input.account || '', password: input.password || '' },
+        { ip: meta.ip, userAgent: meta.userAgent },
+      );
+      return this.passwordBundleResponse(bundle);
+    } catch (e) {
+      this.mapPasswordError(e);
+    }
+  }
+
+  async loginWithPassword(
+    input: { account: string; password: string },
+    meta: ClientMeta = {},
+  ) {
+    if (!AuthPolicy.providersEnabled.password) {
+      throw new BadRequestException({ code: 'PROVIDER_DISABLED' });
+    }
+    this.throttlePasswordIp('login', meta.ip);
+    try {
+      const bundle = this.passwordStore.login(
+        { account: input.account || '', password: input.password || '' },
+        { ip: meta.ip, userAgent: meta.userAgent },
+      );
+      return this.passwordBundleResponse(bundle);
+    } catch (e) {
+      this.mapPasswordError(e);
+    }
+  }
 
   private requireDb() {
     if (!isDatabaseConfigured()) {
@@ -73,6 +183,16 @@ export class IdentityService {
 
   async me(authorization?: string) {
     const token = extractBearer(authorization);
+    const passwordSession = this.passwordStore.resolveAccessToken(token);
+    if (passwordSession) {
+      return {
+        userId: passwordSession.userId,
+        spaceId: passwordSession.spaceId,
+        kind: 'registered' as const,
+        account: passwordSession.account,
+        durable: true,
+      };
+    }
     if (isDatabaseConfigured()) {
       const session = await this.dbRepo.resolveAccessToken(token);
       if (!session) throw new UnauthorizedException({ code: 'AUTH_REQUIRED' });
@@ -97,6 +217,9 @@ export class IdentityService {
 
   async logout(authorization?: string) {
     const token = extractBearer(authorization);
+    if (this.passwordStore.revokeAccessToken(token)) {
+      return { ok: true };
+    }
     if (isDatabaseConfigured()) {
       const ok = await this.dbRepo.revokeAccessToken(token);
       if (!ok) throw new UnauthorizedException({ code: 'AUTH_REQUIRED' });
@@ -110,6 +233,13 @@ export class IdentityService {
 
   async assertSpaceAccess(authorization: string | undefined, spaceId: string) {
     const token = extractBearer(authorization);
+    const passwordSession = this.passwordStore.resolveAccessToken(token);
+    if (passwordSession) {
+      if (!this.passwordStore.canAccessSpace(passwordSession.userId, spaceId)) {
+        throw new ForbiddenException({ code: 'FORBIDDEN' });
+      }
+      return passwordSession;
+    }
     if (isDatabaseConfigured()) {
       const session = await this.dbRepo.resolveAccessToken(token);
       if (!session) throw new UnauthorizedException({ code: 'AUTH_REQUIRED' });
@@ -130,6 +260,7 @@ export class IdentityService {
       ...AuthPolicy.providersEnabled,
       emailProvider: this.email.name,
       durableDatabase: isDatabaseConfigured(),
+      passwordStore: 'local-file',
       publicLaunchHint: 'NO_GO_PUBLIC',
       paymentsEnabled: false as const,
       identityCenter: true,
@@ -350,9 +481,26 @@ export class IdentityService {
   }
 
   async refresh(refreshToken: string, meta: ClientMeta = {}) {
-    this.requireDb();
     const token = (refreshToken || '').trim();
     if (!token) throw new BadRequestException({ code: 'REFRESH_INVALID' });
+    const passwordBundle = this.passwordStore.rotateRefresh(token, {
+      ip: meta.ip,
+      userAgent: meta.userAgent,
+    });
+    if (passwordBundle) {
+      return {
+        ok: true,
+        accessToken: passwordBundle.accessToken,
+        refreshToken: passwordBundle.refreshToken,
+        expiresAt: passwordBundle.accessExpiresAt,
+        refreshExpiresAt: passwordBundle.refreshExpiresAt,
+        sessionToken: passwordBundle.accessToken,
+        userId: passwordBundle.userId,
+        spaceId: passwordBundle.spaceId,
+        kind: passwordBundle.kind,
+      };
+    }
+    this.requireDb();
     const bundle = await this.dbRepo.rotateRefresh(token);
     if (!bundle) throw new UnauthorizedException({ code: 'REFRESH_INVALID' });
     await this.dbRepo.audit({

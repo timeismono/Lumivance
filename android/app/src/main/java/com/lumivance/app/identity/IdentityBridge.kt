@@ -110,6 +110,34 @@ class IdentityBridge(
                 }
                 io.execute { reply(runOtpVerify(challengeId, code, consent)) }
             }
+            "passwordRegister", "passwordLogin" -> {
+                if (localLockStore?.requiresPrompt() == true) {
+                    reply(authError("LOCAL_LOCK_REQUIRED", "请先解锁生活空间"))
+                    return
+                }
+                val account = json.optString("account").trim()
+                val password = json.optString("password")
+                val consent = json.optBoolean("consentAccepted", false)
+                if (!account.matches(Regex("^[A-Za-z0-9_]{4,32}$"))) {
+                    reply(authError("ACCOUNT_INVALID", "账号需为 4-32 位字母、数字或下划线"))
+                    return
+                }
+                if (password.length !in 8..128) {
+                    reply(authError("PASSWORD_WEAK", "密码至少 8 位，且需同时包含字母和数字"))
+                    return
+                }
+                if (type == "passwordRegister" && !consent) {
+                    reply(authError("CONSENT_REQUIRED", "注册需先同意用户协议"))
+                    return
+                }
+                val register = type == "passwordRegister"
+                io.execute {
+                    val outcome = runPasswordAuth(register, account, password, consent)
+                    // Reply before navigating (same race fix as guestEnter).
+                    reply(outcome.first)
+                    if (outcome.second) onEnterApp("server")
+                }
+            }
             "logout" -> io.execute { reply(runLogout()) }
             "authStatus" -> reply(authStatusJson())
             "getProfile" -> io.execute { reply(runAuthedJson("getProfile") { api.profile(it) }) }
@@ -488,6 +516,73 @@ class IdentityBridge(
         }
     }
 
+    /**
+     * Account+password register/login. The password transits Web -> native
+     * bridge -> trusted local server only; it is never logged, audited,
+     * echoed back, or stored on device. Tokens stay in SecureSessionStore.
+     * Returns (replyJson, shouldEnterApp).
+     */
+    private fun runPasswordAuth(
+        register: Boolean,
+        account: String,
+        password: String,
+        consent: Boolean,
+    ): Pair<String, Boolean> {
+        val type = if (register) "passwordRegister" else "passwordLogin"
+        return try {
+            val existing = sessionStore.read()
+            val wasGuest = existing?.kind == "guest"
+            val prevGuestSpace =
+                if (wasGuest) existing?.spaceId else existing?.previousGuestSpaceId
+            val prevGuestAccess =
+                if (wasGuest) existing?.accessToken else existing?.previousGuestAccessToken
+            val bundle = if (register) {
+                api.registerWithPassword(account, password, consent)
+            } else {
+                api.loginWithPassword(account, password)
+            }
+            // Guest data is preserved, never auto-merged (same as OTP).
+            persistBundle(
+                bundle,
+                "server",
+                previousGuestSpaceId = prevGuestSpace,
+                previousGuestAccessToken = prevGuestAccess,
+            )
+            onboarding.onboardingCompleted = true
+            onboarding.welcomeSeen = true
+            audit("ok", type, "new=${bundle.isNewUser}")
+            JSONObject()
+                .put("type", type + "Result")
+                .put("ok", true)
+                .put("isNewUser", bundle.isNewUser)
+                .put("kind", bundle.kind)
+                .put("guestPreserved", wasGuest)
+                .put(
+                    "message",
+                    if (bundle.isNewUser) "账户已创建，欢迎加入 Lumivance" else "登录成功",
+                )
+                .put(
+                    "notice",
+                    if (wasGuest) {
+                        "访客空间未自动合并。可在身份中心选择迁移范围。"
+                    } else {
+                        JSONObject.NULL
+                    },
+                )
+                .toString() to true
+        } catch (e: IdentityHttpException) {
+            audit("error", type, e.apiCode)
+            mapHttpAuthError(e, type + "Result") to false
+        } catch (e: Exception) {
+            audit("error", type, "network")
+            authError(
+                "network_error",
+                "连不上本机服务，请确认电脑上的 Lumivance 服务已启动",
+                type + "Result",
+            ) to false
+        }
+    }
+
     private fun runLogout(): String {
         return try {
             val s = sessionStore.read()
@@ -555,7 +650,12 @@ class IdentityBridge(
             "OTP_EXPIRED" -> "验证码已过期，请重新获取"
             "OTP_CONSUMED", "OTP_REPLAY" -> "验证码已使用，请重新获取"
             "OTP_LOCKED", "OTP_ATTEMPTS_EXCEEDED" -> "尝试次数过多，请稍后再试"
-            "CONSENT_REQUIRED" -> "新用户需先同意用户协议"
+            "CONSENT_REQUIRED" -> "注册需先同意用户协议"
+            "ACCOUNT_TAKEN" -> "该账号已被注册，换一个试试"
+            "ACCOUNT_INVALID" -> "账号需为 4-32 位字母、数字或下划线"
+            "PASSWORD_WEAK" -> "密码至少 8 位，且需同时包含字母和数字"
+            "INVALID_CREDENTIALS" -> "账号或密码不正确"
+            "ACCOUNT_LOCKED" -> "尝试次数过多，请 15 分钟后再试"
             "INVALID_EMAIL" -> "请输入有效邮箱地址"
             "DATABASE_REQUIRED" -> "身份服务暂不可用"
             else -> when (e.httpCode) {
@@ -609,6 +709,8 @@ class IdentityBridge(
             "openLegal",
             "emailOtpRequest",
             "emailOtpVerify",
+            "passwordRegister",
+            "passwordLogin",
             "logout",
             "authStatus",
             "getProfile",

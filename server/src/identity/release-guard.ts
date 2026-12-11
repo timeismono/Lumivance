@@ -41,6 +41,15 @@ export function assertIdentityProductionSafe() {
   if (!process.env.DATABASE_URL) {
     errors.push('DATABASE_URL required in production');
   }
+  // Account+password identities currently persist to a local file store
+  // (server/data/identity) so they work while Postgres is down locally.
+  // That is not a public-production credential store: fail closed until
+  // a DB-backed password store exists and is explicitly selected.
+  if ((process.env.LUMIVANCE_PASSWORD_STORE_MODE || 'file') !== 'db') {
+    errors.push(
+      'Password accounts use a local file store; production requires a DB-backed password store (LUMIVANCE_PASSWORD_STORE_MODE=db, not yet implemented)',
+    );
+  }
   if (errors.length) {
     throw new Error(
       `IDENTITY_RELEASE_GATE_FAILED:\n- ${errors.join('\n- ')}\nNO_GO_PUBLIC remains in force until resolved.`,

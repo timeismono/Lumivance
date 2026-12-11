@@ -285,7 +285,7 @@
   }
 
   var ROUTE_MODE = {
-    welcome: "hero", methods: "mini", email: "mini", code: "mini",
+    welcome: "hero", methods: "mini", password: "mini", email: "mini", code: "mini",
     guest: "mini", recovery: "mini", intro: "mini",
   };
   function setRoute(route) {

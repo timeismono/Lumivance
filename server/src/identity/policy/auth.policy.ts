@@ -8,10 +8,14 @@ export const AuthPolicy = {
   accessTtlMs: 60 * 60 * 1000, // 1h
   guestAccessTtlMs: 7 * 24 * 60 * 60 * 1000,
   refreshTtlMs: 30 * 24 * 60 * 60 * 1000, // 30d
+  passwordMaxFailedLogins: 5,
+  passwordLockMs: 15 * 60 * 1000,
+  passwordRegisterMaxPerIpHour: 10,
+  passwordLoginMaxPerIpHour: 60,
   providersEnabled: {
     guest: true,
     emailOtp: true,
-    password: false,
+    password: true,
     phoneOtp: false,
     passkey: false,
     googleOAuth: false,

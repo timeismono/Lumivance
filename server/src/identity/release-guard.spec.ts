@@ -39,7 +39,19 @@ describe('identity release-guard', () => {
     expect(() => assertIdentityProductionSafe()).toThrow(/Test OTP/);
   });
 
-  it('passes production when SMTP + pepper configured', () => {
+  it('fails closed in production while password accounts use the local file store', () => {
+    process.env.LUMIVANCE_RELEASE_MODE = 'production';
+    process.env.IDENTITY_PEPPER = 'production-pepper-value-32chars!!';
+    process.env.EMAIL_PROVIDER = 'smtp';
+    process.env.SMTP_HOST = 'smtp.example.com';
+    process.env.DATABASE_URL = 'postgres://localhost/lumivance';
+    delete process.env.OTP_FIXED_CODE;
+    delete process.env.ALLOW_INSECURE_OTP;
+    delete process.env.LUMIVANCE_PASSWORD_STORE_MODE;
+    expect(() => assertIdentityProductionSafe()).toThrow(/local file store/);
+  });
+
+  it('passes production when SMTP + pepper + DB password store configured', () => {
     process.env.LUMIVANCE_RELEASE_MODE = 'production';
     process.env.IDENTITY_PEPPER = 'production-pepper-value-32chars!!';
     process.env.EMAIL_PROVIDER = 'smtp';
@@ -47,6 +59,7 @@ describe('identity release-guard', () => {
     process.env.DATABASE_URL = 'postgres://x';
     delete process.env.OTP_FIXED_CODE;
     delete process.env.ALLOW_INSECURE_OTP;
+    process.env.LUMIVANCE_PASSWORD_STORE_MODE = 'db';
     expect(assertIdentityProductionSafe()).toEqual({ mode: 'production', ok: true });
   });
 });

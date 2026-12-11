@@ -18,6 +18,7 @@ import {
 import { isDatabaseConfigured } from '../db/client';
 import { IdentityDbRepository } from './repository/identity.db.repository';
 import { AuthPolicy } from './policy/auth.policy';
+import { PasswordAccountStore } from './password/password.store';
 
 function extractBearer(authorization?: string) {
   if (!authorization) return '';
@@ -28,6 +29,7 @@ function extractBearer(authorization?: string) {
 @Injectable()
 export class IdentityCenterService {
   private readonly dbRepo = new IdentityDbRepository();
+  private readonly passwordStore = new PasswordAccountStore();
 
   private requireDb() {
     if (!isDatabaseConfigured()) {
@@ -36,16 +38,50 @@ export class IdentityCenterService {
   }
 
   private async requireSession(authorization?: string) {
-    this.requireDb();
     const token = extractBearer(authorization);
+    // Password accounts live in the local file store (Postgres may be down).
+    const passwordSession = this.passwordStore.resolveAccessToken(token);
+    if (passwordSession) {
+      return { ...passwordSession, accessToken: token, source: 'password' as const };
+    }
+    this.requireDb();
     const session = await this.dbRepo.resolveAccessToken(token);
     if (!session) throw new UnauthorizedException({ code: 'AUTH_REQUIRED' });
     await this.dbRepo.touchSession(session.sessionId);
-    return { ...session, accessToken: token };
+    return { ...session, accessToken: token, source: 'db' as const };
+  }
+
+  private assertMigrationSupported(session: { source: string }) {
+    if (session.source === 'password') {
+      throw new BadRequestException({
+        code: 'MIGRATION_UNAVAILABLE',
+        message:
+          '账号密码空间的访客数据迁移尚未接入；访客空间未自动合并，也不会被删除。',
+      });
+    }
   }
 
   async profile(authorization?: string) {
     const session = await this.requireSession(authorization);
+    if (session.source === 'password') {
+      const profile = this.passwordStore.profile(session.userId);
+      if (!profile) throw new UnauthorizedException({ code: 'AUTH_REQUIRED' });
+      return {
+        ...profile,
+        features: {
+          cloudSync: { available: false, reason: 'not_implemented' },
+          backup: { available: false, reason: 'not_implemented' },
+          biometricUnlock: {
+            available: AuthPolicy.providersEnabled.biometricUnlock,
+            scope: 'local_device_only',
+            note: 'Never counts as server authentication',
+          },
+          paymentsEnabled: false,
+          publicLaunchHint: 'NO_GO_PUBLIC',
+        },
+        currentSessionId: session.sessionId,
+      };
+    }
     const profile = await this.dbRepo.getProfile(session.userId);
     if (!profile) throw new UnauthorizedException({ code: 'AUTH_REQUIRED' });
     const emailCred = profile.credentials.find((c) => c.provider === 'email');
@@ -88,6 +124,10 @@ export class IdentityCenterService {
     if (body.displayName !== undefined && body.displayName.length > 64) {
       throw new BadRequestException({ code: 'DISPLAY_NAME_TOO_LONG' });
     }
+    if (session.source === 'password') {
+      this.passwordStore.updateProfile(session.userId, body);
+      return this.profile(authorization);
+    }
     await this.dbRepo.updateProfile(session.userId, {
       displayName: body.displayName,
       avatarEmoji: body.avatarEmoji,
@@ -101,6 +141,26 @@ export class IdentityCenterService {
 
   async listSessions(authorization?: string) {
     const session = await this.requireSession(authorization);
+    if (session.source === 'password') {
+      const now = Date.now();
+      return {
+        currentSessionId: session.sessionId,
+        accessTokenTtlHintSec: Math.floor(AuthPolicy.accessTtlMs / 1000),
+        revokePropagation: 'immediate_on_next_request',
+        items: this.passwordStore.listSessions(session.userId).map((r) => ({
+          id: r.id,
+          isCurrent: r.id === session.sessionId,
+          active: !r.revokedAt && Date.parse(r.expiresAt) > now,
+          createdAt: r.createdAt,
+          expiresAt: r.expiresAt,
+          revokedAt: r.revokedAt,
+          lastSeenAt: r.lastSeenAt,
+          clientLabel: r.clientLabel || 'Unknown client',
+          userAgentSummary: summarizeUa(r.userAgent),
+          note: 'Session ≠ verified physical device identity',
+        })),
+      };
+    }
     const rows = await this.dbRepo.listSessions(session.userId);
     const now = Date.now();
     return {
@@ -130,6 +190,11 @@ export class IdentityCenterService {
         message: 'Revoke current session via logout',
       });
     }
+    if (session.source === 'password') {
+      const ok = this.passwordStore.revokeSessionById(session.userId, sessionId);
+      if (!ok) throw new BadRequestException({ code: 'SESSION_NOT_FOUND' });
+      return { ok: true, revokedSessionId: sessionId };
+    }
     const ok = await this.dbRepo.revokeSessionById(session.userId, sessionId);
     if (!ok) throw new BadRequestException({ code: 'SESSION_NOT_FOUND' });
     await this.dbRepo.audit({
@@ -142,6 +207,13 @@ export class IdentityCenterService {
 
   async revokeOtherSessions(authorization?: string) {
     const session = await this.requireSession(authorization);
+    if (session.source === 'password') {
+      const n = this.passwordStore.revokeOtherSessions(
+        session.userId,
+        session.sessionId,
+      );
+      return { ok: true, revokedCount: n, keptSessionId: session.sessionId };
+    }
     const n = await this.dbRepo.revokeOtherSessions(
       session.userId,
       session.sessionId,
@@ -156,6 +228,17 @@ export class IdentityCenterService {
 
   async securityEvents(authorization?: string) {
     const session = await this.requireSession(authorization);
+    if (session.source === 'password') {
+      return {
+        items: this.passwordStore.listAudit(session.userId, 40).map((e) => ({
+          id: e.createdAt,
+          eventType: e.eventType,
+          detail: e.detail,
+          createdAt: e.createdAt,
+          clientIp: e.clientIp,
+        })),
+      };
+    }
     const items = await this.dbRepo.listAudit(session.userId, 40);
     return {
       items: items.map((e) => ({
@@ -203,6 +286,7 @@ export class IdentityCenterService {
     },
   ) {
     const session = await this.requireSession(authorization);
+    this.assertMigrationSupported(session);
     if (session.kind !== 'registered') {
       throw new ForbiddenException({
         code: 'REGISTERED_REQUIRED',
@@ -333,6 +417,7 @@ export class IdentityCenterService {
     },
   ) {
     const session = await this.requireSession(authorization);
+    this.assertMigrationSupported(session);
     if (session.kind !== 'registered') {
       throw new ForbiddenException({ code: 'REGISTERED_REQUIRED' });
     }
@@ -423,6 +508,7 @@ export class IdentityCenterService {
 
   async migrationStatus(authorization: string | undefined, jobId: string) {
     const session = await this.requireSession(authorization);
+    this.assertMigrationSupported(session);
     const job = await this.dbRepo.getMigration(jobId);
     if (!job || job.targetUserId !== session.userId) {
       throw new ForbiddenException({ code: 'MIGRATION_FORBIDDEN' });

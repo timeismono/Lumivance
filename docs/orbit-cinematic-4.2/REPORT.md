@@ -188,3 +188,42 @@ MuMu 无障碍开启与真实点击、真机行为待所有者实测。上架风
 助手说「打开设置，然后点击 Wi-Fi」→ 计划弹窗批准 → 每步弹窗批准 →
 看是否打开 Wi-Fi 页并回报；再试悬浮停止钮、说「停止操控」、暂停后
 提任务、打开支付宝应只读不操作、支付页应停下、操作记录可查看清空。
+
+## 账号+密码注册登录（1.0.0-g03.7 / versionCode 49）
+
+所有者电脑 PostgreSQL 未运行、邮箱验证码只是本地文件捕获，注册
+走不通，改为账号+密码。存储方案：本地文件持久化账号库
+`server/data/identity/password-accounts.json`（与 chat/personal 文件
+store 同约定，gitignore 已覆盖 server/data/，备份须包含 server/data），
+不依赖 Postgres，服务端重启后账号/会话仍在。密码只存 scrypt
+（N=16384,r=8,p=1，随机盐）哈希，绝不明文。账号 4-32 位字母/
+数字/下划线、大小写不敏感唯一；密码 ≥8 位含字母+数字、拒绝常见
+弱密码；登录失败统一文案防枚举，未知账号同样跑 scrypt；连续失败
+5 次锁定 15 分钟；注册/登录按 IP 限流。注册/登录直接发与 OTP
+相同结构的会话包，me/refresh/logout/空间访问与身份中心（资料/
+会话/安全事件）优先解析本地账号会话，DB 挂着也能用。访客数据不
+自动合并（与 OTP 相同语义）；账号空间的访客数据迁移尚未接入，
+明确返回 MIGRATION_UNAVAILABLE，访客空间保留不删。邮箱 OTP 与
+访客入口保留，账号密码为欢迎页主入口、邮箱降为其他方式。
+
+安全：密码经 Web→原生桥→本机可信服务，不进日志/审计/错误信息，
+不存设备，令牌只在原生 SecureSessionStore。当前传输为本机/ADB
+reverse 可信连接；公网部署必须 HTTPS。Release Guard 新增生产
+拦截：本地文件账号库在 production 模式 fail-closed，直到实现
+DB-backed 密码库并显式选择；NO_GO_PUBLIC、paymentsEnabled=false
+不变。
+
+验证：password.store 逻辑 Node 直接运行断言全过（注册/重复/弱
+密码/错密与未知账号同文案/锁定/刷新轮换/退出/文件无明文），
+jest 规格 server/src/identity/password/password.store.spec.ts 已写
+（本机无 server node_modules，未跑 jest）；tools/ll4-password-test.mjs
+13 项全过（弱密码拦截、错密提示、注册确认/同意门、成功、密码不
+进 DOM、欢迎页入口），截图 evidence/password-login.png、
+password-register.png；guest/orbit/nav/phone/control/packages 回归
+全过。Android Kotlin 编译本机无 JDK，BLOCKED，待所有者构建实测。
+
+所有者验证：git pull 后重启服务端（旧进程需停掉再 start-server，
+health 的 database.ok 可仍为 false，不影响账号注册），手机构建
+安装后欢迎页「账号密码登录 / 注册」→ 注册页设账号密码并同意协议
+→ 注册并进入；退出后用同一账号登录；故意输错密码应提示「账号或
+密码不正确」。

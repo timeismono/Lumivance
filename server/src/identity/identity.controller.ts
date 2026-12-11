@@ -69,6 +69,33 @@ export class IdentityController {
     );
   }
 
+  @Post('password/register')
+  registerWithPassword(
+    @Body()
+    body: { account?: string; password?: string; consentAccepted?: boolean },
+    @Req() req: Request,
+  ) {
+    return this.identityService.registerWithPassword(
+      {
+        account: body?.account || '',
+        password: body?.password || '',
+        consentAccepted: body?.consentAccepted,
+      },
+      clientMeta(req),
+    );
+  }
+
+  @Post('password/login')
+  loginWithPassword(
+    @Body() body: { account?: string; password?: string },
+    @Req() req: Request,
+  ) {
+    return this.identityService.loginWithPassword(
+      { account: body?.account || '', password: body?.password || '' },
+      clientMeta(req),
+    );
+  }
+
   @Post('token/refresh')
   refresh(@Body() body: { refreshToken?: string }, @Req() req: Request) {
     return this.identityService.refresh(body?.refreshToken || '', clientMeta(req));

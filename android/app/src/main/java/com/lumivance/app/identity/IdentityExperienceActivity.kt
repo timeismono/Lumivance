@@ -358,7 +358,7 @@ class IdentityExperienceActivity : FragmentActivity() {
                     val w = webView
                     if (w != null) {
                         w.evaluateJavascript(
-                            "try{if(window.__orbitSplashActive){window.__orbitSkip();true}else if(window.route==='welcome'){false}else if(typeof window.__identityGo==='function'){window.__identityGo(window.route==='intro'?'welcome':window.route==='code'?'email':window.route==='email'||window.route==='guest'||window.route==='methods'||window.route==='recovery'?'welcome':'welcome');true}else{false}}catch(e){false}",
+                            "try{if(window.__orbitSplashActive){window.__orbitSkip();true}else if(window.route==='welcome'){false}else if(typeof window.__identityGo==='function'){window.__identityGo(window.route==='intro'?'welcome':window.route==='code'?'email':window.route==='email'||window.route==='password'||window.route==='guest'||window.route==='methods'||window.route==='recovery'?'welcome':'welcome');true}else{false}}catch(e){false}",
                         ) { result ->
                             if (result == "false" || result == "null") {
                                 if (w.canGoBack()) w.goBack() else finish()
