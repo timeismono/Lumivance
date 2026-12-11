@@ -50,6 +50,7 @@
   var chatPending = false;
   var chatStreaming = false;
   var chatRequestId = null;
+  var pendingPhoneTarget = false;
   var lifeFilter = "全部";
   var memoryTab = "日记";
   var toastTimer = 0;
@@ -2267,6 +2268,11 @@
     return null;
   }
 
+  function isBareCallRequest(text) {
+    var t = String(text || "").trim();
+    return /^(?:请|帮我|麻烦)?\s*(?:直接)?\s*(?:打(?:个)?电话|拨打电话|打电话吧|拨号)[吧。！!？?\s]*$/.test(t);
+  }
+
   function proposePhoneCall(params, label) {
     post(
       { type: "capabilityIntent", capabilityId: "phone.call", params: params },
@@ -2381,6 +2387,27 @@
       post({ type: "phoneControl", action: "stop" }, function () {});
       chat.push({ role: "assistant", text: "好，已经停止操控。" });
       publishLumiTask("IDLE");
+      safeRender(false);
+      return;
+    }
+    if (pendingPhoneTarget) {
+      pendingPhoneTarget = false;
+      var follow = parsePhoneIntent(text) ||
+        (/^[\d\s\-+()（）]{3,}$/.test(text.trim())
+          ? { number: text.trim().replace(/[\s\-()（）]/g, "") }
+          : text.trim().length <= 20 && !/取消|不用|算了/.test(text)
+            ? { name: text.trim() }
+            : null);
+      if (follow) {
+        if (ta) ta.value = "";
+        proposePhoneCall(follow, follow.name ? "「" + follow.name + "」" : "这个号码");
+        return;
+      }
+    }
+    if (isBareCallRequest(text)) {
+      pendingPhoneTarget = true;
+      if (ta) ta.value = "";
+      chat.push({ role: "assistant", text: "好，打给谁？告诉我联系人名字或号码，我确认后帮你拨。" });
       safeRender(false);
       return;
     }
