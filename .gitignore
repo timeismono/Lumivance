@@ -39,3 +39,4 @@ server/.local/
 # RC local backup dumps (may contain test session data)
 release/backups/
 
+__pycache__/
