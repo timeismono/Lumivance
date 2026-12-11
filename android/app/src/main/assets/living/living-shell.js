@@ -388,333 +388,446 @@
     return '<span class="u07-status ' + esc(kind || "busy") + '">' + esc(text || "") + "</span>";
   }
 
-  function renderToday() {
-    var t = proj.today || {};
-    var name = t.displayName ? "，" + t.displayName : "";
-    var greet = t.greeting || "你好";
-    var dateLabel = t.dateLabel || "";
-    var todos = t.todos || [];
-    var schedules = t.schedules || [];
-    var suggestions = t.suggestions || [];
-    var listHtml = "";
-    if (!todos.length && !schedules.length) {
-      listHtml = emptyState("今天还很清静", "没有示例待办。添加真实事项后会出现在这里。");
-    } else {
-      listHtml = '<div class="list">';
-      for (var i = 0; i < schedules.length; i++) {
-        var s = schedules[i];
-        listHtml +=
-          '<div class="row"><span class="grow"><strong>' +
-          esc(s.title) +
-          '</strong></span><span class="time">' +
-          esc(s.time || "") +
-          "</span></div>";
-      }
-      for (var j = 0; j < todos.length; j++) {
-        var x = todos[j];
-        listHtml +=
-          '<div class="row" data-todo-id="' +
-          esc(x.id) +
-          '"><button class="check ' +
-          (x.done ? "on" : "") +
-          '" data-u02="todo-toggle" aria-label="' +
-          esc(x.title) +
-          '">' +
-          (x.done ? "✓" : "") +
-          '</button><span class="grow ' +
-          (x.done ? "done" : "") +
-          '"><strong>' +
-          esc(x.title) +
-          '</strong></span><button class="secondary" data-u02="todo-del" style="min-height:36px;padding:6px 10px">删除</button></div>';
-      }
-      listHtml += "</div>";
-    }
-    var sug =
-      suggestions.length > 0
-        ? suggestions
-            .map(function (s) {
-              return (
-                '<div class="block" style="margin-top:10px"><h3>' +
-                esc(s.title) +
-                '</h3><div class="muted">' +
-                esc(s.reason) +
-                " · 本地规则建议</div></div>"
-              );
-            })
-            .join("")
-        : '<div class="muted" style="padding:8px 0">暂无基于本机数据的生活建议。</div>';
-
+  /* ===== LL4 Quiet Intelligence renderers (real projections, no demo data) ===== */
+  var ll4 = { theme: "light", intensity: 65, journal: null, module: null };
+  function qOrb() {
+    return '<button class="q-orbbutton" data-go="voice" aria-label="打开语音助手" style="width:100%;height:100%"><canvas class="orbcanvas q-orbcanvas"></canvas></button>';
+  }
+  function qHead(tag, title, sub) {
     return (
-      '<div class="eyebrow">' +
-      esc(dateLabel) +
-      "</div><h1>" +
-      esc(greet) +
-      name +
-      "。<br>今天慢慢来。</h1><div class=\"hero\"><div class=\"eyebrow\" style=\"color:#42634f\">YOUR LUMI</div><div class=\"hero-title\">生活有光，<br>我在身旁。</div><p>点一下，和我聊聊。</p>" +
-      orb() +
-      '<button class="primary" data-go="assistant"><span>' +
-      ic("spark") +
-      " &nbsp;和 Lumi 说说话</span>" +
-      ic("mic") +
-      "</button><div class=\"muted\" style=\"margin-top:8px\">" +
-      esc(t.voiceNote || "语音需主动开始；无麦时诚实降级") +
-      "</div></div>" +
-      section("今天的安排", "全部", "life") +
-      listHtml +
-      '<div style="margin:10px 0 6px"><button class="secondary" data-u02="todo-add" style="width:100%">添加待办（需审批）</button></div>' +
-      section("留一点时间给自己", "记忆", "memory") +
-      sug
+      '<div class="q-overline">' + esc(tag) + '</div><h1 class="q-display">' + title + "</h1>" +
+      (sub ? '<p class="q-sub">' + esc(sub) + "</p>" : "")
     );
   }
-
+  function qSec(title, action, go) {
+    return (
+      '<div class="q-sectionhead"><h2>' + esc(title) + "</h2>" +
+      (action ? '<button data-go="' + esc(go || "") + '">' + esc(action) + " ›</button>" : "") +
+      "</div>"
+    );
+  }
+  function qRow(icon, title, sub, go, tail) {
+    return (
+      '<button class="q-listitem" data-go="' + esc(go) + '"><span class="q-liico">' + ic(icon) +
+      "</span><span><b>" + esc(title) + "</b><small>" + esc(sub) + '</small></span><span class="q-tail">' +
+      esc(tail || "") + ic("arrow") + "</span></button>"
+    );
+  }
+  function qDateOverline(d) {
+    var days = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+    var months = ["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"];
+    return days[d.getDay()] + " · " + d.getDate() + " " + months[d.getMonth()];
+  }
+  function qTaskRows() {
+    var t = proj.today || {};
+    var todos = t.todos || [];
+    var schedules = t.schedules || [];
+    if (!todos.length && !schedules.length) {
+      return '<div class="q-card q-agenda"><p class="q-sub" style="margin:10px 0">今天暂无安排。新建待办后会出现在这里。</p></div>';
+    }
+    var html = '<div class="q-card q-agenda">';
+    schedules.forEach(function (s, i) {
+      html +=
+        '<div class="q-task"><span class="q-tasktime">' + esc(s.time || "") + '</span><span class="q-taskbar' +
+        (i % 2 ? " gold" : "") + '"></span><span class="q-taskmain"><b>' + esc(s.title) + "</b>" +
+        (s.note ? "<small>" + esc(s.note) + "</small>" : "") + "</span></div>";
+    });
+    todos.forEach(function (x, i) {
+      html +=
+        '<div class="q-task' + (x.done ? " done" : "") + '" data-todo-id="' + esc(x.id) +
+        '"><span class="q-tasktime">' + esc(x.time || "") + '</span><span class="q-taskbar' +
+        ((i + schedules.length) % 2 ? " gold" : "") + '"></span><span class="q-taskmain"><b>' + esc(x.title) +
+        "</b>" + (x.note ? "<small>" + esc(x.note) + "</small>" : "") +
+        '</span><button class="q-check" data-u02="todo-toggle" aria-label="完成待办：' + esc(x.title) +
+        '" aria-pressed="' + (x.done ? "true" : "false") + '"><span>' + (x.done ? "✓" : "") + "</span></button></div>";
+    });
+    return html + "</div>";
+  }
+  function renderToday() {
+    var t = proj.today || {};
+    var todos = t.todos || [];
+    var open = todos.filter(function (x) { return !x.done; }).length;
+    var now = new Date();
+    var greet = t.greeting || "你好";
+    var title = greet + "，<br>" + (greet === "早上好" ? "把今天过好。" : "按自己的节奏来。");
+    var monday = new Date(now);
+    monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+    var week = ["一", "二", "三", "四", "五", "六", "日"].map(function (w, i) {
+      var d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      var sel = d.toDateString() === now.toDateString();
+      return '<div class="q-day' + (sel ? " sel" : "") + '" aria-label="' + (d.getMonth() + 1) + "月" + d.getDate() + '日">' + w + "<b>" + d.getDate() + "</b></div>";
+    }).join("");
+    var diaries = (proj.memory && proj.memory.diaries) || [];
+    var latest = diaries[0];
+    var hero =
+      '<div class="q-hero"><div class="q-tag"><span class="q-dot"></span>LUMI / 与你同在</div>' +
+      "<h2>今天，<br>想聊些什么？</h2><p>从一个想法开始，<br>让生活慢慢变好。</p>" +
+      '<div class="q-orbwrap">' + qOrb() + "</div>" +
+      '<button class="q-heroaction" data-go="voice">' + ic("mic") + "开始交流 " + ic("arrow") + "</button>" +
+      '<span class="q-index">01 / LUMI</span></div>';
+    var agenda =
+      '<div class="q-section">' + qSec("今日安排", "查看全部", "schedule") +
+      '<div class="q-dateband">' + week + "</div>" + qTaskRows() +
+      '<button class="q-textbtn" data-u02="todo-add">＋ 新建待办</button></div>';
+    var memoryStrip =
+      '<div class="q-section">' + qSec("留下一点记忆", "查看全部", "memory") +
+      (latest
+        ? '<button class="q-listitem q-card" style="padding:12px 14px" data-u02="journal-open" data-id="' + esc(latest.id) +
+          '"><span class="q-liico">' + ic("leaf2") + "</span><span><b>" + esc(latest.title) + "</b><small>" +
+          esc(String(latest.body || "").slice(0, 40)) + '</small></span><span class="q-tail">' + ic("arrow") + "</span></button>"
+        : '<button class="q-listitem q-card" style="padding:12px 14px" data-u02="diary-new"><span class="q-liico">' + ic("leaf2") +
+          "</span><span><b>写下今天的一句话</b><small>还没有日记，从第一条开始</small></span><span class=\"q-tail\">" + ic("arrow") + "</span></button>") +
+      "</div>";
+    var blocks = { hero: hero, agenda: agenda, memory: memoryStrip };
+    var order = ["hero", "agenda", "memory"];
+    var cfg = activeConfig();
+    var layout = cfg && (cfg.layouts || []).filter(function (l) { return l.page === "today"; })[0];
+    if (layout && layout.components) {
+      var mapped = layout.components.map(function (c) {
+        var id = String(c.id || "");
+        var key = /hero|orb|lumi/i.test(id) ? "hero" : /agenda|schedule|todo/i.test(id) ? "agenda" : /memory|diary|journal/i.test(id) ? "memory" : null;
+        return key && !c.hidden ? key : null;
+      }).filter(Boolean);
+      if (mapped.length) {
+        order = mapped.concat(order.filter(function (k) { return mapped.indexOf(k) < 0; }));
+        var hidden = layout.components.filter(function (c) { return c.hidden; }).map(function (c) { return String(c.id || ""); });
+        order = order.filter(function (k) {
+          return !hidden.some(function (id) {
+            return (k === "hero" && /hero|orb|lumi/i.test(id)) || (k === "agenda" && /agenda|schedule|todo/i.test(id)) || (k === "memory" && /memory|diary|journal/i.test(id));
+          });
+        });
+      }
+    }
+    return (
+      '<div class="q-overline">' + esc(qDateOverline(now)) + '</div><h1 class="q-display">' + title + "</h1>" +
+      '<p class="q-sub">' + (open > 0 ? "今天有 " + open + " 件待办，按自己的节奏来。" : "今天暂无待办，按自己的节奏来。") + "</p>" +
+      order.map(function (k) { return blocks[k]; }).join("")
+    );
+  }
   function renderLife() {
     var L = proj.life || {};
     var modules = L.modules || [];
-    var filters = L.filters || ["全部", "家庭", "健康", "兴趣", "私人"];
-    var segs = filters
-      .map(function (x) {
-        return (
-          '<button class="' +
-          (lifeFilter === x ? "selected" : "") +
-          '" data-u02="life-filter" data-filter="' +
-          esc(x) +
-          '">' +
-          esc(x) +
-          "</button>"
-        );
-      })
-      .join("");
-    var tiles = modules
-      .filter(function (m) {
-        var cat = (m.displayConfig && m.displayConfig.category) || "";
-        return lifeFilter === "全部" || cat === lifeFilter;
-      })
-      .map(function (m) {
-        var avail = m.availability === "available";
-        var sub = (m.displayConfig && m.displayConfig.subtitle) || "";
-        return (
-          '<button class="tile" data-u02="module" data-module="' +
-          esc(m.moduleId) +
-          '" data-available="' +
-          (avail ? "1" : "0") +
-          '">' +
-          ic(m.icon || "grid") +
-          "<h3>" +
-          esc(m.title) +
-          "</h3><small>" +
-          esc(sub) +
-          (avail ? "" : " · 未实现") +
-          "</small></button>"
-        );
-      })
-      .join("");
-    return (
-      '<div class="eyebrow">MY LIFE / SPACE</div><h1>我的生活。</h1><div class="muted">模块可用性来自可信业务层，不会把设计卡片伪装成已实现。</div><div class="segments">' +
-      segs +
-      '</div><div class="bento">' +
-      tiles +
-      '<button class="tile wide" data-go="studio">' +
-      ic("plus") +
-      "<h3>创造属于你的功能</h3><small>Studio 完整生成属后续阶段；此处为扩展入口。</small></button></div>" +
-      section("本月生活概览") +
-      '<div class="block"><div class="muted">不展示演示预算金额</div><div class="muted" style="margin-top:8px">' +
-      esc((L.overview && L.overview.note) || "") +
-      "</div></div>"
-    );
-  }
-
-  function renderAssistant() {
-    var body = "";
-    if (!chat.length) {
-      body =
-        '<div class="assistant-hero">' +
-        orb() +
-        '<div class="eyebrow">LUMI / YOUR PERSONAL AI</div><h1>今天想聊点什么？</h1><div class="muted">真实 SSE 流式对话；失败时诚实提示，不伪造回答、不用假计时器。</div></div><div class="chips" style="justify-content:center;margin:12px 0">' +
-        ["周末家庭计划", "整理今日待办", "创造私人模块"]
-          .map(function (x) {
-            return '<button class="chip" data-u02="suggest">' + esc(x) + "</button>";
-          })
-          .join("") +
-        "</div>";
-    } else {
-      body = chat
-        .map(function (m, idx) {
-          if (m.role === "user") return '<div class="chatbubble">' + esc(m.text) + "</div>";
-          return (
-            '<div class="answer" data-chat-idx="' +
-            idx +
-            '"><div class="taskstatus">' +
-            ic("spark") +
-            " Lumi · " +
-            (m.streaming ? "流式生成中" : m.pending ? "正在请求真实模型" : m.ok === false ? "未能完成" : "回复") +
-            "</div>" +
-            (m.pending && !m.text
-              ? '<div class="statusdot" style="margin:12px"></div>'
-              : "<p data-stream-text=\"1\">" + esc(m.text || "") + "</p>") +
-            (m.uiPlan ? '<div class="uiplan-mount" data-uiplan-idx="' + idx + '"></div>' : "") +
-            "</div>"
-          );
-        })
-        .join("");
+    var cat = lifeFilter === "家庭" || lifeFilter === "健康" || lifeFilter === "兴趣" ? "全部" : lifeFilter;
+    var pills = ["全部", "日常", "私人"].map(function (x) {
+      return '<button class="q-pill' + (cat === x ? " active" : "") + '" data-u02="life-filter" data-filter="' + x + '">' + x + "</button>";
+    }).join("") + '<button class="q-pill" data-go="layout">' + ic("settings") + "编辑</button>";
+    var open = ((proj.today && proj.today.todos) || []).filter(function (x) { return !x.done; }).length;
+    var diaryCount = ((proj.memory && proj.memory.diaries) || []).length;
+    var tiles = "";
+    if (cat !== "私人") {
+      tiles +=
+        '<button class="q-tile dark" data-go="schedule"><span class="q-num">' + String(open).padStart(2, "0") +
+        "</span><h3>日程与待办</h3><p>" + (open ? "今天还有 " + open + " 件事项" : "今天暂无待办") + '</p><span class="q-arrow">' + ic("arrow") + "</span></button>" +
+        '<button class="q-tile" data-go="memory"><span class="q-num">' + String(diaryCount).padStart(2, "0") +
+        "</span><h3>生活记录</h3><p>把平凡的日子留下</p><span class=\"q-arrow\">" + ic("arrow") + "</span></button>";
     }
-    var stopBtn = chatStreaming
-      ? '<button class="secondary" data-u02="stream-stop">停止</button>'
-      : "";
+    tiles += modules.filter(function (m) {
+      if (m.moduleId === "calendar" || m.moduleId === "studio") return false;
+      var isPrivate = m.ownerScope === "user_module" || (m.displayConfig && m.displayConfig.category === "私人");
+      if (cat === "私人") return isPrivate;
+      if (cat === "日常") return !isPrivate;
+      return true;
+    }).map(function (m) {
+      var avail = m.availability === "available";
+      var sub = (m.displayConfig && m.displayConfig.subtitle) || "";
+      var icon = { home: "home", wallet: "wallet", heart: "heart", family: "family", travel: "mountain" }[m.moduleId] || "grid";
+      return (
+        '<button class="q-tile" data-u02="module" data-module="' + esc(m.moduleId) + '" data-available="' + (avail ? "1" : "0") +
+        '"><span class="q-ico">' + ic(icon) + "</span><h3>" + esc(m.title) + "</h3><p>" + esc(sub) +
+        (avail ? "" : " · 未实现") + '</p><span class="q-arrow">' + ic("arrow") + "</span></button>"
+      );
+    }).join("");
+    if (cat === "私人" && !modules.some(function (m) { return m.ownerScope === "user_module"; })) {
+      tiles += '<div class="q-empty" style="grid-column:span 2"><h3>尚未安装私人模块</h3><p>用一句话创造属于你的功能。</p></div>';
+    }
+    if (cat !== "日常") {
+      tiles +=
+        '<button class="q-tile wide dark" data-go="studio"><span class="q-ico">' + ic("spark") +
+        "</span><h3>创造一个新功能</h3><p>告诉 Lumi 你想要什么。</p><span class=\"q-arrow\">" + ic("arrow") + "</span></button>";
+    }
     return (
-      '<div class="segments"><button class="selected" data-go="assistant">对话</button><button data-go="agent">任务</button><button data-go="studio">创造</button></div>' +
-      body +
-      '<div class="prompt ' +
-      (chatPending || chatStreaming ? "energy" : "") +
-      '"><textarea id="chatbox" rows="1" placeholder="跟 Lumi 说点什么…" aria-label="助手输入"></textarea><div class="prompt-actions"><button class="iconbtn" data-u02="attach" aria-label="附件（后续）">' +
-      ic("plus") +
-      '</button><button class="iconbtn" data-go="voice" aria-label="语音入口">' +
-      ic("mic") +
-      "</button>" +
-      stopBtn +
-      '<button class="primary" data-u02="send" ' +
-      (chatPending || chatStreaming ? "disabled" : "") +
-      ">发送</button></div></div>"
+      qHead("YOUR SPACE / 01", "生活，由你定义。", "常用的、重要的，都在自己的空间里。") +
+      '<div class="q-pills" role="tablist" aria-label="生活分类">' + pills + '</div><div class="q-bento">' + tiles + "</div>" +
+      '<div class="q-section">' + qSec("为生活留一点空间") +
+      '<div class="q-card"><p class="q-sub" style="margin:0">' + esc((L.overview && L.overview.note) || "模块可用性来自可信业务层，不会把设计卡片伪装成已实现。") + "</p></div></div>"
     );
   }
-
+  function renderAssistant() {
+    var log = "";
+    if (!chat.length) {
+      log =
+        '<div class="q-assistantintro"><div class="q-orbwrap">' + qOrb() + "</div>" +
+        '<div class="q-overline">LUMI · INTELLIGENCE</div><h1>今天，我能帮你做什么？</h1>' +
+        '<p class="q-sub">聊聊生活、整理思绪，<br>或把一个想法变成行动。</p></div>' +
+        '<div class="q-suggestions">' +
+        [["calendar", "帮我安排周末的家庭活动"], ["list", "为我制定七天学习计划"], ["leaf2", "记录今天值得记住的事"]]
+          .map(function (x) {
+            return '<button class="q-suggest" data-u02="suggest"><span class="q-liico">' + ic(x[0]) + "</span>" + esc(x[1]) + '<span class="q-tail">' + ic("arrow") + "</span></button>";
+          }).join("") +
+        '</div><p class="q-micro" style="text-align:center;margin-top:14px">真实对话需已配置模型服务；未配置时不会伪造回答。</p>';
+    } else {
+      log = '<div class="q-overline">TODAY</div>' + chat.map(function (m, idx) {
+        if (m.role === "user") return '<div class="q-userbubble">' + esc(m.text) + "</div>";
+        return (
+          '<div class="q-answer" data-chat-idx="' + idx + '"><div class="q-label">' + ic("chat") + "Lumi" +
+          (m.streaming ? '<span class="q-badge">生成中</span>' : m.pending ? '<span class="q-badge">请求中</span>' : m.ok === false ? '<span class="q-badge warm">未能完成</span>' : "") +
+          "</div>" +
+          (m.pending && !m.text ? '<p class="q-sub">正在请求真实模型…</p>' : "<p data-stream-text=\"1\">" + esc(m.text || "") + "</p>") +
+          (m.uiPlan ? '<div class="uiplan-mount" data-uiplan-idx="' + idx + '"></div>' : "") + "</div>"
+        );
+      }).join("");
+    }
+    var busy = chatPending || chatStreaming;
+    return (
+      '<div class="q-assistantpage"><div class="q-chatlog">' + log + '</div><div class="q-composer"><div class="q-prompt">' +
+      '<textarea id="chatbox" rows="1" placeholder="想聊些什么？" aria-label="助手输入"></textarea><div class="q-row">' +
+      '<button class="iconbtn" data-u02="attach" aria-label="添加附件">' + ic("paperclip") + "</button>" +
+      '<button class="iconbtn" data-go="voice" aria-label="语音入口">' + ic("mic") + "</button>" +
+      '<button class="q-modelchip" data-go="modelCenter">Lumi ' + ic("arrow") + "</button>" +
+      (chatStreaming ? '<button class="q-modelchip" data-u02="stream-stop">停止</button>' : "") +
+      '<button class="q-send" data-u02="send" aria-label="发送"' + (busy ? " disabled" : "") + ">" + ic("send") + "</button>" +
+      "</div></div></div></div>"
+    );
+  }
+  function qJournalRows(diaries) {
+    if (!diaries.length) return '<div class="q-card q-list"><p class="q-sub" style="margin:14px 0">还没有日记。写下真实的一天，而不是示例文案。</p></div>';
+    return '<div class="q-card q-list">' + diaries.map(function (d) {
+      var date = d.createdAt ? new Date(d.createdAt) : null;
+      var day = date && !isNaN(date) ? date.getDate() : "·";
+      var mon = date && !isNaN(date) ? ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"][date.getMonth()] : "";
+      return (
+        '<button class="q-journal" data-u02="journal-open" data-id="' + esc(d.id) + '"><span class="q-date">' + day +
+        "<small>" + mon + '</small></span><span class="q-copy"><b>' + esc(d.title) + "</b><p>" + esc(d.body) +
+        '</p></span><span class="q-art">' + art("lake") + "</span></button>"
+      );
+    }).join("") + "</div>";
+  }
   function renderMemory() {
     var M = proj.memory || {};
-    var segs = ["日记", "相册", "时间轴"]
-      .map(function (x) {
-        return (
-          '<button class="' +
-          (memoryTab === x ? "selected" : "") +
-          '" data-u02="memory-tab" data-tab="' +
-          esc(x) +
-          '">' +
-          esc(x) +
-          "</button>"
-        );
-      })
-      .join("");
-    var content = "";
+    var diaries = M.diaries || [];
+    var now = new Date();
+    var monthLabel = ["一","二","三","四","五","六","七","八","九","十","十一","十二"][now.getMonth()] + "月 · " + now.getFullYear();
+    var extra = "";
     if (memoryTab === "相册") {
       var album = M.album || [];
-      if (!album.length) {
-        content = emptyState("还没有相册元数据", "原型插画不会冒充你的真实照片。");
-      } else {
-        content =
-          '<div class="gallery">' +
-          album
-            .map(function (a) {
-              return (
-                '<div class="photo small"><span>' +
-                esc(a.caption || a.localUriHint || "条目") +
-                "</span></div>"
-              );
-            })
-            .join("") +
-          "</div>";
-      }
+      extra = '<div class="q-section">' + qSec("相册") + (album.length
+        ? '<div class="gallery">' + album.map(function (a) { return '<div class="photo small"><span>' + esc(a.caption || a.localUriHint || "条目") + "</span></div>"; }).join("") + "</div>"
+        : '<div class="q-empty"><h3>还没有相册元数据</h3><p>原型插画不会冒充你的真实照片。</p></div>') + "</div>";
     } else if (memoryTab === "时间轴") {
-      var longTerm = M.longTerm || [];
-      content =
-        '<div class="muted" style="margin-bottom:10px">时间轴区分用户日记与（可选）长期记忆；默认不混合。</div>' +
-        (M.longTermEnabled
-          ? longTerm.length
-            ? longTerm
-                .map(function (m) {
-                  return (
-                    '<div class="row"><div class="grow"><strong>长期记忆</strong><div class="muted">' +
-                    esc(m.content) +
-                    "</div></div></div>"
-                  );
-                })
-                .join("")
-            : emptyState("长期记忆已开启", "尚无条目")
-          : emptyState("长期记忆关闭", "跨会话 AI 记忆需显式开启（默认关）"));
-    } else {
-      var diaries = M.diaries || [];
-      if (!diaries.length) {
-        content = emptyState("还没有日记", "写下真实的一天，而不是示例文案。");
-      } else {
-        content = diaries
-          .map(function (d) {
-            return (
-              '<div class="row"><div class="grow"><strong>' +
-              esc(d.title) +
-              '</strong><div class="muted">' +
-              esc(d.body) +
-              "</div></div></div>"
-            );
-          })
-          .join("");
-      }
+      var lt = M.longTerm || [];
+      extra = '<div class="q-section">' + qSec("AI 长期记忆") + (M.longTermEnabled
+        ? (lt.length ? '<div class="q-card q-list">' + lt.map(function (m) {
+            return '<div class="q-listitem"><span class="q-liico">' + ic("chat") + "</span><span><b>长期记忆</b><small>" + esc(m.content) + "</small></span></div>";
+          }).join("") + "</div>" : '<div class="q-empty"><h3>长期记忆已开启</h3><p>尚无条目</p></div>')
+        : '<div class="q-empty"><h3>长期记忆关闭</h3><p>跨会话 AI 记忆需显式开启（默认关）</p></div>') + "</div>";
     }
     return (
-      '<div class="eyebrow">YOUR LITTLE MOMENTS</div><h1>把时光留下。</h1><div class="segments">' +
-      segs +
-      "</div>" +
-      content +
-      section("新的记忆") +
-      '<button class="primary" data-u02="diary-new" style="width:100%">写一条日记（需审批）</button>'
+      qHead("THE THINGS WE KEEP", "记得，生活的样子。", "自己的记录，自己的记忆。") +
+      '<div class="q-memoryhero"><h2>有些日子，<br>值得被记住。</h2><p>写下今天的一句话。</p>' +
+      '<button class="q-pill" data-u02="diary-new">＋ 写日记</button>' +
+      '<svg width="145" height="155" viewBox="0 0 145 155" aria-hidden="true"><path d="M130 155C100 105 105 55 140 5M112 105c-22-4-34-18-38-38 22 2 34 14 38 38Zm8-48c-18-8-24-22-24-40 18 6 26 20 24 40Z" fill="none" stroke="#7d9b84" stroke-width="2"/></svg></div>' +
+      '<div class="q-pills">' + ["日记", "相册", "时间轴"].map(function (x) {
+        return '<button class="q-pill' + (memoryTab === x ? " active" : "") + '" data-u02="memory-tab" data-tab="' + x + '">' + x + "</button>";
+      }).join("") + "</div>" +
+      '<div class="q-section">' + qSec(monthLabel, "写日记", "") .replace('data-go=""', 'data-u02="diary-new"') + qJournalRows(diaries) + "</div>" +
+      extra +
+      '<div class="q-section">' + qSec("AI 长期记忆") + '<div class="q-card q-list">' +
+      qRow("chat", "Lumi 可以记住什么", "查看与管理授权的个人偏好", "privacy") + "</div></div>"
     );
   }
-
   function renderProfile() {
     var me = proj.me || {};
     var kind = me.kind || "none";
-    var label =
-      kind === "registered" ? "正式账户" : kind === "guest" ? "访客体验" : "尚未建立会话";
-    var name =
-      kind === "registered" ? "你好" : kind === "guest" ? "你好，访客" : "尚未登录";
+    var label = kind === "registered" ? "正式账户 · 本地空间" : kind === "guest" ? "访客体验 · 本地空间" : "尚未建立会话";
     var adv = !!uxMode.advanced;
-    var simple =
-      '<div class="list">' +
-      rowGo("settings", "外观与个性化", "换主题、字体与动效", "appearance") +
-      rowGo("spark", "模型服务", "选择 AI 服务与回答偏好（密钥不会显示在此）", "modelCenter") +
-      rowGo("shield", "隐私与数据", "授权范围 · 导出 · 清除", "privacy") +
-      "</div>";
-    var advanced =
-      '<div class="u07-adv-gate">' +
-      '<div class="u07-section-label">高级功能</div>' +
-      '<div class="list">' +
-      rowGo("layers", "自动任务", "让 AI 按计划帮你做事（需确认）", "agent") +
-      rowGo("grid", "功能工坊", "用一句话创造私人小功能", "studio") +
-      rowGo("settings", "界面设计工作室", "颜色 · 布局 · AI 设计", "designStudio") +
-      rowGo("spark", "开发者诊断", "音频与内部状态（非日常使用）", "audioDiag") +
-      "</div></div>";
     return (
-      '<div class="eyebrow">YOUR SPACE</div><div style="display:flex;gap:15px;align-items:center;margin:13px 0 23px"><div class="photo" style="width:66px;height:66px;border-radius:50%;flex-shrink:0">' +
-      art("forest") +
-      "</div><div><h1 style=\"margin:0;font-size:25px\">" +
-      esc(name) +
-      '</h1><div class="muted">' +
-      esc(label) +
-      " · 账户与安全由身份中心管理</div></div></div>" +
-      section("日常") +
-      simple +
-      section("身份与安全") +
-      '<div class="list">' +
-      '<button class="row" data-u02="open-identity"><div class="grow"><strong>身份中心</strong><div class="muted">资料 · 会话 · 本机锁</div></div>' +
-      ic("arrow") +
-      "</button>" +
-      '<button class="row" data-u02="open-identity-devices"><div class="grow"><strong>设备与会话</strong><div class="muted">查看与撤销登录</div></div>' +
-      ic("arrow") +
-      "</button></div>" +
-      '<button class="settingrow" data-u07="toggle-advanced" aria-pressed="' +
-      (adv ? "true" : "false") +
-      '"><span class="grow"><strong>显示高级功能</strong><span class="muted" style="display:block">任务、工坊、界面设计与诊断</span></span><span class="switch ' +
-      (adv ? "on" : "") +
-      '"></span></button>' +
-      (adv ? advanced : "") +
-      section("关于") +
-      '<div class="list">' +
-      rowGo("info", "关于与合规", "版本说明 · 未开放公开与支付", "about") +
-      "</div>" +
+      '<div class="q-overline">YOUR PERSONAL SPACE</div>' +
+      '<div class="q-profile"><span class="q-avatar">L</span><div><h1>我的生活空间</h1><p>' + esc(label) +
+      '</p></div><button class="q-chev" data-u02="open-identity" aria-label="身份中心">' + ic("arrow") + "</button></div>" +
+      '<div class="q-smallgrid">' +
+      '<button class="q-tile" data-go="appearance"><span class="q-ico">' + ic("palette") + "</span><h3>我的外观</h3><p>主题与生命球</p><span class=\"q-arrow\">" + ic("arrow") + "</span></button>" +
+      '<button class="q-tile" data-go="layout"><span class="q-ico">' + ic("grid") + "</span><h3>空间布局</h3><p>设计自己的首页</p><span class=\"q-arrow\">" + ic("arrow") + "</span></button></div>" +
+      '<div class="q-section">' + qSec("日常使用") + '<div class="q-card q-list">' +
+      qRow("spark", "Lumi 的任务", "计划、审批与执行结果", "agent") +
+      qRow("grid", "私人创造", "创建和管理生活功能", "studio") +
+      qRow("calendar", "日程与待办", "管理每天的重要事项", "schedule") + "</div></div>" +
+      '<div class="q-section">' + qSec("设置与安全") + '<div class="q-card q-list">' +
+      qRow("spark", "模型服务", "选择与连接 AI 模型", "modelCenter") +
+      qRow("shield", "隐私与安全", "记忆授权、数据与身份", "privacy") +
+      qRow("leaf2", "关于 Lumivance", "Living Light 4.0 · 内部候选", "about") + "</div></div>" +
+      '<div class="q-section"><div class="q-card q-list">' +
+      '<button class="q-listitem" data-u02="open-identity"><span class="q-liico">' + ic("user") + "</span><span><b>身份中心</b><small>资料 · 会话 · 本机锁</small></span><span class=\"q-tail\">" + ic("arrow") + "</span></button>" +
+      '<button class="q-listitem" data-u07="toggle-advanced" aria-pressed="' + (adv ? "true" : "false") + '"><span class="q-liico">' + ic("settings") +
+      "</span><span><b>显示高级功能</b><small>任务、工坊、界面设计与诊断</small></span><span class=\"q-tail\"><span class=\"switch" + (adv ? " on" : "") + '"></span></span></button>' +
+      "</div></div>" +
       (adv
-        ? '<div class="muted" style="margin-top:14px">本机锁 ' +
-          (me.localLockEnabled ? "已开启" : "未开启") +
-          " · 身份状态 " +
-          esc(me.auth || "—") +
-          "</div>"
+        ? '<div class="q-section">' + qSec("高级功能") + '<div class="q-card q-list">' +
+          qRow("palette", "界面设计工作室", "颜色 · 布局 · AI 设计", "designStudio") +
+          qRow("grid", "布局工作室", "组件顺序与显隐", "layoutStudio") +
+          qRow("spark", "AI 界面设计", "一句话改造界面", "aiDesigner") +
+          qRow("spark", "视觉实验室", "生命球预设与质量", "visualLab") +
+          qRow("mic", "开发者诊断", "音频与内部状态（非日常使用）", "audioDiag") + "</div>" +
+          '<p class="q-micro" style="margin-top:12px">本机锁 ' + (me.localLockEnabled ? "已开启" : "未开启") + " · 身份状态 " + esc(me.auth || "—") + "</p></div>"
         : "")
     );
+  }
+  function qVoice() {
+    var busy = voiceUi.state === "listening" || voiceUi.state === "thinking" || voiceUi.state === "speaking";
+    var title = voiceUi.state === "listening" ? "我在听。" : voiceUi.state === "paused" ? "慢慢来。" : voiceUi.state === "thinking" ? "想一想。" : voiceUi.state === "speaking" ? "我在说。" : "随时，聊聊。";
+    var wave = "";
+    for (var i = 0; i < 24; i++) {
+      var h = 8 + Math.abs(Math.sin(i * 0.7)) * 25;
+      wave += '<i style="--h:' + h.toFixed(0) + "px;--d:" + (i * 0.06).toFixed(2) + 's"></i>';
+    }
+    return (
+      '<div class="q-voicecontent"><div class="q-overline" style="color:#b7cbbd">LUMI VOICE</div>' +
+      '<h1 class="q-display">' + title + '</h1><p class="q-sub" id="voiceCaption">' + esc(voiceUi.caption || "点击下方按钮开始。不会自动开麦。") + "</p>" +
+      '<div class="q-orbwrap">' + qOrb() + '</div><div class="q-wave" aria-hidden="true" style="opacity:' + (voiceUi.state === "listening" || voiceUi.state === "speaking" ? "1" : ".25") + '">' + wave + "</div>" +
+      '<p class="q-micro" style="color:#b7cbbd">状态 ' + esc(String(voiceUi.state || "idle").toUpperCase()) + " · 电平 " + Math.round((Number(voiceUi.audioLevel) || 0) * 100) + "% · 原始音频不落盘</p>" +
+      '<div class="q-voicecontrols">' +
+      (busy
+        ? '<button data-u02="voice-pause" aria-label="暂停">' + ic("pause") + '</button><button class="end" data-u02="voice-stop" aria-label="结束语音">' + ic("x") + '</button><button data-go="assistant" aria-label="返回文字">' + ic("chat") + "</button>"
+        : '<button data-go="assistant" aria-label="返回文字">' + ic("chat") + '</button><button class="end" data-u02="voice-start" aria-label="开始语音">' + ic("mic") + '</button><button data-u02="voice-pause" aria-label="暂停">' + ic("pause") + "</button>") +
+      "</div></div>"
+    );
+  }
+  function qSchedule() {
+    return (
+      qHead("DAY BY DAY", "日程与待办", "为重要的事留出一点时间。") +
+      '<div class="q-section">' + qTaskRows() + "</div>" +
+      '<div class="q-section"><button class="q-button q-full" data-u02="todo-add">' + ic("plus") + "新建待办</button>" +
+      '<p class="q-micro" style="margin-top:10px">创建与修改经审批网关执行，不会静默写入。</p></div>'
+    );
+  }
+  function qJournal() {
+    var diaries = (proj.memory && proj.memory.diaries) || [];
+    var d = diaries.filter(function (x) { return String(x.id) === String(ll4.journal); })[0] || diaries[0];
+    if (!d) return qHead("JOURNAL", "还没有日记", "写下真实的一天。") + '<div class="q-section"><button class="q-button q-full" data-u02="diary-new">＋ 写日记</button></div>';
+    var date = d.createdAt ? new Date(d.createdAt) : null;
+    var tag = date && !isNaN(date) ? qDateOverline(date) : "PRIVATE JOURNAL";
+    return (
+      qHead(tag, esc(d.title), "私人日记") +
+      '<div class="q-card" style="padding:0;overflow:hidden;margin-top:18px"><div style="height:210px">' + art("lake") +
+      '</div><div style="padding:19px"><p style="font-family:Georgia,\'Noto Serif CJK SC\',serif;font-size:17px;line-height:2;margin:0;white-space:pre-wrap">' +
+      esc(d.body) + "</p></div></div>"
+    );
+  }
+  function qModule() {
+    var modules = (proj.life && proj.life.modules) || [];
+    var m = modules.filter(function (x) { return x.moduleId === ll4.module; })[0];
+    if (!m) {
+      return qHead("PERSONAL MODULE", "私人模块", "从生活页选择一个模块打开。") +
+        '<div class="q-section"><div class="q-card q-list">' +
+        modules.filter(function (x) { return x.ownerScope === "user_module"; }).map(function (x) {
+          return '<button class="q-listitem" data-u02="module" data-module="' + esc(x.moduleId) + '" data-available="' + (x.availability === "available" ? "1" : "0") +
+            '"><span class="q-liico">' + ic("grid") + "</span><span><b>" + esc(x.title) + "</b><small>" + esc((x.displayConfig && x.displayConfig.subtitle) || "") +
+            '</small></span><span class="q-tail">' + ic("arrow") + "</span></button>";
+        }).join("") + "</div></div>";
+    }
+    var records = (studioUi.records && studioUi.records[m.moduleId]) || [];
+    var bars = [35, 55, 40, 70, 45, 90, 60].map(function (v, i) {
+      return '<div class="' + (i === 5 ? "on" : "") + '" style="--bar:' + (records.length ? v : 12) + '%"></div>';
+    }).join("");
+    return (
+      qHead("PERSONAL MODULE / 01", esc(m.title), (m.displayConfig && m.displayConfig.subtitle) || "自己的兴趣，自己的记录。") +
+      '<div class="q-card" style="margin-top:18px"><div style="display:flex;align-items:center;justify-content:space-between"><span class="q-micro">记录总数</span><span class="q-badge">' + esc(m.version || "") + "</span></div>" +
+      '<div style="display:flex;align-items:baseline;gap:8px;margin-top:8px"><span class="q-bignum">' + records.length + '</span><span class="q-sub">条</span></div>' +
+      '<div class="q-chart" aria-hidden="true">' + bars + '</div><div class="q-chartlabels"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>' +
+      (records.length ? "" : '<p class="q-micro" style="margin-top:8px">暂无真实记录，图表不代表统计。</p>') + "</div>" +
+      '<div class="q-section">' + qSec("我的记录", "＋ 新增", "studio") +
+      (records.length
+        ? '<div class="q-card q-list">' + records.map(function (r) {
+            return '<div class="q-listitem"><span class="q-liico">' + ic("grid") + "</span><span><b>" + esc(r.title || r.name || "记录") + "</b><small>" + esc(r.note || r.createdAt || "") + "</small></span></div>";
+          }).join("") + "</div>"
+        : '<div class="q-empty"><h3>还没有记录</h3><p>在创造页打开模块后新增真实记录。</p></div>') +
+      '</div><div class="q-section"><button class="q-button q-full" data-go="studio">新建记录</button></div>'
+    );
+  }
+  function qAppearance() {
+    var themes = [
+      ["light", "Living Light", "纸感暖白", "#f8f7f1", "#28594a"],
+      ["ocean", "Deep Ocean", "深海蓝", "#f1f5f7", "#275d81"],
+      ["night", "Obsidian", "静谧墨绿", "#17241f", "#b7d9bd"],
+      ["gold", "Golden Hour", "暖金时刻", "#faf4e9", "#8b6535"],
+    ];
+    var ex = proj.experience || {};
+    return (
+      qHead("PERSONAL DESIGN / 01", "给生活，换一种光。", "即时预览属于你的视觉风格。") +
+      '<div class="q-palettegrid">' + themes.map(function (t) {
+        return '<button class="q-themechoice' + (ll4.theme === t[0] ? " selected" : "") + '" data-u02="ll4-theme" data-theme="' + t[0] +
+          '" aria-pressed="' + (ll4.theme === t[0] ? "true" : "false") + '"><span class="q-sample" style="background:' + t[3] + ";color:" + t[4] +
+          '"><span></span><span style="width:30%"></span><i></i></span><b>' + t[1] + "</b><small>" + t[2] + "</small></button>";
+      }).join("") + "</div>" +
+      '<div class="q-livepreview"><div class="q-tag">LIVE PREVIEW</div><h3>你的 Lumi。</h3><p>光效随当前主题变化。</p><div class="q-orbwrap">' + qOrb() + "</div></div>" +
+      '<div class="q-section">' + qSec("动态视觉") + '<div class="q-card">' +
+      '<div class="q-sliderrow"><label for="ll4Intensity">光效强度 <span id="ll4IntensityOut">' + ll4.intensity + '%</span></label><input id="ll4Intensity" type="range" min="0" max="100" value="' + ll4.intensity + '" data-u02="ll4-intensity"></div>' +
+      '<div style="display:flex;align-items:center;min-height:48px"><span style="flex:1;font-size:12px">减少动效</span><button class="q-switch' + (ex.reduceMotion ? " on" : "") + '" data-u02="ll4-motion" role="switch" aria-checked="' + (ex.reduceMotion ? "true" : "false") + '" aria-label="减少动效"><i></i></button></div>' +
+      '<p class="q-micro">Aurora、Minimal 等其余生命球预设保留在视觉实验室。</p></div></div>' +
+      '<div class="q-section"><button class="q-button secondary q-full" data-go="layout">编辑页面布局</button>' +
+      '<button class="q-button outline q-full" data-go="visualLab" style="margin-top:8px">视觉实验室（六主题预设）</button></div>'
+    );
+  }
+  function qLayout() {
+    var cfg = activeConfig();
+    var layout = cfg && (cfg.layouts || []).filter(function (l) { return l.page === "today"; })[0];
+    var comps = (layout && layout.components) || [
+      { id: "hero", label: "Lumi 生命球" }, { id: "agenda", label: "今日安排" }, { id: "memory", label: "近期记忆" },
+    ];
+    return (
+      qHead("PERSONAL DESIGN / 02", "你的空间，你做主。", "调整首页卡片顺序，隐藏不需要的内容。") +
+      '<div class="q-section"><div class="q-card"><div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:13px">Today 首页布局</b><span class="q-badge">即时预览</span></div><div class="q-divider"></div>' +
+      comps.map(function (c, i) {
+        return '<div class="q-layoutitem"><span class="q-micro">' + String(i + 1).padStart(2, "0") + '</span><span style="flex:1">' + esc(c.label || c.id) +
+          '</span><button class="q-mini" data-u06="layout-up" data-id="' + esc(c.id) + '" aria-label="上移"' + (i === 0 ? " disabled" : "") + ">" + ic("arrow") +
+          '</button><button class="q-mini" data-u06="layout-down" data-id="' + esc(c.id) + '" aria-label="下移"' + (i === comps.length - 1 ? " disabled" : "") + ">" + ic("arrow") +
+          '</button><button class="q-switch' + (c.hidden ? "" : " on") + '" data-u06="layout-hide" data-id="' + esc(c.id) + '" role="switch" aria-checked="' + (c.hidden ? "false" : "true") + '" aria-label="显示"><i></i></button></div>';
+      }).join("") + "</div></div>" +
+      '<div class="q-section"><div class="q-card"><div style="display:flex;align-items:center;gap:10px"><span class="q-liico">' + ic("chat") + '</span><b style="font-size:13px">让 Lumi 帮你设计</b></div>' +
+      '<label class="q-field"><textarea id="pcDesignReq" placeholder="例如：让首页更简洁，日程放到前面。">' + esc(pcUi.requirement || "") + "</textarea></label>" +
+      '<button class="q-button secondary q-full" data-u06="design">预览改造方案</button>' +
+      '<p class="q-micro" style="margin-top:8px">方案先进入预览，确认后才应用；不直接改正式配置。</p></div></div>' +
+      '<div class="q-section"><div class="q-btnrow"><button class="q-button outline" data-u06="reset">恢复默认</button><button class="q-button" data-go="today">查看首页</button></div>' +
+      '<button class="q-button secondary q-full" data-go="layoutStudio" style="margin-top:8px">完整布局工作室</button></div>'
+    );
+  }
+  function qPrivacy() {
+    var M = proj.memory || {};
+    var me = proj.me || {};
+    var kind = me.kind === "registered" ? "正式账户" : me.kind === "guest" ? "访客体验" : "尚未建立会话";
+    return (
+      qHead("YOUR DATA / YOUR CHOICE", "隐私，由你掌握。", "清楚知道 Lumi 能使用哪些信息。") +
+      '<div class="q-section"><div class="q-card"><div style="display:flex;gap:12px;align-items:center"><span class="q-liico">' + ic("shield") +
+      '</span><span><b style="font-size:13px">私人空间</b><p class="q-sub" style="margin:3px 0 0">' + esc(kind) + " · 数据分区展示，不自动混合上传</p></span></div></div></div>" +
+      '<div class="q-section">' + qSec("AI 数据授权") + '<div class="q-card">' +
+      '<div style="display:flex;align-items:center;min-height:50px"><span style="flex:1"><b style="font-size:13px">长期记忆</b><span class="q-micro" style="display:block;margin-top:3px">允许使用已授权的个人偏好</span></span>' +
+      '<span class="q-badge' + (M.longTermEnabled ? "" : " warm") + '">' + (M.longTermEnabled ? "已开启" : "已关闭") + "</span></div>" +
+      '<div class="q-divider"></div><p class="q-sub" style="margin:0">' +
+      (M.longTermEnabled ? "已开启长期记忆；条目在记忆页时间轴逐条可见。" : "长期记忆默认关闭；开启需显式授权。") +
+      '</p><button class="q-button secondary q-full" data-go="memory" style="margin-top:12px">查看记忆条目</button></div></div>' +
+      '<div class="q-section">' + qSec("账户与安全") + '<div class="q-card q-list">' +
+      '<button class="q-listitem" data-u02="open-identity"><span class="q-liico">' + ic("user") + "</span><span><b>身份与账户</b><small>" + esc(kind) + '</small></span><span class="q-tail">' + ic("arrow") + "</span></button>" +
+      '<button class="q-listitem" data-u02="open-identity"><span class="q-liico">' + ic("shield") + "</span><span><b>本机安全锁</b><small>" + (me.localLockEnabled ? "已开启 · 真机能力以设备为准" : "未开启 · 在身份中心设置") + '</small></span><span class="q-tail">' + ic("arrow") + "</span></button>" +
+      '<button class="q-listitem" data-u02="open-identity-devices"><span class="q-liico">' + ic("shield") + "</span><span><b>数据与权限</b><small>会话、导出与删除在身份中心处理</small></span><span class=\"q-tail\">" + ic("arrow") + "</span></button>" +
+      "</div></div>"
+    );
+  }
+  function qWelcome() {
+    return (
+      '<div class="q-welcome"><div class="q-overline">LUMIVANCE / LIVING LIGHT</div>' +
+      '<div class="q-orbwrap">' + qOrb() + '</div><h1 class="q-display">生活，本就<br>值得温柔以待。</h1>' +
+      '<p class="q-sub">一个属于你的私人智能生活空间。<br>从今天开始，按自己的方式生活。</p>' +
+      '<button class="q-button" data-u02="open-identity">无需注册，开始体验</button>' +
+      '<button class="q-button outline" data-u02="open-identity">邮箱登录 / 注册</button>' +
+      '<p class="q-micro" style="margin-top:14px">访客与邮箱认证在安全身份入口完成。</p></div>'
+    );
+  }
+  function qWrap(tag, title, sub, inner) {
+    var stripped = String(inner || "")
+      .replace(/<div class="eyebrow">[^<]*<\/div>/, "")
+      .replace(/<h1[^>]*>[\s\S]*?<\/h1>/, "")
+      .replace(/<div class="muted">[^<]*<\/div>/, "");
+    return qHead(tag, title, sub) + '<div class="q-section">' + stripped + "</div>";
   }
 
   function rowGo(icon, title, sub, go) {
@@ -740,52 +853,14 @@
     renderers.assistant = renderAssistant;
     renderers.memory = renderMemory;
     renderers.profile = renderProfile;
-    renderers.voice = function () {
-      var levelPct = Math.round((Number(voiceUi.audioLevel) || 0) * 100);
-      var live = !voiceUi.preview && voiceUi.mode !== "SIMULATION" && voiceUi.mode !== "PREVIEW";
-      var badge = live
-        ? '<div class="lumi-sim-badge" style="background:rgba(36,110,80,.9)">LIVE · 真实会话</div>'
-        : '<div class="lumi-sim-badge">PREVIEW / SIMULATION · 非真实麦</div>';
-      var busy = voiceUi.state === "listening" || voiceUi.state === "thinking" || voiceUi.state === "speaking";
-      return (
-        '<div class="voicepanel">' +
-        badge +
-        '<div class="eyebrow">LUMI / VOICE SESSION</div>' +
-        orb() +
-        "<h1>语音交流</h1>" +
-        '<div class="muted">需你主动开始。将说明并申请麦克风权限；MuMu/无麦设备会诚实降级。不保存原始音频。</div>' +
-        '<div class="block" style="margin:12px 0"><strong>状态 · ' +
-        esc(String(voiceUi.state || "idle").toUpperCase()) +
-        '</strong><div class="muted" id="voiceCaption">' +
-        esc(voiceUi.caption || "") +
-        '</div><div class="muted" style="margin-top:8px">电平 ' +
-        levelPct +
-        "% · asr=" +
-        (voiceUi.asr ? "on" : "off") +
-        " · tts=" +
-        (voiceUi.tts ? "on" : "off") +
-        '</div><div style="height:8px;border-radius:999px;background:rgba(0,0,0,.08);margin-top:10px;overflow:hidden"><div id="voiceLevelBar" style="height:100%;width:' +
-        levelPct +
-        '%;background:#2f6b52;transition:width .08s linear"></div></div></div>' +
-        '<div class="voicecontrols">' +
-        '<button data-go="assistant"><span class="iconbtn">' +
-        ic("keyboard") +
-        "</span>返回文字</button>" +
-        (busy
-          ? '<button data-u02="voice-pause"><span class="iconbtn">' +
-            ic("layers") +
-            "</span>暂停</button><button data-u02=\"voice-stop\"><span class=\"iconbtn\">" +
-            ic("info") +
-            "</span>结束</button>"
-          : '<button data-u02="voice-start"><span class="iconbtn main">' +
-            ic("mic") +
-            "</span>" +
-            (voiceUi.state === "paused" ? "继续" : "开始语音") +
-            "</button>") +
-        "</div>" +
-        '<p class="note">开始前会请求麦克风权限，仅用于本会话听写；原始音频不落盘。</p></div>'
-      );
-    };
+    renderers.voice = qVoice;
+    renderers.schedule = qSchedule;
+    renderers.journal = qJournal;
+    renderers.module = qModule;
+    renderers.appearance = qAppearance;
+    renderers.layout = qLayout;
+    renderers.privacy = qPrivacy;
+    renderers.welcome = qWelcome;
     renderers.modelCenter = renderModelCenter;
     return true;
   }
@@ -909,17 +984,20 @@
           "请先在服务端完成配置。这里只显示是否已配置密钥，不会显示密钥内容。",
         );
       } else {
-        rows = '<div class="list">' + rows + "</div>";
+        rows = '<div class="q-card q-list">' + rows + "</div>";
       }
       body = rows;
     }
     return (
-      '<div class="eyebrow">AI 服务</div><h1>模型服务。</h1>' +
-      '<div class="muted">选择回答用的 AI 服务。费用与数据范围以你配置的服务商为准；密钥不会出现在本页。</div>' +
+      qHead("LUMI / MODEL SERVICE", "选择你的智能。", "你可以使用自己的模型服务。费用与数据范围以你配置的服务商为准；密钥不会出现在本页。") +
+      '<div class="q-section">' +
       body +
       '<div style="margin-top:14px;display:flex;gap:8px">' +
       '<button class="primary" data-u02="model-refresh" style="flex:1">刷新服务列表</button>' +
-      '<button class="secondary" data-go="profile">返回</button></div>' +
+      '<button class="secondary" data-go="profile">返回</button></div></div>' +
+      '<div class="q-section">' + qSec("连接新服务") + '<div class="q-card"><label class="q-field">服务商<select disabled><option>以服务端已配置为准</option></select></label>' +
+      '<label class="q-field">API Key</label><button class="q-button secondary q-full" data-u02="model-refresh">' + ic("shield") + ' 打开安全录入</button>' +
+      '<p class="q-micro" style="margin-top:10px">真实 API Key 只走原生安全界面，不进入 Web 层。</p></div></div>' +
       (uxMode.advanced
         ? '<p class="note">开发者：只读代理 /v1/ai/center/* · hasApiKey 布尔值</p>'
         : "")
@@ -928,9 +1006,9 @@
 
   function providerRow(p, isSystem) {
     return (
-      '<div class="row"><div class="grow"><strong>' +
+      '<div class="q-listitem"><span class="q-liico">' + ic("chat") + '</span><span><b>' +
       esc(p.label || p.id || "provider") +
-      "</strong><div class=\"muted\">" +
+      "</b><small>" +
       esc(p.kind || "") +
       (isSystem ? " · system" : "") +
       " · " +
@@ -938,7 +1016,7 @@
       " · hasApiKey=" +
       (p.hasApiKey ? "true" : "false") +
       (p.enabled === false ? " · disabled" : "") +
-      "</div></div></div>"
+      '</small></span><span class="q-tail"><span class="q-badge' + (p.hasApiKey ? "" : " warm") + '">' + (p.hasApiKey ? "已连接" : "未连接") + "</span></span></div>"
     );
   }
 
@@ -1145,7 +1223,8 @@
         } else if (act === "module") {
           var avail = el.getAttribute("data-available") === "1";
           var mid = el.getAttribute("data-module");
-          toast(avail ? "打开模块契约：" + mid : "模块尚未实现：" + mid);
+          if (avail) { ll4.module = mid; if (typeof goTo === "function") goTo("module"); }
+          else toast("模块尚未实现：" + mid);
         } else if (act === "memory-tab") {
           memoryTab = el.getAttribute("data-tab") || "日记";
           safeRender(false);
@@ -1253,6 +1332,35 @@
             publishLumiVoice("IDLE", 0);
             if (typeof state !== "undefined" && state.page === "audioDiag") safeRender(false);
           });
+        } else if (act === "chat-new") {
+          chat = [];
+          safeRender(false);
+          toast("已开始新对话");
+        } else if (act === "journal-open") {
+          ll4.journal = el.getAttribute("data-id");
+          if (typeof goTo === "function") goTo("journal");
+        } else if (act === "ll4-theme") {
+          ll4.theme = el.getAttribute("data-theme") || "light";
+          var phoneEl = document.getElementById("phone");
+          if (phoneEl) {
+            if (ll4.theme === "light") phoneEl.removeAttribute("data-ll4-theme");
+            else phoneEl.setAttribute("data-ll4-theme", ll4.theme);
+          }
+          if (typeof state !== "undefined") state.theme = ll4.theme === "night" ? "dark" : "light";
+          if (window.LumiEngine && LumiEngine.applyPreset) {
+            LumiEngine.applyPreset({ light: "livingLight", ocean: "deepOcean", night: "obsidian", gold: "goldenHour" }[ll4.theme] || "livingLight");
+          }
+          safeRender(false);
+        } else if (act === "ll4-motion") {
+          if (typeof state !== "undefined") state.motion = !state.motion;
+          document.body.classList.toggle("u02-reduce", typeof state !== "undefined" && !state.motion);
+          if (window.LumiEngine && LumiEngine.setConfig) LumiEngine.setConfig({ reduceMotion: typeof state !== "undefined" && !state.motion }, false);
+          safeRender(false);
+        } else if (act === "ll4-intensity") {
+          /* handled via input listener below */
+        } else if (act === "module-open") {
+          ll4.module = el.getAttribute("data-module");
+          if (typeof goTo === "function") goTo("module");
         } else if (act === "uiplan-action") {
           var capId = el.getAttribute("data-capability") || "";
           var params = {};
@@ -1312,6 +1420,17 @@
       ta.addEventListener("input", function () {
         ta.style.height = "auto";
         ta.style.height = Math.min(140, ta.scrollHeight) + "px";
+      });
+    }
+    var inten = document.getElementById("ll4Intensity");
+    if (inten && !inten.__ll4) {
+      inten.__ll4 = true;
+      inten.addEventListener("input", function () {
+        ll4.intensity = Number(inten.value || 65);
+        var out = document.getElementById("ll4IntensityOut");
+        if (out) out.textContent = ll4.intensity + "%";
+        if (typeof state !== "undefined") state.strength = ll4.intensity;
+        if (window.LumiEngine && LumiEngine.setConfig) LumiEngine.setConfig({ intensity: ll4.intensity / 65 }, false);
       });
     }
     wireU05();
@@ -2228,7 +2347,7 @@
             .slice(0, 8)
             .map(function (a) {
               return (
-                '<div class="row"><div class="grow"><strong>' +
+                '<div class="q-listitem"><span class="q-liico">' + ic("chat") + '</span><span><b>' +
                 esc(a.capabilityId) +
                 "</strong><div class=\"muted\">" +
                 esc(JSON.stringify(a.params || {}).slice(0, 120)) +
@@ -2292,7 +2411,7 @@
             .slice(0, 6)
             .map(function (r) {
               return (
-                '<div class="row"><div class="grow"><strong>' +
+                '<div class="q-listitem"><span class="q-liico">' + ic("chat") + '</span><span><b>' +
                 esc(r.title) +
                 '</strong></div>' +
                 statusMark(r.status) +
@@ -2308,7 +2427,7 @@
             .slice(0, 6)
             .map(function (r) {
               return (
-                '<div class="row"><div class="grow"><strong>' +
+                '<div class="q-listitem"><span class="q-liico">' + ic("chat") + '</span><span><b>' +
                 esc(r.title) +
                 '</strong></div>' +
                 statusMark(r.status) +
@@ -2396,7 +2515,7 @@
             .slice(0, 10)
             .map(function (c) {
               return (
-                '<div class="row"><div class="grow"><strong>' +
+                '<div class="q-listitem"><span class="q-liico">' + ic("chat") + '</span><span><b>' +
                 esc((c.manifest && c.manifest.displayName) || c.id) +
                 '</strong><div class="muted">' +
                 esc(c.status) +
@@ -2541,7 +2660,7 @@
       (layout.components || [])
         .map(function (c) {
           return (
-            '<div class="row"><div class="grow"><strong>' +
+            '<div class="q-listitem"><span class="q-liico">' + ic("chat") + '</span><span><b>' +
             esc(c.type) +
             "</strong><div class=\"muted\">" +
             esc(c.id) +
@@ -2627,7 +2746,7 @@
         .slice(0, 8)
         .map(function (h) {
           return (
-            '<div class="row"><div class="grow"><strong>' +
+            '<div class="q-listitem"><span class="q-liico">' + ic("chat") + '</span><span><b>' +
             esc(h.name) +
             '</strong><div class="muted">' +
             esc(h.createdAt) +
@@ -2695,41 +2814,20 @@
         pages.push(row);
       }
     });
-    renderers.visualLab = visualLabPage;
+    renderers.visualLab = function () { return qWrap("LUMI VISUAL LAB", "视觉实验室。", "生命球预设、质量与动效；六个主题预设全部保留。", visualLabPage()); };
     renderers.modelCenter = renderModelCenter;
     renderers.audioDiag = renderAudioDiag;
-    renderers.agent = renderAgentWorkbench;
-    renderers.studio = renderStudioWorkbench;
-    renderers.designStudio = renderDesignStudio;
-    renderers.layoutStudio = renderLayoutStudio;
-    renderers.aiDesigner = renderAiDesigner;
-    // Me → lab entry via settings patch
-    var origProfile = renderers.profile;
-    if (origProfile && !origProfile.__lumiPatched) {
-      renderers.profile = function () {
-        var html = origProfile();
-        return (
-          html +
-          (uxMode.advanced
-            ? '<div style="margin-top:12px"><button class="secondary" style="width:100%" data-go="designStudio">界面设计工作室</button></div>' +
-              '<div style="margin-top:8px"><button class="secondary" style="width:100%" data-go="layoutStudio">布局工作室</button></div>' +
-              '<div style="margin-top:8px"><button class="secondary" style="width:100%" data-go="aiDesigner">AI 界面设计</button></div>' +
-              '<div style="margin-top:8px"><button class="secondary" style="width:100%" data-go="visualLab">视觉实验室</button></div>'
-            : "")
-        );
-      };
-      renderers.profile.__lumiPatched = true;
-    }
-    var origAppearance = renderers.appearance;
-    if (origAppearance && !origAppearance.__u06Patched) {
-      renderers.appearance = function () {
-        return (
-          origAppearance() +
-          '<div style="margin-top:12px"><button class="primary" style="width:100%" data-go="designStudio">进入完整视觉工作室</button></div>'
-        );
-      };
-      renderers.appearance.__u06Patched = true;
-    }
+    renderers.agent = function () { return qWrap("LUMI AT WORK", "把想法，变成行动。", "每一步都由你掌握。", renderAgentWorkbench()); };
+    renderers.studio = function () {
+      return (
+        qHead("STUDIO / CREATE", "想要的功能，<br>自己创造。", "你描述生活，Lumi 帮你把想法变成工具。") +
+        '<div class="q-hero q-studiohero"><div class="q-tag"><span class="q-dot"></span>LUMI STUDIO / 01</div><h2>从一个小想法，<br>开始。</h2><p>记录、统计、管理。<br>为你自己的生活设计。</p><div class="q-orbwrap">' + qOrb() + "</div></div>" +
+        '<div class="q-section">' + renderStudioWorkbench() + "</div>"
+      );
+    };
+    renderers.designStudio = function () { return qWrap("PERSONAL DESIGN", "界面设计。", "颜色、主题与预览；确认后才应用。", renderDesignStudio()); };
+    renderers.layoutStudio = function () { return qWrap("PERSONAL DESIGN / 02", "布局编辑。", "调整组件顺序与显隐，预览与正式配置隔离。", renderLayoutStudio()); };
+    renderers.aiDesigner = function () { return qWrap("AI DESIGNER", "让 Lumi 帮你设计。", "描述需求，预览方案，确认后应用。", renderAiDesigner()); };
   }
 
   function boot() {
