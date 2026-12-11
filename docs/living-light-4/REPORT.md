@@ -296,3 +296,40 @@ LocalAlbumStoreTest（隔离键/尺寸缩放/穿越拒绝/双空间互不可见�
 原生 picker、真实文件落盘与重启持久化本机无 MuMu 无法实测，BLOCKED，
 所有者 MuMu 验证：导入图片到 MuMu→记忆/相册上传→杀进程重启照片还在
 →预览删除→换访客/身份看不到原照片。
+
+### G02 审批确认页 LL4 重做（所有者 MuMu 反馈「这个页面太丑」）
+
+原生 ApprovalActivity 重做为 LL4 Quiet Intelligence：全屏透明窗 +
+自绘深绿遮罩，暖白纸感卡片 27dp 圆角，衬线标题「需要你的确认」，
+说明改人话「Lumi 想帮你做这件事，你确认后才会执行；拒绝不会有任何
+改变。」，能力标识改小 pill（中文名 + 原始 id 小字保留透明），
+summary 作 soft 底主体卡，paramsPreview 不再裸 JSON——解析为
+「将写入的内容」可读键值行（标题/内容/标记完成/记录编号/模块/
+记录内容/防重复编号等，嵌套对象展开一层，全部键可见；解析失败
+如 280 字符预览截断则原样小字展示，不隐藏）。按钮横排等宽 52dp
+圆角 16dp：拒绝 soft 浅绿底深字、批准深翡翠底白字，与写日记
+sheet 一致；contentDescription 与初始焦点（默认落在「拒绝」）保留。
+
+契约不变：RESULT_OK/RESULT_CANCELED + EXTRA_REQUEST_ID，
+exported=false，Gateway/幂等/不自动写入语义未动。返回键与点卡外
+遮罩明确为拒绝并回传 requestId（此前 finish 不带 requestId、
+回调直接 return，pending 悬置；现在走正规拒绝路径），绝不默认批准。
+
+新增共享 Ll4NativeStyle（LL4 色板/圆角/主次按钮/衬线），顺手统一
+LegalActivity 与 IdentityGateActivity 的底色、衬线标题与按钮。
+其余原生界面排查：CoreSettings 全部 AlertDialog（连接/模型配置/
+删除确认等 8 处）与 HybridActivity 加载失败 AlertDialog 仍是
+Material 原生样式，改造需逐个自定义 view 且涉及模型密钥输入，
+列为后续项未大改；Compose 旧界面（ui/ 下各 Panel/Screen）不在
+当前 Hybrid 入口路径，未动。
+
+版本升至 `1.0.0-g02.5` / versionCode 40，界面标记
+`LL4-20261211-g02-approvalfix`。阶段仍 **PARTIAL**，
+paymentsEnabled=false，NO_GO_PUBLIC 未变。
+
+验证：导航回归 43 项、sheet 回归 21 项、album 回归全过，
+packages 三组测试 exit 0，审批协议未动。视觉稿截图
+`evidence/g02-approvalfix/approval-visual-mock.png` 为无头浏览器
+按相同 token/尺寸绘制的对照稿，非实机截图。本机无 JDK，
+Kotlin 编译与 MuMu 实机效果 BLOCKED，所有者构建后新建待办
+触发审批弹窗复验（批准/拒绝/返回键/点卡外四条路径）。

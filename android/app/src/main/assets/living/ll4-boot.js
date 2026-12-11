@@ -4,7 +4,7 @@
    is still LL4 (static first paint + placeholder renderer), never the old UI.
    Provides the globals living-shell.js expects: icons/ic/art/pages/mainPages/
    state/renderers/render/goTo/toast/sheet/startCanvas/escapeHtml/phone/screen. */
-window.__LL4_BUILD__ = "LL4-20261211-g02-album";
+window.__LL4_BUILD__ = "LL4-20261211-g02-approvalfix";
 /* Idempotent: a redundant safety-net injection must not reset the live
    renderers/state the shell already installed. */
 var __ll4Prev = window.__lumivanceU02Shell
