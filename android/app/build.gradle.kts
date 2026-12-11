@@ -24,8 +24,8 @@ android {
         applicationId = "com.lumivance.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 47
-        versionName = "1.0.0-g03.5"
+        versionCode = 48
+        versionName = "1.0.0-g03.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "DESIGN_GALLERY_ENABLED", "false")
         // Debug/emulator loopback; physical devices override via debug extras if needed.

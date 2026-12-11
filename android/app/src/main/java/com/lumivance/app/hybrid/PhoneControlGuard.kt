@@ -117,14 +117,15 @@ object PhoneControlGuard {
     /** Mask phone / ID card / bank card numbers before text leaves native. */
     fun redact(raw: String): String {
         var s = raw
+        // Mainland ID card first: 18 chars, last may be X. Must run before
+        // the bank-card pattern, which would otherwise swallow 18-digit IDs.
+        s = s.replace(Regex("""\b\d{17}[\dXx]\b""")) { m ->
+            m.value.take(4) + "**********" + m.value.takeLast(4)
+        }
         // Bank card: 16-19 digits (optionally grouped by spaces/dashes).
         s = s.replace(Regex("""\b(?:\d[ -]?){15,18}\d\b""")) { m ->
             val digits = m.value.filter { it.isDigit() }
             if (digits.length in 16..19) digits.take(4) + " **** **** " + digits.takeLast(4) else m.value
-        }
-        // Mainland ID card: 18 chars, last may be X.
-        s = s.replace(Regex("""\b\d{17}[\dXx]\b""")) { m ->
-            m.value.take(4) + "**********" + m.value.takeLast(4)
         }
         // Mobile number.
         s = s.replace(Regex("""\b1[3-9]\d{9}\b""")) { m ->
