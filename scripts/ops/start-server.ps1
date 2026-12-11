@@ -4,9 +4,17 @@ param(
 )
 $ErrorActionPreference = "Stop"
 Set-Location $ServerDir
-if (-not (Test-Path "dist\main.js")) {
-  Write-Host "Building server..."
+$needBuild = -not (Test-Path "dist\main.js")
+if (-not $needBuild) {
+  $distTime = (Get-Item "dist\main.js").LastWriteTime
+  $newestSrc = Get-ChildItem -Path "src" -Recurse -Filter "*.ts" |
+    Sort-Object LastWriteTime -Descending | Select-Object -First 1
+  if ($newestSrc -and $newestSrc.LastWriteTime -gt $distTime) { $needBuild = $true }
+}
+if ($needBuild) {
+  Write-Host "Building server (source newer than dist)..."
   npm run build
+  if ($LASTEXITCODE -ne 0) { throw "Server build failed" }
 }
 # Ensure Postgres if pg_ctl available
 $pgCtl = "C:\pgsql\bin\pg_ctl.exe"
