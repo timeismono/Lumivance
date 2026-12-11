@@ -276,11 +276,22 @@
 .phone .switch:before{content:"";width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
 .phone .switch.on{background:var(--accent)}
 .phone .switch.on:before{transform:translateX(18px)}
-.phone .modal{position:absolute;inset:0;z-index:20;background:#10201d66;display:flex;align-items:flex-end;backdrop-filter:blur(3px)}
-.phone .sheet{width:100%;background:var(--paper);border-radius:27px 27px 0 0;padding:12px 21px 24px;box-shadow:0 -8px 35px #0002;max-height:90%;overflow:auto;color:var(--ink)}
-.phone .sheet h2{font-size:20px;letter-spacing:-.5px}
-.phone .sheet .actions{display:flex;gap:8px;margin-top:16px}
-.phone .sheet .actions>*{flex:1}
+.phone .modal{position:absolute;inset:0;z-index:40;background:rgba(16,32,29,.45);display:flex;align-items:flex-end;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.phone .sheet{width:100%;background:var(--bg);border-radius:27px 27px 0 0;padding:10px 21px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(16,32,29,.22);max-height:92%;overflow:auto;color:var(--ink);box-sizing:border-box}
+.phone .sheet-grab{width:42px;height:5px;border-radius:99px;background:var(--line);margin:2px auto 14px}
+.phone .sheet h2{font-family:"Noto Serif CJK SC","Source Han Serif SC","Songti SC","STSong",Georgia,serif;font-size:24px;line-height:1.35;font-weight:400;letter-spacing:-.5px;margin:0 0 16px;color:var(--ink)}
+.phone .sheet-label{display:block;font-size:11px;font-weight:650;letter-spacing:1.6px;color:var(--muted);margin:14px 0 8px}
+.phone .sheet-label:first-of-type{margin-top:0}
+.phone .sheet .input{border-radius:14px;padding:13px 14px;font-size:14px;background:var(--paper)}
+.phone .sheet .input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--soft);outline:none}
+.phone .sheet .input.invalid{border-color:#b3261e;box-shadow:0 0 0 3px rgba(179,38,30,.12)}
+.phone .sheet-textarea{min-height:120px;resize:vertical;line-height:1.7}
+.phone .sheet .actions{display:flex;gap:10px;margin-top:20px}
+.phone .sheet .actions>*{flex:1;min-height:52px;border-radius:16px;font-size:14px}
+.phone .sheet .actions .primary{background:var(--hero);color:#f2f5eb}
+.phone .sheet .actions .secondary{background:var(--soft);color:var(--accent)}
+.phone .sheet-listitem{display:flex;width:100%;justify-content:flex-start;text-align:left;margin-top:8px;border-radius:14px}
+.phone .sheet-close{display:flex;width:100%;margin-top:14px;border-radius:16px;min-height:52px}
 .phone .toast{position:absolute;bottom:90px;left:20px;right:20px;z-index:30;border-radius:14px;background:#24463b;color:#f5f5ec;padding:13px 16px;box-shadow:0 6px 25px #0002;font-size:12px}
 .phone .lumi-sim-badge{display:none}
 .phone .chatbubble{background:var(--soft);padding:12px 15px;border-radius:18px 18px 5px 18px;margin:8px 0 17px 35px;font-size:13px;line-height:1.7}

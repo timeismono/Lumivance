@@ -138,13 +138,23 @@
 
   var uxMode = { advanced: false };
 
+  /* Overlays MUST mount inside .phone: every LL4 style (.modal/.sheet/.input/
+     .primary/.secondary) is scoped under .phone in ll4.css. Appending to
+     document.body put sheets outside that scope and exposed raw native
+     controls on MuMu (diary prompt, 2026-12-11). */
+  function mountInPhone(el) {
+    var phone = document.getElementById("phone");
+    (phone || document.body).appendChild(el);
+    return el;
+  }
+
   function toast(msg, kind) {
     var el = document.getElementById("u02toast");
     if (!el) {
       el = document.createElement("div");
       el.id = "u02toast";
       el.className = "u07-feedback info";
-      document.body.appendChild(el);
+      mountInPhone(el);
     }
     el.className = "u07-feedback " + (kind || "info") + " on";
     el.textContent = String(msg || "").replace(/\s+/g, " ").slice(0, 220);
@@ -261,27 +271,40 @@
     });
   }
 
-  function promptSheet(title, placeholder, cb) {
-    var existing = document.getElementById("u02prompt");
+  function sheetWrap(id, title, bodyHtml) {
+    var existing = document.getElementById(id);
     if (existing) existing.remove();
     var wrap = document.createElement("div");
-    wrap.id = "u02prompt";
+    wrap.id = id;
     wrap.className = "modal";
     wrap.innerHTML =
-      '<div class="sheet" role="dialog" aria-modal="true">' +
-      "<h2>" +
+      '<div class="sheet" role="dialog" aria-modal="true" aria-label="' +
+      esc(title || "输入") +
+      '"><div class="sheet-grab" aria-hidden="true"></div><h2>' +
       esc(title || "输入") +
       "</h2>" +
-      '<input class="input" id="u02promptInput" type="text" placeholder="' +
-      esc(placeholder || "") +
-      '" autocomplete="off" />' +
+      bodyHtml +
       '<div class="actions">' +
       '<button class="secondary" data-u02-prompt="cancel">取消</button>' +
       '<button class="primary" data-u02-prompt="ok">确定</button>' +
       "</div></div>";
-    document.body.appendChild(wrap);
+    mountInPhone(wrap);
+    return wrap;
+  }
+
+  function promptSheet(title, placeholder, cb) {
+    var wrap = sheetWrap(
+      "u02prompt",
+      title,
+      '<input class="input" id="u02promptInput" type="text" placeholder="' +
+        esc(placeholder || "") +
+        '" autocomplete="off" enterkeyhint="done" />',
+    );
     var input = document.getElementById("u02promptInput");
+    var done = false;
     var finish = function (val) {
+      if (done) return;
+      done = true;
       wrap.remove();
       cb(val);
     };
@@ -291,8 +314,68 @@
       else if (t === "ok") finish((input && input.value ? String(input.value).trim() : "") || null);
       else if (ev.target === wrap) finish(null);
     });
+    if (input) {
+      input.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          finish(String(input.value || "").trim() || null);
+        }
+      });
+    }
     setTimeout(function () {
       if (input) input.focus();
+    }, 50);
+  }
+
+  /* Diary: title + body in ONE sheet (was two chained promptSheets).
+     Validation semantics unchanged: empty title or empty body never submits;
+     the sheet now stays open with the empty field marked instead of silently
+     aborting after the first step. */
+  function diarySheet(cb) {
+    var wrap = sheetWrap(
+      "u02prompt",
+      "写日记",
+      '<label class="sheet-label" for="u02diaryTitle">日记标题</label>' +
+        '<input class="input" id="u02diaryTitle" type="text" placeholder="给这段时光起个名字" autocomplete="off" />' +
+        '<label class="sheet-label" for="u02diaryBody">日记内容</label>' +
+        '<textarea class="input sheet-textarea" id="u02diaryBody" rows="5" placeholder="写一点想留下的话"></textarea>',
+    );
+    var titleInput = document.getElementById("u02diaryTitle");
+    var bodyInput = document.getElementById("u02diaryBody");
+    var done = false;
+    var finish = function (val) {
+      if (done) return;
+      done = true;
+      wrap.remove();
+      cb(val);
+    };
+    var submit = function () {
+      var t = String((titleInput && titleInput.value) || "").trim();
+      var b = String((bodyInput && bodyInput.value) || "").trim();
+      if (!t || !b) {
+        if (titleInput) titleInput.classList.toggle("invalid", !t);
+        if (bodyInput) bodyInput.classList.toggle("invalid", !b);
+        toast("标题和内容都要写一点");
+        var bad = !t ? titleInput : bodyInput;
+        if (bad) bad.focus();
+        return;
+      }
+      finish({ title: t, body: b });
+    };
+    wrap.addEventListener("click", function (ev) {
+      var t = ev.target.getAttribute("data-u02-prompt");
+      if (t === "cancel") finish(null);
+      else if (t === "ok") submit();
+      else if (ev.target === wrap) finish(null);
+    });
+    [titleInput, bodyInput].forEach(function (el) {
+      if (!el) return;
+      el.addEventListener("input", function () {
+        el.classList.remove("invalid");
+      });
+    });
+    setTimeout(function () {
+      if (titleInput) titleInput.focus();
     }, 50);
   }
 
@@ -1205,14 +1288,19 @@
             modal.className = "modal";
             var panel = document.createElement("div");
             panel.className = "sheet";
+            panel.setAttribute("role", "dialog");
+            panel.setAttribute("aria-modal", "true");
+            panel.setAttribute("aria-label", "对话历史");
+            panel.innerHTML =
+              '<div class="sheet-grab" aria-hidden="true"></div><h2>对话历史</h2>';
             modal.appendChild(panel);
             var close = document.createElement("button");
+            close.className = "secondary sheet-close";
             close.textContent = "关闭";
             close.onclick = function () { modal.remove(); };
-            panel.appendChild(close);
             items.forEach(function (item) {
               var button = document.createElement("button");
-              button.className = "secondary";
+              button.className = "secondary sheet-listitem";
               button.textContent = (item.title || "对话") + " " + (item.updatedAt || "").replace("T", " ");
               button.onclick = function () {
                 post({ type: "chatHistory", action: "open", id: item.id }, function (result) {
@@ -1225,7 +1313,11 @@
               };
               panel.appendChild(button);
             });
-            document.body.appendChild(modal);
+            panel.appendChild(close);
+            modal.addEventListener("click", function (ev) {
+              if (ev.target === modal) modal.remove();
+            });
+            mountInPhone(modal);
           });
           return;
         }
@@ -1283,21 +1375,18 @@
           memoryTab = el.getAttribute("data-tab") || "日记";
           safeRender(false);
         } else if (act === "diary-new") {
-          promptSheet("日记标题", "给这段时光起个名字", function (t) {
-            if (!t) return;
-            promptSheet("日记内容", "写一点想留下的话", function (b) {
-              if (!b) return;
-              post(
-                {
-                  type: "capabilityIntent",
-                  capabilityId: "diary.create",
-                  params: { title: t, body: b },
-                },
-                function () {
-                  toast("已提交审批：写日记");
-                },
-              );
-            });
+          diarySheet(function (entry) {
+            if (!entry) return;
+            post(
+              {
+                type: "capabilityIntent",
+                capabilityId: "diary.create",
+                params: { title: entry.title, body: entry.body },
+              },
+              function () {
+                toast("已提交审批：写日记");
+              },
+            );
           });
         } else if (act === "open-identity") {
           post({ type: "openIdentity" });

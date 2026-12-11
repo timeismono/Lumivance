@@ -219,3 +219,39 @@ life；life→module→studio 连续返回逐级退回 life；assistant→studio
 无视觉回归；packages 三组测试 exit 0，JS 语法通过。Android 单测/APK
 本机无 JDK 未跑，BLOCKED，所有者 Windows 重构建覆盖安装后 MuMu 复验
 模块↔创造返回序列。
+
+## G02 写日记弹窗样式修复（2026-12-11，所有者 MuMu 实测）
+
+缺陷：今日页点「写下今天的一句话」后底部「日记标题」输入区完全没样式
+（黑色粗体大标题、橙色边框原生输入框、原生小按钮挤在左下角）。
+根因：`living-shell.js` 的 `promptSheet()` 把 `.modal` appendChild 到
+`document.body`，而 ll4.css 的 `.modal/.sheet/.input/.primary/.secondary`
+全部作用域在 `.phone` 之下，弹窗在 `.phone` 外样式全部失效。
+
+排查清单（所有 appendChild 到 body / .phone 外的浮层）：
+- `promptSheet` 弹窗（日记/新待办/私人主题名称）——已修，挂 `.phone`。
+- 对话历史弹窗（history）——同类问题，已修，挂 `.phone` 并补 LL4 版式
+  （衬线标题、列表项、关闭按钮、点遮罩关闭）。
+- shell `toast`（u07-feedback）——样式本为全局未失效，统一改挂 `.phone`。
+- ll4-boot 的 `toast`/`sheet`——原本就挂 `.phone`，确认无误（sheet 补抓手）。
+- identity 页无 body 浮层。修复后 living 资产内无 `document.body.appendChild`。
+
+修复：统一 `mountInPhone()` 挂载；sheet 按 LL4 重做（暖白纸感底、顶部
+圆角 27px、抓手、衬线标题、标签、输入框圆角细边框+聚焦深翡翠描边、
+按钮横排等宽 ≥52px 取消 soft 底/确定深翡翠、遮罩半透明深绿+模糊、
+底部安全区 padding）。写日记改为一个 sheet 内同时填标题+多行内容，
+一次提交；空标题/空内容不提交（原校验语义不变），改为留在弹窗内
+标红空字段+提示，不再两步链式弹窗。数据流不变（diary.create
+capabilityIntent，params title/body）。版本升至 `1.0.0-g02.2` /
+versionCode 37（覆盖 36），界面版本标记 `LL4-20261211-g02-sheetfix`。
+阶段仍 **PARTIAL**，paymentsEnabled=false，NO_GO_PUBLIC 未变。
+
+验证：`tools/ll4-sheet-test.mjs` 无头浏览器真实点击 21 项断言全过——
+日记弹窗挂 `.phone`、标题+内容同弹窗、27px 圆角/衬线标题/等宽
+≥48px 按钮、空提交不发送且不关弹窗、填好提交 diary.create 只发一次
+且日记经 projectionDirty 出现在记忆页、取消不提交、系统返回先关
+弹窗、新待办弹窗同 LL4 样式、对话历史弹窗挂 `.phone`、toast 挂
+`.phone`、body 上无浮层。截图 `evidence/g02-sheetfix/`（隔离测试数据）。
+导航回归 `tools/ll4-nav-test.mjs` 43 项全过；packages 三组测试 exit 0；
+JS 语法通过。Android 单测/APK 本机无 JDK 未跑，BLOCKED，所有者
+Windows 重构建覆盖安装后 MuMu 复验写日记弹窗。

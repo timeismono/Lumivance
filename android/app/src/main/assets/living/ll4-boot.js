@@ -4,7 +4,7 @@
    is still LL4 (static first paint + placeholder renderer), never the old UI.
    Provides the globals living-shell.js expects: icons/ic/art/pages/mainPages/
    state/renderers/render/goTo/toast/sheet/startCanvas/escapeHtml/phone/screen. */
-window.__LL4_BUILD__ = "LL4-20261211-g02-navfix";
+window.__LL4_BUILD__ = "LL4-20261211-g02-sheetfix";
 /* Idempotent: a redundant safety-net injection must not reset the live
    renderers/state the shell already installed. */
 var __ll4Prev = window.__lumivanceU02Shell
@@ -153,7 +153,7 @@ function sheet(title, html, action, label) {
   var e = document.createElement("div");
   e.className = "modal";
   e.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="' + escapeHtml(title) +
-    '"><h2>' + escapeHtml(title) + "</h2>" + html +
+    '"><div class="sheet-grab" aria-hidden="true"></div><h2>' + escapeHtml(title) + "</h2>" + html +
     '<div class="actions"><button class="secondary" data-act="close">取消</button>' +
     '<button class="primary" data-act="' + escapeHtml(action) + '">' + escapeHtml(label) + "</button></div></div>";
   (phone || $("#phone")).appendChild(e);
