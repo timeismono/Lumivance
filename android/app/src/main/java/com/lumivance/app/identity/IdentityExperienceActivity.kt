@@ -95,6 +95,22 @@ class IdentityExperienceActivity : FragmentActivity() {
         bridge.onSplashEvent = { event ->
             runOnUiThread { onSplashEvent(event) }
         }
+        bridge.onCloseIdentity = {
+            runOnUiThread {
+                // Identity center was opened on top of the app shell
+                // (我的/设置): finish back to that page. Never route to
+                // welcome/login and never clear the session. Suppress
+                // re-lock so LocalLock does not bounce the shell to lock.
+                suppressRelockOnStop = true
+                if (intent?.getStringExtra(EXTRA_ROUTE) == "identity") {
+                    finish()
+                } else if (sessionStore.read() != null) {
+                    enterApp("identity_close")
+                } else {
+                    finish()
+                }
+            }
+        }
         bridge.onBiometricUnlock = { cb ->
             runOnUiThread {
                 LocalBiometricGate.prompt(this) { ok, msg ->
@@ -358,7 +374,13 @@ class IdentityExperienceActivity : FragmentActivity() {
                     val w = webView
                     if (w != null) {
                         w.evaluateJavascript(
-                            "try{if(window.__orbitSplashActive){window.__orbitSkip();true}else if(window.route==='welcome'){false}else if(typeof window.__identityGo==='function'){window.__identityGo(window.route==='intro'?'welcome':window.route==='code'?'email':window.route==='email'||window.route==='password'||window.route==='guest'||window.route==='methods'||window.route==='recovery'?'welcome':'welcome');true}else{false}}catch(e){false}",
+                            // Same back map as the on-screen arrow
+                            // (window.__identityBack in identity/index.html):
+                            // identity center entered from the app closes
+                            // back to the previous page, sub-pages return
+                            // to identity, login-flow pages return to
+                            // welcome. false = host finishes.
+                            "try{if(typeof window.__identityBack==='function'){window.__identityBack()}else{false}}catch(e){false}",
                         ) { result ->
                             if (result == "false" || result == "null") {
                                 if (w.canGoBack()) w.goBack() else finish()
@@ -380,6 +402,7 @@ class IdentityExperienceActivity : FragmentActivity() {
             val parts = mutableListOf<String>()
             if (splash) parts += "splash=1"
             if (route != null) parts += "route=$route"
+            if (route == "identity") parts += "from=app"
             if (theme != null) parts += "theme=$theme"
             if (reduce) parts += "reduce=1"
             if (large) parts += "large=1"

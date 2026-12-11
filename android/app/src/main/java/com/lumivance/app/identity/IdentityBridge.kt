@@ -29,6 +29,8 @@ class IdentityBridge(
     var localLockStore: LocalLockStore? = null
     /** Orbit Cinematic splash gate events: splashDone / splashRetry / splashWelcome. */
     var onSplashEvent: ((String) -> Unit)? = null
+    /** Identity center opened from the app shell asks to close back to it. */
+    var onCloseIdentity: (() -> Unit)? = null
     var identityStateProvider: (() -> IdentitySessionState)? = null
 
     fun handle(raw: String, reply: (String) -> Unit) {
@@ -53,6 +55,11 @@ class IdentityBridge(
                 audit("ok", type, json.optString("reason").ifBlank { null })
                 onSplashEvent?.invoke(type)
                 reply(JSONObject().put("type", "ack").put("ok", true).toString())
+            }
+            "closeIdentity" -> {
+                audit("ok", type, null)
+                reply(JSONObject().put("type", "ack").put("ok", true).toString())
+                onCloseIdentity?.invoke()
             }
             "openLegal" -> {
                 val kind = json.optString("kind", "privacy")
@@ -730,6 +737,7 @@ class IdentityBridge(
             "splashDone",
             "splashRetry",
             "splashWelcome",
+            "closeIdentity",
         )
     }
 }
