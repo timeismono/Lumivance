@@ -16,26 +16,26 @@ foreach ($candidate in @("python", "py")) {
   if ($cmd) { $python = $candidate; break }
 }
 if (-not $python) {
-  Write-Host "未找到 Python。请先安装 Python 3.10+（https://www.python.org/downloads/，勾选 Add to PATH），再重跑本脚本。" -ForegroundColor Red
+  Write-Host "Python not found. Install Python 3.10+ (https://www.python.org/downloads/, check Add to PATH), then rerun." -ForegroundColor Red
   exit 1
 }
-Write-Host "使用 $python ："
+Write-Host "Using $python :"
 & $python --version
 
-Write-Host "安装 faster-whisper（只需一次）..."
+Write-Host "Installing faster-whisper (one time)..."
 & $python -m pip install --upgrade faster-whisper
-if ($LASTEXITCODE -ne 0) { throw "pip install faster-whisper 失败" }
+if ($LASTEXITCODE -ne 0) { throw "pip install faster-whisper failed" }
 
 if ($Mirror) { $env:HF_ENDPOINT = "https://hf-mirror.com" }
-Write-Host "下载语音模型 $Model（首次约几百 MB，之后离线可用）..."
+Write-Host "Downloading speech model $Model (a few hundred MB once, offline after)..."
 & $python -c "from faster_whisper import WhisperModel; WhisperModel('$Model', device='cpu', compute_type='int8'); print('model ready')"
 if ($LASTEXITCODE -ne 0) {
-  Write-Host "模型下载失败。若是网络问题，加 -Mirror 重试：powershell -File scripts\install-asr.ps1 -Mirror" -ForegroundColor Red
+  Write-Host "Model download failed. For network issues retry with -Mirror: powershell -File scripts\install-asr.ps1 -Mirror" -ForegroundColor Red
   exit 1
 }
 
 Write-Host ""
-Write-Host "本机语音识别已就绪。重启 Lumivance 服务端后，手机语音页即可说话转写（录音不出本机、零额度）。" -ForegroundColor Green
+Write-Host "Local speech recognition ready. Restart the Lumivance server, then use the phone voice page." -ForegroundColor Green
 if ($Model -ne "small") {
-  Write-Host "注意：你选了 $Model 模型，请在 server/.env 加一行 LUMIVANCE_ASR_LOCAL_MODEL=$Model"
+  Write-Host "Note: you picked model $Model; add LUMIVANCE_ASR_LOCAL_MODEL=$Model to server/.env"
 }
