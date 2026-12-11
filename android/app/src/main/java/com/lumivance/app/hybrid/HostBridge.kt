@@ -1216,7 +1216,7 @@ class HostBridge(
         val keys = obj.keys()
         while (keys.hasNext()) {
             val k = keys.next()
-            if (listOf("token", "password", "secret", "apikey", "api_key", "authorization", "cookie")
+            if (k != "hasApiKey" && listOf("token", "password", "secret", "apikey", "api_key", "authorization", "cookie")
                     .any { k.contains(it, ignoreCase = true) }
             ) {
                 continue
