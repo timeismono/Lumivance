@@ -1,0 +1,21 @@
+.phone .li-boundary{padding-top:14px;min-height:240px}
+.phone .li-skeleton{display:grid;gap:12px;margin:22px 0;animation:li-skeleton-in .2s .12s both}
+.phone .li-skeleton i,.phone .li-skeleton-hero{display:block;min-height:76px;border-radius:20px;background:var(--soft);position:relative;overflow:hidden}
+.phone .li-skeleton i::after,.phone .li-skeleton-hero::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,var(--li-edge),transparent);animation:li-shimmer 1.8s ease-in-out infinite}
+.phone .li-skeleton-grid{grid-template-columns:1fr 1fr}
+.phone .li-skeleton-grid i{min-height:134px}
+.phone .li-skeleton-list i{min-height:64px;border-radius:16px}
+.phone .li-skeleton-hero{min-height:210px;border-radius:27px}
+.phone .li-error{padding:28px 20px;text-align:center;border:1px solid var(--line);border-radius:24px;background:var(--paper);margin-top:18px}
+.phone .li-error h2{font-size:20px;font-weight:500;margin:14px 0 8px}
+.phone .li-error p{font-size:13px;color:var(--muted);line-height:1.8;margin:0 0 20px}
+.phone .li-state-orbit{display:inline-grid;place-items:center;width:64px;height:64px;border:1px solid var(--line);border-radius:50%;color:var(--accent);font-size:28px;background:radial-gradient(circle,var(--soft),var(--paper))}
+.phone .li-refresh{padding:10px 12px;background:var(--soft);border:1px solid var(--line);border-radius:14px;color:var(--ink);font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.phone .li-refresh button{min-height:48px;background:transparent;color:var(--accent);border:0}
+.phone .li-discard{position:absolute;inset:0;z-index:45;background:#102c2866;display:flex;align-items:center;padding:20px}
+.phone .li-discard .sheet{width:100%;border-radius:24px;padding:24px;max-height:90%;overflow:auto}
+.phone .li-discard p{color:var(--muted);line-height:1.8;font-size:13px}
+@keyframes li-shimmer{to{transform:translateX(100%)}}
+@keyframes li-skeleton-in{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.phone .li-skeleton,.phone .li-skeleton i::after,.phone .li-skeleton-hero::after{animation:none}}
+.phone[data-motion="off"] .li-skeleton,.phone[data-motion="off"] .li-skeleton i::after,.phone[data-motion="off"] .li-skeleton-hero::after{animation:none}

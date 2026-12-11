@@ -312,7 +312,7 @@
     var finish = function (val) {
       if (done) return;
       done = true;
-      wrap.remove();
+      if (window.LiquidSheets) LiquidSheets.close(wrap); else wrap.remove();
       cb(val);
     };
     wrap.addEventListener("click", function (ev) {
@@ -353,7 +353,7 @@
     var finish = function (val) {
       if (done) return;
       done = true;
-      wrap.remove();
+      if (window.LiquidSheets) LiquidSheets.close(wrap); else wrap.remove();
       cb(val);
     };
     var submit = function () {
@@ -438,6 +438,7 @@
 
   function ingestProjection(res) {
     if (!(res && res.resource)) return;
+    if (window.LiquidAsync) LiquidAsync.settle(res.resource, res);
     proj[res.resource] = res;
     if (res.resource === "experience" || res.resource === "me") applyExperienceFlags();
     if (
@@ -452,15 +453,27 @@
   }
 
   /** U07: cold-start only core life pages — defer Agent/Studio/Automation. */
+  function requestProjection(r) {
+    var sequence = window.LiquidAsync ? LiquidAsync.begin(r) : null;
+    post({ type: "queryProjection", resource: r }, function (res) {
+      if (window.LiquidAsync && !LiquidAsync.settle(r, res, sequence)) return;
+      if (res && res.type === "projection" && res.ok !== false) ingestProjection(res);
+      else {
+        if (window.LiquidAsync && !LiquidAsync.get(r).cached) proj[r] = null;
+        if (typeof state !== "undefined" && state.page === mapPage(r)) safeRender(false);
+      }
+    });
+  }
+
   function requestCore() {
     ["today", "life", "memory", "me", "experience"].forEach(function (r) {
-      post({ type: "queryProjection", resource: r }, ingestProjection);
+      requestProjection(r);
     });
   }
 
   function requestHeavy() {
     ["agent", "approvals", "studio", "automation"].forEach(function (r) {
-      post({ type: "queryProjection", resource: r }, ingestProjection);
+      requestProjection(r);
     });
   }
 
@@ -2603,17 +2616,10 @@
   window.__lumivanceOnHostEvent = function (evt) {
     if (!evt) return;
     if (evt.type === "projection" && evt.resource) {
-      proj[evt.resource] = evt;
-      if (evt.resource === "experience" || evt.resource === "me") applyExperienceFlags();
-      if (typeof state !== "undefined" && state.page === mapPage(evt.resource)) safeRender(false);
+      ingestProjection(evt);
     }
     if (evt.type === "projectionDirty" && evt.resource) {
-      post({ type: "queryProjection", resource: evt.resource }, function (res) {
-        if (res && res.resource) {
-          proj[res.resource] = res;
-          if (typeof state !== "undefined" && state.page === mapPage(res.resource)) safeRender(false);
-        }
-      });
+      requestProjection(evt.resource);
     }
     if (evt.type === "capabilityResult" && evt.executed) {
       requestAll();
@@ -2776,6 +2782,7 @@
     var origGoTo = window.goTo;
     var origBack = window.lumiBack;
     window.lumiBack = function () {
+      if (window.LiquidSheets && LiquidSheets.guard(function () { window.lumiBack(); })) return true;
       saveScroll();
       var change = function () { return typeof origBack === "function" ? origBack() : false; };
       var handled = window.LiquidMotion ? LiquidMotion.navigate(change, true) : change();
@@ -3457,6 +3464,16 @@
       return;
     }
     installVisualLab();
+    if (window.LiquidAsync) {
+      [['today','today'],['life','life'],['memory','memory'],['profile','me'],['agent','agent'],['studio','studio']].forEach(function (pair) {
+        renderers[pair[0]] = LiquidAsync.decorate(pair[1], renderers[pair[0]]);
+      });
+      document.addEventListener('li:retry', function (event) {
+        if (Object.prototype.hasOwnProperty.call(proj, event.detail)) {
+          requestProjection(event.detail); safeRender(false);
+        }
+      });
+    }
     patchNav();
     applyExperienceFlags();
     requestCore();

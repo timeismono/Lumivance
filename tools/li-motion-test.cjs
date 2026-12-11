@@ -73,9 +73,10 @@ fs.mkdirSync(evidence, { recursive: true });
     });
     await check('missing source after data update safely falls back', async () => {
       await page.click('[data-module="test-module"]'); await wait();
-      await page.evaluate(() => { renderers.life = () => '<h1>内容已更新</h1>'; });
+      await page.evaluate(() => { window.__lifeRenderer = renderers.life; renderers.life = () => '<h1>内容已更新</h1>'; });
       await back(); await wait();
       assert.equal(await page.evaluate(() => state.page), 'life');
+      await page.evaluate(() => { renderers.life = window.__lifeRenderer; render(false); });
     });
     await check('same-route refresh preserves input and caret', async () => {
       await go('assistant'); await wait();
@@ -122,6 +123,41 @@ fs.mkdirSync(evidence, { recursive: true });
       await page.mouse.move(bounds.x + 16, bounds.y + 44);
       assert.equal(await tile.getAttribute('data-li-pressed'), null);
       await page.mouse.up();
+    });
+    await check('failed refresh preserves cached content and exposes retry', async () => {
+      await page.evaluate(() => {
+        const original = LumivanceHost.postMessage;
+        LumivanceHost.postMessage = function(raw) {
+          const m = JSON.parse(raw);
+          if (m.type === 'queryProjection' && m.resource === 'life') {
+            queueMicrotask(() => LumivanceHost.onmessage({ data: JSON.stringify({ replyId: m.replyId, ok: false, code: 'NETWORK' }) }));
+          } else original.call(this, raw);
+        };
+        goTo('life'); document.dispatchEvent(new CustomEvent('li:retry', { detail: 'life' }));
+      });
+      await wait();
+      assert.equal(await page.evaluate(() => LiquidAsync.get('life').state), 'STALE');
+      assert.ok(await page.locator('[data-li-retry="life"]').count());
+    });
+    await check('dirty sheet back retains draft until explicit choice', async () => {
+      await go('memory'); await wait();
+      await page.click('[data-u02="diary-new"]');
+      await page.fill('#u02diaryTitle', '保留输入');
+      await back();
+      assert.equal(await page.inputValue('#u02diaryTitle'), '保留输入');
+      await page.click('[data-li-stay]');
+      assert.equal(await page.inputValue('#u02diaryTitle'), '保留输入');
+      await back(); await page.click('[data-li-discard]');
+      await page.waitForSelector('.modal', { state: 'detached' });
+      assert.equal(await page.evaluate(() => state.page), 'memory');
+    });
+    await check('missing native host shows offline recovery instead of empty records', async () => {
+      const offline = await browser.newPage({ viewport: { width: 400, height: 858 } });
+      await offline.goto(pathToFileURL(path.join(root, 'android/app/src/main/assets/living/index.html')).href);
+      await offline.waitForSelector('.li-error');
+      assert.equal(await offline.evaluate(() => LiquidAsync.get('today').state), 'OFFLINE');
+      await offline.screenshot({ path: path.join(evidence, 'li04-offline.png') });
+      await offline.close();
     });
     assert.deepEqual(errors, []);
     console.log('All LI02 behavioral checks passed. Browser + mock host; not Android/device evidence.');

@@ -4,7 +4,7 @@
    is still LL4 (static first paint + placeholder renderer), never the old UI.
    Provides the globals living-shell.js expects: icons/ic/art/pages/mainPages/
    state/renderers/render/goTo/toast/sheet/startCanvas/escapeHtml/phone/screen. */
-window.__LL4_BUILD__ = "LL4-20261211-g03-localasr";
+window.__LL4_BUILD__ = "LI43-20261211-li02-04-candidate";
 /* Idempotent: a redundant safety-net injection must not reset the live
    renderers/state the shell already installed. */
 var __ll4Prev = window.__lumivanceU02Shell
@@ -131,7 +131,11 @@ function goTo(p) {
 }
 function lumiBack() {
   var modal = document.querySelector(".modal");
-  if (modal) { modal.remove(); return true; }
+  if (modal && modal.dataset.liClosing) { modal.remove(); modal = null; }
+  if (modal) {
+    if (window.LiquidSheets) LiquidSheets.close(modal); else modal.remove();
+    return true;
+  }
   var target = null;
   while (navStack.length) {
     target = navStack.pop();

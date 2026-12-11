@@ -155,12 +155,15 @@ await page.screenshot({ path: path.join(shotDir, "memory-after-diary.png") });
 await click('[data-u02="diary-new"]');
 await page.fill("#u02diaryTitle", "不该提交");
 await click('[data-u02-prompt="cancel"]');
+check("dirty cancel preserves input until explicit discard", await page.inputValue('#u02diaryTitle'), "不该提交");
+await click('[data-li-discard]');
 check("cancel closes sheet", await page.evaluate(() => !!document.querySelector(".modal")), false);
 check("cancel sends nothing new", await page.evaluate(() => window.__sent.filter((m) => m.capabilityId === "diary.create").length), 1);
 
 // 3) System back closes sheet before navigating
 await click('[data-u02="diary-new"]');
 check("system back closes diary sheet", await page.evaluate(() => window.lumiBack()), true);
+await page.waitForSelector('.modal', { state: 'detached' });
 check("sheet gone, still memory", [await page.evaluate(() => !!document.querySelector(".modal")), await cur()], [false, "memory"]);
 
 // 4) Todo prompt: same LL4 sheet
@@ -181,6 +184,7 @@ info = await sheetInfo();
 check("history sheet in .phone", info && info.inPhone, true);
 await page.screenshot({ path: path.join(shotDir, "history-sheet.png") });
 check("system back closes history sheet", await page.evaluate(() => window.lumiBack()), true);
+await page.waitForSelector('.modal', { state: 'detached' });
 
 // 6) Toast scope: shell toast element lives in .phone
 await page.evaluate(() => { if (typeof toast === "function") toast("测试提示"); });
