@@ -195,9 +195,10 @@
   }
 
   function applyPersonalTokens(cfg) {
-    if (!cfg || !cfg.colors) return;
+    if (!cfg) return;
     if (window.LiquidMotion) LiquidMotion.configure(cfg.motion);
     if (window.LiquidSurface) LiquidSurface.configure(cfg);
+    if (!cfg.colors) return;
     var phone = document.getElementById("phone");
     if (!phone) return;
     phone.style.setProperty("--bg", cfg.colors.background);
@@ -3497,6 +3498,7 @@
       [['today','today'],['life','life'],['memory','memory'],['profile','me'],['agent','agent'],['studio','studio']].forEach(function (pair) {
         renderers[pair[0]] = LiquidAsync.decorate(pair[1], renderers[pair[0]]);
       });
+      document.addEventListener('li:async-timeout', function () { safeRender(false); });
       document.addEventListener('li:retry', function (event) {
         if (Object.prototype.hasOwnProperty.call(proj, event.detail)) {
           requestProjection(event.detail); safeRender(false);

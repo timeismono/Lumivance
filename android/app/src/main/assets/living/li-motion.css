@@ -1,5 +1,5 @@
 /* LI02 tokens: geometry is transient; actual business surfaces remain readable. */
-.phone{--li-press:100ms;--li-release:160ms;--li-tab:220ms;--li-expand:360ms;--li-back:280ms;--li-sheet:300ms;--li-theme:380ms;--li-ease:cubic-bezier(.18,.8,.22,1)}
+.phone{--li-press:150ms;--li-release:160ms;--li-tab:220ms;--li-expand:380ms;--li-back:360ms;--li-sheet:340ms;--li-theme:380ms;--li-ease:cubic-bezier(.22,1,.36,1);--li-spring:cubic-bezier(.2,.8,.25,1.12);--li-glass-shadow:0 7px 20px #183d2f0c,0 1px 2px #102b2110,inset 0 1px 0 #ffffffbd}
 .phone .li-flight{position:fixed;z-index:18;pointer-events:none;transform-origin:0 0;overflow:hidden;contain:layout paint;box-shadow:0 16px 48px #102c2820;background:var(--paper)!important;color:var(--ink)!important}
 .phone .li-flight>.screen{padding:4px 20px 22px;height:100%;overflow:hidden;transform:none!important}
 .phone .li-flight>*{margin:0;min-height:100%;width:100%;pointer-events:none}

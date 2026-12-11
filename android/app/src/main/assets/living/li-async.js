@@ -20,10 +20,19 @@
   }
   function begin(id) {
     var r = row(id); r.sequence++; r.state = r.cached ? 'REFRESHING' : 'LOADING';
+    var seq = r.sequence;
+    clearTimeout(r.timer);
+    // Host never answers -> error boundary with retry, never infinite skeleton.
+    r.timer = setTimeout(function () {
+      if (r.sequence === seq && (r.state === 'LOADING' || r.state === 'REFRESHING')) {
+        r.reason = 'ERROR'; r.state = r.cached ? 'STALE' : 'ERROR';
+        document.dispatchEvent(new CustomEvent('li:async-timeout', { detail: id }));
+      }
+    }, 12000);
     return r.sequence;
   }
   function settle(id, result, sequence) {
-    var r = row(id);
+    var r = row(id); clearTimeout(r.timer);
     if (sequence != null && sequence !== r.sequence) return false;
     if (result && result.type === 'projection' && result.ok !== false) {
       var collections = { today: ['todos','schedules'], life: ['modules'], memory: ['diaries','album','longTerm'], agent: ['runs'], studio: ['modules'] }[id];
@@ -68,11 +77,26 @@
       var r = row(id);
       if (!r.cached && (r.state === 'INITIAL' || r.state === 'LOADING')) return skeleton(id);
       if (!r.cached && errors[r.state]) return error(id, r.state);
+      if (r.state === 'EMPTY') return '<section class="li-boundary li-empty" role="status">' +
+        '<span class="li-state-orbit" aria-hidden="true">✧</span><h2>这里还空着</h2>' +
+        '<p>' + (labels[id] || '内容') + '还没有记录，创建第一条后会显示在这里。</p></section>' + render();
       var status = r.state === 'REFRESHING' ? '正在更新，先看已有内容' : r.state === 'STALE' ? '暂未取得最新内容，当前显示上次读取的记录' : r.state === 'PARTIAL' ? '部分内容暂未取得' : '';
       return (status ? '<div class="li-refresh" role="status">' + status +
         (r.state === 'REFRESHING' ? '' : '<button data-li-retry="' + id + '">重试</button>') + '</div>' : '') + render();
     };
   }
+  // Real connectivity drives OFFLINE/STALE; cached content is kept (prototype).
+  g.addEventListener('offline', function () {
+    rows.forEach(function (r, id) {
+      if (r.state === 'SUCCESS' || r.state === 'EMPTY') { r.state = r.cached ? 'STALE' : 'OFFLINE'; r.reason = 'OFFLINE'; }
+      document.dispatchEvent(new CustomEvent('li:async-timeout', { detail: id }));
+    });
+  });
+  g.addEventListener('online', function () {
+    rows.forEach(function (r, id) {
+      if (r.reason === 'OFFLINE') document.dispatchEvent(new CustomEvent('li:retry', { detail: id }));
+    });
+  });
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-li-retry]');
     if (b) document.dispatchEvent(new CustomEvent('li:retry', { detail: b.dataset.liRetry }));

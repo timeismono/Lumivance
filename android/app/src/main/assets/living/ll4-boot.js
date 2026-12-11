@@ -188,7 +188,7 @@ function drawOrbCanvas(c, t) {
   // Fallback only (GL-mounted canvases are skipped in startCanvas). Cap DPR
   // hard: this 2D strand loop at DPR 2 was a second full orb render under
   // the WebGL one and starved low-end GPUs (OPPO A55 flicker).
-  var eco = phone && phone.dataset && phone.dataset.lumiQuality === "Eco";
+  var eco = phone && phone.dataset && (phone.dataset.lumiQuality === "Eco" || phone.dataset.lumiQuality === "Static");
   var d = Math.min(window.devicePixelRatio || 1, eco ? 1 : 1.25);
   var w = Math.max(2, Math.round((c.clientWidth || 160) * d)), h = Math.max(2, Math.round((c.clientHeight || 160) * d));
   if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
@@ -241,7 +241,8 @@ function startCanvas() {
     } else {
       visible = list.some(function (c) { return c.isConnected && c.style.opacity !== '0'; });
     }
-    if (state.motion && visible && !document.hidden) {
+    var staticQ = phone && phone.dataset && phone.dataset.lumiQuality === "Static";
+    if (state.motion && visible && !document.hidden && !staticQ) {
       __ll4OrbRaf = requestAnimationFrame(frame);
     }
   };

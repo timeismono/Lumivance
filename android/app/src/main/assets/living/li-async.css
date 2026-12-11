@@ -1,11 +1,12 @@
 .phone .li-boundary{padding-top:14px;min-height:240px}
 .phone .li-skeleton{display:grid;gap:12px;margin:22px 0;animation:li-skeleton-in .2s .12s both}
 .phone .li-skeleton i,.phone .li-skeleton-hero{display:block;min-height:76px;border-radius:20px;background:var(--soft);position:relative;overflow:hidden}
-.phone .li-skeleton i::after,.phone .li-skeleton-hero::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,var(--li-edge),transparent);animation:li-shimmer 1.8s ease-in-out infinite}
+.phone .li-skeleton i::after,.phone .li-skeleton-hero::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,var(--li-edge),transparent);animation:li-shimmer 1.65s linear infinite}
 .phone .li-skeleton-grid{grid-template-columns:1fr 1fr}
 .phone .li-skeleton-grid i{min-height:134px}
 .phone .li-skeleton-list i{min-height:64px;border-radius:16px}
 .phone .li-skeleton-hero{min-height:210px;border-radius:27px}
+.phone .li-empty{text-align:center;padding:28px 20px 4px}.phone .li-empty h2{font-size:20px;font-weight:500;margin:14px 0 8px}.phone .li-empty p{font-size:13px;color:var(--muted);line-height:1.8}
 .phone .li-error{padding:28px 20px;text-align:center;border:1px solid var(--line);border-radius:24px;background:var(--paper);margin-top:18px}
 .phone .li-error h2{font-size:20px;font-weight:500;margin:14px 0 8px}
 .phone .li-error p{font-size:13px;color:var(--muted);line-height:1.8;margin:0 0 20px}

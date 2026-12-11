@@ -35,7 +35,7 @@
     if (!panel || !panel.animate || !g.state.motion || g.matchMedia('(prefers-reduced-motion: reduce)').matches) { modal.remove(); return; }
     modal.dataset.liClosing = '1'; modal.inert = true;
     panel.animate([{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(32px)', opacity: 0 }],
-      { duration: 220, easing: 'cubic-bezier(.4,0,.8,.2)', fill: 'both' }).finished
+      { duration: 240, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' }).finished
       .catch(function () {}).then(function () { modal.remove(); });
   }
   document.addEventListener('click', function (e) {
@@ -68,7 +68,7 @@
         if (n.nodeType !== 1 || !n.matches('.modal')) return;
         var panel = n.querySelector('.sheet');
         if (panel && panel.animate && g.state.motion && !g.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          panel.animate([{ transform: 'translateY(24px)', opacity: .5 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.18,.8,.22,1)' });
+          panel.animate([{ transform: 'translateY(24px)', opacity: .5 }, { transform: 'none', opacity: 1 }], { duration: 340, easing: 'cubic-bezier(.22,1,.36,1)' });
         }
       }); });
     }).observe(p, { childList: true });

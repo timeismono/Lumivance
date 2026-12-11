@@ -14,6 +14,7 @@
     el.style.setProperty('--li-y', (y - r.top) + 'px');
   }
   document.addEventListener('pointerdown', function (e) {
+    if (pressed && start && e.pointerId !== start.id) return; // second finger never steals
     release();
     var el = e.target.closest && e.target.closest(selector);
     if (!el || e.target.closest('.li-flight') || e.button > 0) return;
@@ -26,7 +27,18 @@
     if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) { release(); return; }
     point(pressed, e.clientX, e.clientY);
   }, { passive: true });
-  ['pointerup','pointercancel'].forEach(function (name) { document.addEventListener(name, release, { passive: true }); });
+  ['pointerup','pointercancel','pointerleave'].forEach(function (name) { document.addEventListener(name, release, { passive: true }); });
+  // Keyboard focus gets the same spotlight, centred on the card.
+  document.addEventListener('focusin', function (e) {
+    var el = e.target.closest && e.target.closest(selector);
+    if (!el || pressed) return;
+    var r = el.getBoundingClientRect();
+    point(el, r.left + r.width / 2, r.top + r.height / 2);
+    el.dataset.liPressed = '1'; pressed = el; start = null;
+  });
+  document.addEventListener('focusout', function (e) {
+    if (pressed && !start && e.target === pressed) release();
+  });
   g.addEventListener('blur', release);
   document.addEventListener('visibilitychange', release);
   function layout() {
@@ -41,7 +53,7 @@
     if (old && old !== marker.style.transform && marker.animate && phone().dataset.motion !== 'off' &&
       !g.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       navAnimation = marker.animate([{ transform: old, scale: '1.06 .94' }, { transform: marker.style.transform, scale: '1' }],
-        { duration: 260, easing: 'cubic-bezier(.22,1,.36,1)' });
+        { duration: 360, easing: 'cubic-bezier(.2,.8,.25,1.12)' }); // prototype blob spring
     }
   }
   function configure(cfg) {

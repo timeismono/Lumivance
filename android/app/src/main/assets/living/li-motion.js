@@ -3,10 +3,11 @@
 (function (g) {
   'use strict';
   var active = null, serial = 0, frames = new Map(), origins = new Map(), gestureAnimation = null;
-  var trigger = null, renderFrame = null, gesture = null, suspended = false, navigating = false;
-  var tokens = Object.freeze({ press: 100, release: 160, tab: 220, expand: 360,
-    back: 280, sheet: 300, theme: 380, enter: 'cubic-bezier(.18,.8,.22,1)',
-    exit: 'cubic-bezier(.4,0,.8,.2)', spring: 'cubic-bezier(.22,1,.36,1)' });
+  var trigger = null, renderFrame = null, gesture = null, suspended = false, navigating = false, pendingNav = null;
+  // Prototype 4.3 tokens: --ease cubic-bezier(.22,1,.36,1), --spring overshoot.
+  var tokens = Object.freeze({ press: 150, release: 160, tab: 220, expand: 380,
+    back: 360, sheet: 340, sheetOut: 240, theme: 380, enter: 'cubic-bezier(.22,1,.36,1)',
+    exit: 'cubic-bezier(.4,0,.8,.2)', spring: 'cubic-bezier(.2,.8,.25,1.12)' });
   var reduced = g.matchMedia('(prefers-reduced-motion: reduce)');
   var config = {};
   function root() { return document.getElementById('phone'); }
@@ -72,6 +73,7 @@
     document.dispatchEvent(new CustomEvent('li:transitionend', { detail: { id: a.id } }));
   }
   function cancel() {
+    pendingNav = null;
     serial++; finish();
     if (gestureAnimation) { gestureAnimation.cancel(); gestureAnimation = null; }
     if (gesture && screen()) { screen().style.transform = ''; screen().style.borderRadius = ''; gesture = null; }
@@ -106,6 +108,11 @@
   }
   function move(change, backwards) {
     if (suspended) return change();
+    // Prototype pendingNav: during a transition keep only the last request,
+    // dispatch it after the current flight lands (no mid-flight tearing).
+    // Back always interrupts immediately (responsiveness); forward rapid
+    // taps queue last-wins like the prototype pendingNav.
+    if (active && !backwards) { pendingNav = { change: change, backwards: backwards }; return undefined; }
     cancel();
     var from = page(), s = screen(), saved = remember(), source = trigger;
     trigger = null;
@@ -166,9 +173,12 @@
         if (backwards && target) jobs.push(animate(target, [
           { opacity: 0, offset: 0 }, { opacity: 0, offset: .45 }, { opacity: 1, offset: 1 }
         ], ms));
+        var cardRadius = target ? getComputedStyle(target).borderTopLeftRadius : '24px';
         jobs.push(animate(flight, backwards ? [
           { transform: 'none', borderRadius: '24px', opacity: 1 },
-          { transform: transform, borderRadius: '24px', opacity: 0 }
+          // Last frame exactly overlays the real card (rect + radius), then
+          // finish() swaps to the real card which faded in underneath.
+          { transform: transform, borderRadius: cardRadius, opacity: 0 }
         ] : [
           { transform: transform, borderRadius: '24px', opacity: 0 },
           { transform: 'none', borderRadius: '0px', opacity: 1 }
@@ -180,11 +190,20 @@
           { transform: 'none', opacity: 1 }
         ], ms));
       }
+      // Safety net: a cancelled WAAPI job must never strand the transition
+      // flag or the queued navigation (prototype fallback cleanup).
+      setTimeout(function () {
+        if (active && active.id === id) {
+          finish();
+          if (pendingNav) { var p = pendingNav; pendingNav = null; move(p.change, p.backwards); }
+        }
+      }, ms + 160);
       Promise.all(jobs.filter(Boolean).map(function (a) { return a.finished.catch(function () {}); }))
         .then(function () {
           if (active && active.id === id) {
             finish();
             if (target && target.isConnected) target.focus({ preventScroll: true });
+            if (pendingNav) { var p = pendingNav; pendingNav = null; move(p.change, p.backwards); }
           }
         });
     }); });
@@ -215,7 +234,7 @@
     }
   }
   document.addEventListener('click', function (e) {
-    var t = e.target.closest && e.target.closest('.q-tile[data-go],.q-tile[data-module],.q-card[data-go],.q-journal[data-u02]');
+    var t = e.target.closest && e.target.closest('.q-tile[data-go],.q-tile[data-module],.q-card[data-go],.q-listitem[data-go],.q-suggest[data-go],.q-journal[data-u02]');
     trigger = t && screen().contains(t) ? t : null;
   }, true);
   document.addEventListener('visibilitychange', function () { if (document.hidden) purge(); else resume(); });
