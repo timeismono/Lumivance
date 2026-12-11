@@ -4,6 +4,9 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.os.Build
@@ -15,6 +18,7 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.util.Log
 import androidx.core.content.ContextCompat
 import org.json.JSONObject
 import java.io.File
@@ -81,6 +85,20 @@ class VoiceSessionController(
     // must never move the state machine of the current turn.
     private var speakSeq = 0
     private var turnSeq = 0
+    // System TTS can report init SUCCESS yet stay silent (MuMu / CN phones
+    // with an engine but no Chinese voice data): speak() returns SUCCESS,
+    // onDone fires almost instantly, nothing is heard, and the server
+    // edge-tts fallback never ran. Track actual utterance progress; on
+    // silence/failure mark the engine broken for this session and fall
+    // back to server synthesis for the same text.
+    private var systemTtsBroken = false
+    private var ttsDiag = "TTS 未初始化"
+    private var currentUtteranceId: String? = null
+    private var utteranceText = ""
+    private var utteranceSeq = 0
+    private var utteranceSentAt = 0L
+    private var utteranceStartedAt = 0L
+    private var focusRequest: AudioFocusRequest? = null
 
     /** Fired on the main thread with final ASR transcript (never raw audio). */
     @Volatile
@@ -206,10 +224,32 @@ class VoiceSessionController(
         }
         if (tts == null) {
             tts = TextToSpeech(appContext) { status ->
-                ttsReady = status == TextToSpeech.SUCCESS
-                if (ttsReady) {
-                    tts?.language = Locale.SIMPLIFIED_CHINESE
+                main.post {
+                    if (status != TextToSpeech.SUCCESS) {
+                        ttsReady = false
+                        ttsDiag = "系统TTS初始化失败($status)，将用服务端朗读"
+                        Log.w(TAG, ttsDiag)
+                        return@post
+                    }
+                    val engine = runCatching { tts?.defaultEngine }.getOrNull() ?: "未知引擎"
+                    // Init SUCCESS is not enough: an engine without Chinese
+                    // voice data accepts speak() and silently finishes.
+                    val lang = runCatching {
+                        tts?.setLanguage(Locale.SIMPLIFIED_CHINESE)
+                    }.getOrNull()
                     tts?.setOnUtteranceProgressListener(ttsListener)
+                    runCatching { tts?.setAudioAttributes(speechAttributes()) }
+                    if (lang == TextToSpeech.LANG_MISSING_DATA ||
+                        lang == TextToSpeech.LANG_NOT_SUPPORTED
+                    ) {
+                        ttsReady = false
+                        systemTtsBroken = true
+                        ttsDiag = "系统TTS($engine)无中文语音数据($lang)，将用服务端朗读"
+                    } else {
+                        ttsReady = true
+                        ttsDiag = "系统TTS($engine)就绪"
+                    }
+                    Log.i(TAG, ttsDiag)
                 }
             }
         }
@@ -378,15 +418,50 @@ class VoiceSessionController(
         stopTtsInternal()
         lastAsrUsed = false
         val seq = ++speakSeq
-        if (ttsReady && tts != null) {
+        if (ttsReady && !systemTtsBroken && tts != null) {
             lastTtsUsed = true
             lastCaption = text.take(160)
             setState(State.Speaking, "tts")
             val id = UUID.randomUUID().toString()
+            currentUtteranceId = id
+            utteranceText = text
+            utteranceSeq = seq
+            utteranceSentAt = System.currentTimeMillis()
+            utteranceStartedAt = 0L
+            requestAudioFocus()
             val uttered = tts?.speak(text, TextToSpeech.QUEUE_FLUSH, Bundle(), id)
             if (uttered == null || uttered == TextToSpeech.ERROR) {
+                systemTtsBroken = true
+                ttsDiag = "系统TTS发声被拒，已切服务端朗读"
+                Log.w(TAG, ttsDiag)
+                currentUtteranceId = null
                 speakViaServer(text, seq)
+                return
             }
+            // Silent-engine watchdog: no onStart within 2.5s means the
+            // engine accepted the utterance but produces no audio.
+            main.postDelayed({
+                if (seq == speakSeq && currentUtteranceId == id && utteranceStartedAt == 0L) {
+                    systemTtsBroken = true
+                    ttsDiag = "系统TTS无声(onStart超时)，已切服务端朗读"
+                    Log.w(TAG, ttsDiag)
+                    currentUtteranceId = null
+                    runCatching { tts?.stop() }
+                    speakViaServer(text, seq)
+                }
+            }, 2_500L)
+            // Hang watchdog: started but never finishes far beyond any
+            // plausible reading time for this length.
+            main.postDelayed({
+                if (seq == speakSeq && currentUtteranceId == id) {
+                    systemTtsBroken = true
+                    ttsDiag = "系统TTS朗读超时，已切服务端朗读"
+                    Log.w(TAG, ttsDiag)
+                    currentUtteranceId = null
+                    runCatching { tts?.stop() }
+                    speakViaServer(text, seq)
+                }
+            }, text.length * 350L + 10_000L)
             return
         }
         speakViaServer(text, seq)
@@ -411,6 +486,8 @@ class VoiceSessionController(
                     playServerAudio(audio, text, seq)
                 } else {
                     lastTtsUsed = false
+                    ttsDiag = "服务端朗读失败：${error ?: "未知错误"}"
+                    Log.w(TAG, ttsDiag)
                     lastCaption = listOfNotNull(
                         text.take(160),
                         error?.let { "（朗读失败：$it）" },
@@ -427,6 +504,8 @@ class VoiceSessionController(
         val mp = MediaPlayer()
         try {
             file.writeBytes(audio)
+            mp.setAudioAttributes(speechAttributes())
+            mp.setVolume(1f, 1f)
             mp.setDataSource(file.absolutePath)
             mp.setOnCompletionListener {
                 main.post {
@@ -435,17 +514,23 @@ class VoiceSessionController(
                     finishTurn("server_tts_done")
                 }
             }
-            mp.setOnErrorListener { _, _, _ ->
+            mp.setOnErrorListener { _, what, extra ->
                 main.post {
                     if (seq == speakSeq) {
                         stopPlayerInternal()
-                        lastCaption = text.take(160)
+                        ttsDiag = "服务端音频播放失败(what=$what extra=$extra)"
+                        Log.w(TAG, ttsDiag)
+                        lastCaption = text.take(160) + "（朗读失败：$ttsDiag）"
                         finishTurn("server_tts_play_error")
                     }
                 }
                 true
             }
             mp.prepare()
+            if (mp.duration <= 0) throw IllegalStateException("合成音频时长为0")
+            requestAudioFocus()
+            ttsDiag = "服务端朗读播放中(${audio.size / 1024}KB/${mp.duration}ms)"
+            Log.i(TAG, ttsDiag)
             player = mp
             playerFile = file
             lastTtsUsed = true
@@ -455,12 +540,38 @@ class VoiceSessionController(
         } catch (e: Exception) {
             runCatching { mp.release() }
             runCatching { file.delete() }
-            lastCaption = text.take(160)
+            ttsDiag = "服务端音频播放失败：${e.message ?: "未知错误"}"
+            Log.w(TAG, ttsDiag)
+            lastCaption = text.take(160) + "（朗读失败：$ttsDiag）"
             finishTurn("server_tts_play_error")
         }
     }
 
+    private fun speechAttributes(): AudioAttributes =
+        AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+            .build()
+
+    private fun requestAudioFocus() {
+        val am = appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+            .setAudioAttributes(speechAttributes())
+            .setOnAudioFocusChangeListener { }
+            .build()
+        focusRequest = req
+        runCatching { am.requestAudioFocus(req) }
+    }
+
+    private fun abandonAudioFocus() {
+        val req = focusRequest ?: return
+        focusRequest = null
+        val am = appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        runCatching { am.abandonAudioFocusRequest(req) }
+    }
+
     private fun stopPlayerInternal() {
+        abandonAudioFocus()
         val mp = player
         player = null
         if (mp != null) {
@@ -596,22 +707,59 @@ class VoiceSessionController(
 
     private val ttsListener = object : UtteranceProgressListener() {
         override fun onStart(utteranceId: String?) {
-            lastTtsUsed = true
+            main.post {
+                if (utteranceId != null && utteranceId == currentUtteranceId) {
+                    utteranceStartedAt = System.currentTimeMillis()
+                    ttsDiag = "系统TTS发声中"
+                }
+            }
         }
 
         override fun onDone(utteranceId: String?) {
             main.post {
+                if (utteranceId == null || utteranceId != currentUtteranceId) return@post
+                val text = utteranceText
+                val seq = utteranceSeq
+                val elapsed = System.currentTimeMillis() - utteranceSentAt
+                currentUtteranceId = null
+                // Silent success: a real Chinese utterance of this length
+                // cannot finish this fast (~5 chars/sec). Treat as no
+                // voice data and re-speak via the server.
+                if (text.length >= 12 && elapsed < 400) {
+                    systemTtsBroken = true
+                    ttsDiag = "系统TTS静默完成(${elapsed}ms/${text.length}字)，已切服务端朗读"
+                    Log.w(TAG, ttsDiag)
+                    if (seq == speakSeq) speakViaServer(text, seq)
+                    return@post
+                }
+                ttsDiag = "系统TTS朗读完成(${elapsed}ms)"
                 if (!sessionActive.get()) lastCaption = "语音会话空闲"
                 finishTurn("tts_done")
             }
         }
 
+        override fun onError(utteranceId: String?, errorCode: Int) {
+            main.post { handleTtsError(utteranceId, "code=$errorCode") }
+        }
+
         @Deprecated("Deprecated in Java")
         override fun onError(utteranceId: String?) {
-            main.post {
-                lastCaption = "播报出错"
-                finishTurn("tts_error")
-            }
+            main.post { handleTtsError(utteranceId, "legacy") }
+        }
+    }
+
+    private fun handleTtsError(utteranceId: String?, detail: String) {
+        if (utteranceId == null || utteranceId != currentUtteranceId) return
+        val text = utteranceText
+        val seq = utteranceSeq
+        currentUtteranceId = null
+        systemTtsBroken = true
+        ttsDiag = "系统TTS出错($detail)，已切服务端朗读"
+        Log.w(TAG, ttsDiag)
+        if (seq == speakSeq && text.isNotBlank()) {
+            speakViaServer(text, seq)
+        } else {
+            finishTurn("tts_error")
         }
     }
 
@@ -648,6 +796,7 @@ class VoiceSessionController(
     }
 
     private fun stopTtsInternal() {
+        currentUtteranceId = null
         runCatching { tts?.stop() }
         stopPlayerInternal()
         lastTtsUsed = false
@@ -679,7 +828,8 @@ class VoiceSessionController(
             .put("caption", lastCaption)
             .put("asrAvailable", asrAvailable || cloudMode)
             .put("cloudAsr", cloudMode)
-            .put("ttsAvailable", ttsReady || synthesizeSpeech != null)
+            .put("ttsAvailable", (ttsReady && !systemTtsBroken) || synthesizeSpeech != null)
+            .put("ttsDiag", ttsDiag)
     }
 
     /** Strip markdown so neither caption nor voice reads symbols aloud. */
@@ -729,5 +879,9 @@ class VoiceSessionController(
         smoothedLevel = 0f
         lastAsrUsed = false
         lastTtsUsed = false
+    }
+
+    companion object {
+        private const val TAG = "LumivanceVoice"
     }
 }

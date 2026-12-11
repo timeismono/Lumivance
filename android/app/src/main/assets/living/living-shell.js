@@ -874,7 +874,7 @@
       '<div class="q-voicecontent"><div class="q-overline" style="color:#b7cbbd">LUMI VOICE</div>' +
       '<h1 class="q-display">' + title + '</h1><p class="q-sub" id="voiceCaption">' + esc(voiceUi.caption || "点击下方按钮开始。不会自动开麦。") + "</p>" +
       '<div class="q-orbwrap">' + qOrb() + '</div><div class="q-wave" id="voiceWave" aria-hidden="true" style="opacity:' + (voiceUi.state === "listening" || voiceUi.state === "speaking" ? "1" : ".25") + '">' + wave + "</div>" +
-      '<p class="q-micro" style="color:#b7cbbd">状态 ' + esc(String(voiceUi.state || "idle").toUpperCase()) + " · 电平 <span id=\"voiceLevelPct\">" + Math.round((Number(voiceUi.audioLevel) || 0) * 100) + "</span>% · " + (voiceUi.cloudAsr ? "本机无系统识别：录音发往你电脑上的 Lumivance 本机转写，转写后即删除、不保存" : "原始音频不落盘") + "</p>" +
+      '<p class="q-micro" style="color:#b7cbbd">状态 ' + esc(String(voiceUi.state || "idle").toUpperCase()) + " · 电平 <span id=\"voiceLevelPct\">" + Math.round((Number(voiceUi.audioLevel) || 0) * 100) + "</span>% · " + (voiceUi.cloudAsr ? "本机无系统识别：录音发往你电脑上的 Lumivance 本机转写，转写后即删除、不保存" : "原始音频不落盘") + '<br><span id="voiceTtsDiag">' + esc(voiceUi.ttsDiag || "") + "</span></p>" +
       '<div class="q-voicecontrols">' +
       (busy && voiceUi.cloudAsr && voiceUi.state === "listening"
         ? '<button data-u02="voice-stop" aria-label="取消录音">' + ic("x") + '</button><button class="end" data-u02="voice-finish" aria-label="说完了，开始转写">' + ic("check") + '</button><button data-go="assistant" aria-label="返回文字">' + ic("chat") + "</button>"
@@ -2327,6 +2327,7 @@
     if (typeof res.asrAvailable === "boolean") voiceUi.asrAvailable = res.asrAvailable;
     if (typeof res.ttsAvailable === "boolean") voiceUi.ttsAvailable = res.ttsAvailable;
     if (typeof res.cloudAsr === "boolean") voiceUi.cloudAsr = res.cloudAsr;
+    if (typeof res.ttsDiag === "string") { voiceUi.ttsDiag = res.ttsDiag; var dg = document.getElementById("voiceTtsDiag"); if (dg && dg.textContent !== res.ttsDiag) dg.textContent = res.ttsDiag; }
     var map = {
       idle: "IDLE",
       listening: "LISTENING",
