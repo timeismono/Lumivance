@@ -1,0 +1,192 @@
+# Living Light 4.0 — Quiet Intelligence 实施报告
+
+日期：2026-12-11
+分支：`design/ll4-quiet-intelligence`（基线 rc.1 tip `4f971b0` / 标签 `v1.0.0-rc.1`，所有者明确选择不等 G01）
+门禁：`paymentsEnabled=false`，`PUBLIC_RELEASE_GATE=NO_GO_PUBLIC`（未改 VERSION/门禁，未合并 main/rc，未打标签）
+阶段判定：**PARTIAL**（视觉层 16 路由已按原型复刻并截图比对；APK/真机/语音未验证，见下）
+
+## 做了什么
+
+- G02 tokens/组件：`android/app/src/main/assets/living/ll4.css`，从原型 HTML 提取
+  tokens（bg #F8F7F1 / paper #FFFEFA / ink #192D27 / line #E3E5DB / accent #28594A /
+  soft #E8EEE4 / hero #183B34→#102C28 / glow #B5DFC7 / gold #D4B984）与组件
+  （hero、dateband、task、bento tile、pill、listitem、composer、memoryhero、journal、
+  profile、voice、themechoice、layoutitem、switch 等），由 HybridActivity 在
+  u07-polish 之后注入。原型四主题（Living Light/Deep Ocean/Obsidian/Golden Hour）
+  映射到现有 Lumi 预设；六个生命球预设全部保留（视觉实验室）。
+- G03 五主页面：today/life/assistant/memory/me 按原型版式重写渲染器，接真实投影
+  （真实日期/问候/待办、模块 Registry、日记、身份 kind），演示数据全部移除。
+- G04/G05 扩展页：voice/agent/studio/module/appearance/layout/privacy/model/
+  welcome/journal/schedule 全部有 LL4 页面；agent/studio/model/设计/布局工作台
+  保留原有真实接线（审批、幂等、SSE、Personal Config、Studio 生成），外层换 LL4 页头与组件样式。
+- Chrome：顶栏（品牌/返回+标题）、底栏（今日/生活/助手/记忆/我的，助手深色胶囊）
+  与原型一致；子页隐藏底栏；假状态栏/Home Bar/PREVIEW/SIMULATION 标签不进 APP。
+- 身份入口：identity welcome 改为 LL4 设计（暖白、居中生命球、衬线标题、
+  「无需注册，开始体验」→ guest、「邮箱登录 / 注册」→ methods），真实认证流程不变。
+- 生命球：保留 Strands WebGL2 / Electric Border / MotionPolicy；Canvas 降级配色
+  适配 LL4 深翡翠。密钥仍只走原生界面，Web 层无 API Key 输入框。
+
+## 逐页复刻结论（400×858，隔离测试投影，固定时钟 2026-12-11 09:41）
+
+证据：`docs/living-light-4/evidence/prototype/*.png`（原型渲染，含假状态栏）与
+`evidence/implementation/*.png`（实现版）+ `implementation/report.json`。
+像素差为裁掉原型 36px 假状态栏后的平均绝对差（0–255），含动态生命球与真实数据差异，
+仅作布局漂移参考，不作 PASS 判据。
+
+| 路由 | 结论 | 像素差 | 说明 |
+|---|---|---|---|
+| today | PASS | 13.1 | 版式/hero/日期带/议程/记忆条一致；数据为真实投影 |
+| life | PASS | 59.6 | 版式一致；差值大因测试投影多一个私人模块 tile 顶移宽 tile，且深色 tile 对位敏感 |
+| assistant | PASS | 9.0 | 空状态/建议/composer 一致；真实 SSE 接线保留 |
+| memory | PASS | 14.9 | hero/日记列表/长期记忆一致；多一行日记/相册/时间轴切换（保留原功能） |
+| me | PASS | 5.7 | 与原型最接近 |
+| voice | PARTIAL | 10.9 | 版式一致；真实 ASR/TTS 未验证（BLOCKED），状态文案为真实状态 |
+| agent | PARTIAL | 17.3 | LL4 页头+真实工作台；原型「当前任务卡」在无任务时不出现，创建入口在前 |
+| studio | PARTIAL | 23.4 | hero 一致；下方为真实 Studio 工作台（步骤/生成/安装），比原型多真实控件 |
+| module | PARTIAL | 24.1 | 统计卡/图表/记录结构一致；无真实记录时图表为空态说明，不伪造统计 |
+| appearance | PASS | 11.8 | 四主题卡/LIVE PREVIEW/动态视觉一致 |
+| layout | PASS | 9.4 | 布局项/AI 设计/恢复默认一致；多「完整布局工作室」入口 |
+| privacy | PASS | 10.4 | 私人空间/授权/账户安全一致；长期记忆为真实状态徽标而非演示开关 |
+| model | PASS | 15.4 | 服务商卡/连接新服务/API Key 安全录入一致；状态为真实 hasApiKey |
+| welcome | PASS | 31.0 | 版式一致；差值因原型含假状态栏与按钮文案位置，identity 版另见 welcome-identity.png |
+| journal | PARTIAL | 21.9 | 标题/大图/衬线正文一致；测试日记正文短于原型演示文 |
+| schedule | PASS | 7.0 | 议程/新建待办一致 |
+
+有意差异（记录）：触控目标由原型 40–44px 提升至 ≥48px；muted 由 #75827A
+加深为 #66756B（bg 上对比度 3.74 → 4.53，满足小字 4.5:1）；顶栏右侧图标
+today/me 用 bell（原型 today/me 为 bell，life/memory 为 search，实现统一 bell→任务）。
+
+## 验证证据
+
+- 截图 harness：`tools/ll4-screenshot.mjs`（playwright-core + headless chromium，
+  按 HybridActivity 注入顺序，隔离测试投影，明确非真实用户数据）。
+  400×858：16/16 路由渲染、无横向溢出（report.json）。
+  320/360/390/430 宽：各 16 路由无横向溢出（overflowX=false）。
+- 交互回归（headless，mock Host）：today 渲染、待办勾选发出 todo.update 审批意图、
+  底栏五页导航、助手建议填充输入框、composer 可见、子页隐藏底栏、
+  外观主题切换 ocean 生效、返回导航、identity welcome 渲染 — 全部通过。
+- 包测试：packages/contracts、module-schema、ui-schema `npm test` 均 exit 0。
+- JS 语法：living-shell.js、index.html、identity/index.html、harness 均通过。
+- 服务端未改动，未跑服务端测试（纯视觉层 + HybridActivity 注入列表一行）。
+
+## 未验证 / BLOCKED
+
+- APK 构建：本机无 JDK/Android SDK，**未构建**。所有者在 Windows 上执行：
+  `cd D:\Lumivance\android && .\gradlew.bat :app:assembleDebug`
+  （注意：本分支基线为 rc.1，不含 G01 的唯一 Launcher 等修复——所有者知情选择。）
+- MuMu / 真机截图、真机 DPI/字体/刘海/IME/返回键：BLOCKED，待所有者构建后验证。
+- 真机麦克风与完整 ASR→AI→TTS、图片理解/生图、生物识别/硬件 Keystore、
+  公网邮件 OTP：继续 BLOCKED，未用浏览器/模拟器证据冒充。
+- TalkBack 全量语义：已加 aria-label/role/aria-pressed/aria-checked 基础语义，
+  真机 TalkBack 未测，PARTIAL。
+
+## 回滚
+
+- 分支 `design/ll4-quiet-intelligence` 独立于 rc.1；回滚即切回
+  `feature/u09-final-rc`（`4f971b0`）或标签 `v1.0.0-rc.1`，无需改数据。
+- 本次提交：G02 tokens、G03 五主页面+扩展路由、证据/报告（见 git log）。
+
+## MuMu 实机旧 UI 紧急修复（2026-12-11）
+
+所有者 MuMu 截图（09:19–09:20）显示旧 UI：今天页「早上好，访客。今天慢慢来。/
+生活有光，我在身旁」、助手页旧分段与竖排 composer、我的页列表压缩错位。
+阶段判定维持 **PARTIAL**，直到所有者 MuMu 复验。
+
+### 根因（已复现，非猜测）
+
+LL4 此前只靠 HybridActivity 在 onPageFinished 后 evaluateJavascript 注入
+ll4.css + engine + living-shell.js 接管渲染；`living/index.html` 本身仍是
+旧 UI（内置旧渲染器与旧文案）。无头复现：只加载 index.html 不注入，
+截图即旧 UI（`evidence/mumu-fix/before-index-only-*.png`，文案与所有者
+截图一致）；注入后才是 LL4。也就是说注入只要没生效、生效的是旧包资产、
+或 WebView 命中旧缓存，看到的就是旧界面——结构上必然脆弱。之前的
+harness 手动注入 shell，没覆盖「页面自带」这一真实要求，证据不成立。
+
+### 结构性修复
+
+- `living/index.html` 重写为纯 LL4 页面：ll4.css 以 link 加载，
+  `ll4-boot.js`（新增）+ lumi-bundle + living-shell.js 以普通 script
+  标签按序加载；静态首屏即 LL4 设计。旧内置渲染器/旧文案/旧底栏/
+  桌面 rail/inspector/假状态栏全部删除，仓库内已无旧文案。
+- `ll4-boot.js` 提供 shell 期望的全局（icons/ic/art/pages/state/
+  renderers/render/goTo/toast/sheet/startCanvas），占位渲染器也是 LL4；
+  shell 失败、投影未到、离线访客看到的都是 LL4。生命球 Canvas 降级
+  改为深翡翠（不再洗白）；衬线栈改为 Noto Serif CJK SC / Source Han
+  Serif SC / Songti SC / STSong / Georgia / serif。
+- HybridActivity 注入改为幂等安全网（shell 已运行则跳过；真要注入时
+  先 boot 后 shell，boot 本身幂等不重置 live renderers/state）。
+- HybridActivity 与 IdentityExperienceActivity 的 WebView 缓存改为
+  LOAD_NO_CACHE：打包资产不许被上一版 APK 的缓存顶替。identity 页
+  本身自包含 LL4 welcome，不依赖注入。
+- 关于页显示界面版本标记 `LL4-20261211-mumu-fix`，所有者可核对装的
+  是不是新包。
+
+### 复验（真实路径，证据在 evidence/mumu-fix/）
+
+- 不注入、只开 index.html（mock Host 投影）：16 路由全部 LL4 渲染、
+  无横向溢出（implementation/，harness 已改走真实加载路径）。
+- 无宿主（投影缺失）：today/assistant 仍 LL4；shell 被阻断、全部 JS
+  被阻断：仍 LL4 首屏，无旧文案（after-*-blocked-*.png）。
+- 模拟原生重复注入：幂等，不回退、不重置（after-double-inject-me.png）。
+- 320/360/390/430 宽：无溢出。packages 三组测试 exit 0；JS 语法全过。
+- 逐页状态与上一节相同（11 PASS / voice·agent·studio·module·journal
+  PARTIAL），但证据已换成真实加载路径；APK/MuMu/真机仍 BLOCKED，
+  待所有者重新构建安装复验后才能升级判定。
+
+### 所有者重新构建安装（Windows）
+
+```powershell
+cd D:\Lumivance
+git fetch origin
+git checkout design/ll4-quiet-intelligence
+git pull
+cd android
+.\gradlew.bat :app:assembleDebug
+adb connect 127.0.0.1:16384
+adb -s 127.0.0.1:16384 install -r app\build\outputs\apk\debug\app-debug.apk
+```
+
+装好后先到「我的 → 关于 Lumivance」确认界面版本为
+`LL4-20261211-mumu-fix`，再逐页截图与设计对比。
+
+## G02：LL4 移植到 G01 基线（2026-12-11）
+
+分支 `feature/g02-ll4-on-g01`，从 G01 `fix/g01-core-experience`（`2c34066`）
+切出，一次 merge LL4 分支 `design/ll4-quiet-intelligence`（`0dde35a`）。
+选 merge 而非逐个 cherry-pick：两边共同祖先 `4f971b0`，重叠文件仅 5 个，
+一次冲突解决比六次重复冲突可控。版本升至 `1.0.0-g02` / versionCode 35
+（可覆盖 G01 的 34 与 rc.1 的 33），界面版本标记 `LL4-20261211-g02-on-g01`。
+阶段仍 **PARTIAL**，等所有者 MuMu 复验；paymentsEnabled=false，
+PUBLIC_RELEASE_GATE=NO_GO_PUBLIC 未变。
+
+### 冲突解决（5 个重叠文件）
+- `AndroidManifest.xml`：G01 结构为准（唯一 LauncherActivity、其余
+  exported=false、Hybrid adjustResize），图标换 LL4 自适应图标，名称 Lumivance。
+- `living/index.html`：LL4 版为准（页面本身即 LL4，绝不回退旧 UI）。
+- `living/living-shell.js`：3 处冲突取 LL4 版式，G01 功能以 LL4 样式整合：
+  助手页顶部「对话历史 / 新对话」、我的页「服务连接」行、模型页
+  「打开安全录入」接原生模型设置。G01 的 replyId 回复路由、lumiBack
+  返回栈自动合并保留。
+- `HybridActivity.kt` / `IdentityExperienceActivity.kt`：自动合并，
+  G01 的 ServiceConnection 可信端点（默认 http://127.0.0.1:3000，
+  MuMu 经 adb reverse）、空间隔离、来源校验、replyId 路由与
+  LL4 的 LOAD_NO_CACHE、幂等注入安全网同时保留。
+
+### G01 行为保留核对
+唯一 Launcher + 外部启动拒绝（g01_entry_regression.py 对展开包名的
+合并清单模拟运行 PASS；源码清单 LAUNCHER 计数=1）；身份入口收敛与
+debug 入口移除；可信服务地址不退回 10.0.2.2 默认；访客真实 AI 的
+chatHistory/原生连接与模型设置入口；WebMessage replyId 回复路由
+（截图 harness 已按此协议更新，投影正常到达）；系统返回栈 lumiBack；
+服务端改动未动。
+
+### 验证证据
+`evidence/g02-on-g01/`：真实加载路径（index.html 自带 LL4，无手动注入）
+16 路由 400×858 截图 + 原型对照，全部无横向溢出；320/360/390/430
+宽各 16 路由无溢出。逐页状态同上表（11 PASS，voice/agent/studio/
+module/journal PARTIAL）；助手页多历史/新对话入口、我的页多服务连接行
+为 G01 功能整合。生命球：livingLight 预设改深翡翠色板，Strands 暗色
+分支底色由纯黑改深翡翠渐变，不再洗白/全黑。packages 三组测试 exit 0，
+JS 语法通过。Android 单测/APK 本机无 JDK 未跑，BLOCKED，所有者在
+Windows 执行 assembleDebug + testDebugUnitTest 后 adb install -r 覆盖安装，
+先确认关于页界面版本标记，再 MuMu 逐页截图复验。

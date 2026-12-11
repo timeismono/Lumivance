@@ -254,7 +254,9 @@ void main() {
       float edge = exp(-pow((1.0 - r) / (0.01 + 1.2 * px), 2.0));
       orb *= 1.0 - 0.12 * edge;
     } else {
-      orb = vec3(0.04) + col * (1.0 + 0.1 * bend * uRim) + ring * key * uRim * (1.0 + 0.4 * level) + haze * vec3(1.0, 1.02, 1.04);
+      float lz2 = dot(d * r, vec2(-0.55, 0.83));
+      vec3 body2 = mix(vec3(0.055, 0.16, 0.12), vec3(0.16, 0.38, 0.28), 0.5 + 0.5 * lz2);
+      orb = body2 + col * (1.0 + 0.1 * bend * uRim) + ring * key * uRim * (1.0 + 0.4 * level) + haze * vec3(0.7, 1.0, 0.85);
       orb = grade(clamp(orb, 0.0, 1.0));
     }
     float inside = clamp((1.0 - rho) / px + 0.5, 0.0, 1.0) * appear;
@@ -842,20 +844,20 @@ const nearestOn = (path, x, y) => {
     livingLight: {
       id: "livingLight",
       label: "Living Light",
-      orbColors: ["#4a7a68", "#6caa92", "#c8e6c0", "#f6f1d8", "#8fd4c8", "#4a7a9a", "#2a4a5a"],
-      orbPrimary: "#6caa92",
+      orbColors: ["#2e6b52", "#3e7a63", "#5da383", "#9fd4b5", "#d9f2e2", "#d4b984", "#28594a"],
+      orbPrimary: "#2e6b52",
       orbSecondary: "#d6b881",
       strandCount: 3,
       speed: 1,
-      intensity: 1,
+      intensity: 1.35,
       breath: 1,
-      energyColor: "#6caa92",
+      energyColor: "#2e6b52",
       energySpeed: 1,
       energyChaos: 0.45,
       aurora: 0.35,
-      glassOpacity: 0.72,
+      glassOpacity: 0.55,
       quality: "Balanced",
-      lightMode: true,
+      lightMode: false,
     },
     deepOcean: {
       id: "deepOcean",

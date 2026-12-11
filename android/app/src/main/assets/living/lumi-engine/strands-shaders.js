@@ -250,7 +250,9 @@ void main() {
       float edge = exp(-pow((1.0 - r) / (0.01 + 1.2 * px), 2.0));
       orb *= 1.0 - 0.12 * edge;
     } else {
-      orb = vec3(0.04) + col * (1.0 + 0.1 * bend * uRim) + ring * key * uRim * (1.0 + 0.4 * level) + haze * vec3(1.0, 1.02, 1.04);
+      float lz2 = dot(d * r, vec2(-0.55, 0.83));
+      vec3 body2 = mix(vec3(0.055, 0.16, 0.12), vec3(0.16, 0.38, 0.28), 0.5 + 0.5 * lz2);
+      orb = body2 + col * (1.0 + 0.1 * bend * uRim) + ring * key * uRim * (1.0 + 0.4 * level) + haze * vec3(0.7, 1.0, 0.85);
       orb = grade(clamp(orb, 0.0, 1.0));
     }
     float inside = clamp((1.0 - rho) / px + 0.5, 0.0, 1.0) * appear;

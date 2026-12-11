@@ -49,6 +49,32 @@ html,body{height:100%!important;width:100%!important;overflow:hidden!important;m
 .stepper span.done{background:#7fbe9a;color:#fff}
 .mig-item{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:14px;background:#fff8;margin:6px 0}
 .mig-item input{margin-top:3px;accent-color:#335e50;width:18px;height:18px}
+
+/* LL4 Quiet Intelligence — welcome + tokens (visual source: Lumivance-LL4.html) */
+.phone{--bg:#f8f7f1;--panel:#fffefa;--ink:#192d27;--muted:#75827a;--line:#e3e5db;--accent:#28594a;--on:#f8f7f1;background:var(--bg);color:var(--ink);font-family:"Inter","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+.i01-badge{display:none!important}
+.view{padding:4px 20px 22px}
+.q-top{display:flex;align-items:center;gap:8px;height:56px;flex-shrink:0}
+.q-brandmark{width:23px;height:23px;border:1px solid var(--accent);border-radius:50%;position:relative;overflow:hidden;flex-shrink:0}
+.q-brandmark:before,.q-brandmark:after{content:"";position:absolute;border:1px solid var(--accent);border-radius:50%;inset:3px -9px;transform:rotate(-35deg)}
+.q-brandmark:after{transform:rotate(35deg)}
+.q-word{font-size:16px;letter-spacing:-.6px;font-weight:700}
+.q-spacer{flex:1}
+.q-iconbtn{width:48px;height:48px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:18px}
+.q-welcome{padding:25px 4px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1}
+.q-welcome .orbwrap{width:230px;height:230px;max-width:70vw;aspect-ratio:1;margin:20px 0;position:relative}
+.q-welcome .orb{width:100%;height:100%}
+.q-welcome canvas{width:100%;height:100%;display:block}
+.q-overline{font-size:10px;font-weight:650;letter-spacing:1.8px;color:var(--muted);margin:8px 0;text-transform:uppercase}
+.q-display{font-family:Georgia,"Noto Serif CJK SC",serif;font-size:35px;line-height:1.28;font-weight:400;letter-spacing:-1.5px;margin:0;color:var(--ink)}
+.q-sub{font-size:12px;color:var(--muted);line-height:1.65;max-width:255px;margin:12px 0 23px}
+.q-button{min-height:48px;padding:12px 17px;border-radius:14px;font-size:13px;font-weight:650;background:var(--accent);color:var(--on);display:flex;align-items:center;justify-content:center;gap:8px;border:0;width:100%;margin:5px 0}
+.q-button.outline{background:transparent;color:var(--accent);border:1px solid var(--line)}
+.q-micro{font-size:10px;color:var(--muted);line-height:1.5;margin-top:14px}
+.phone .primary{background:var(--accent);color:var(--on);border-radius:14px;min-height:48px;font-weight:650}
+.phone .secondary{background:#e8eee4;color:var(--accent);border-radius:14px;min-height:48px;font-weight:650;border:0}
+.phone h2.title{font-family:Georgia,"Noto Serif CJK SC",serif;font-weight:400;letter-spacing:-.8px;color:var(--ink)}
+.phone .sub{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -76,8 +102,8 @@ const row=(n,t,s,act,tail='›')=>`<button class="row" data-act="${act}">${icon(
 const tile=(n,t,s,act)=>`<button class="tile" data-act="${act}"><span class="ico">${icon(n)}</span><strong>${t}</strong><small>${s}</small></button>`;
 const introData=[['懂你的日常','从今天的安排，到一顿晚餐，Lumi 可以帮你理清生活。','spark'],['让生活成为自己的样子','用一句话创造私人功能，把日常灵感变成自己的工具。','user'],['你的数据，由你掌控','选择保留哪些记忆、是否同步、如何使用 AI。','shield']];
 function art(n){return `<div class="orbit-art"><svg viewBox="0 0 240 240"><defs><linearGradient id="ring" x2="1" y2="1"><stop stop-color="#f1fff6"/><stop offset=".5" stop-color="#80cad4"/><stop offset="1" stop-color="#7fbe9a"/></linearGradient></defs><circle cx="120" cy="120" r="91" fill="none" stroke="#b4e5d322"/><ellipse cx="120" cy="120" rx="104" ry="55" transform="rotate(-28 120 120)" fill="none" stroke="url(#ring)" stroke-width="2"/><ellipse cx="120" cy="120" rx="104" ry="55" transform="rotate(36 120 120)" fill="none" stroke="#b9f6eb55"/><circle cx="120" cy="120" r="58" fill="#b1ded330" stroke="#d6fff47a"/><g transform="translate(88 88) scale(2.67)" fill="none" stroke="#e3fff3" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">${icons[n]}</g><circle cx="199" cy="70" r="4" fill="#e5fff2"/></svg></div>`}
-function render(){cancelAnimationFrame(raf);overlay.innerHTML='';let html='', hero=route==='welcome'||route==='intro';
-if(route==='welcome') html=`<div class="aurora"></div><div class="brandrow"><span class="wordmark gradient">Lumivance</span><span class="tag">LIVING LIGHT</span></div><div class="orbwrap"><div class="orbitline"></div><div class="orb"><canvas id="orb" width="460" height="460"></canvas></div></div><span class="eyebrow" style="color:#a9d9cc">A LIFE OF YOUR OWN</span><h2>生活有光，<br><span class="gradient">未来由你创造。</span></h2><p class="lead">一个理解你、陪伴你，并与你共同成长的 AI 生活空间。</p><div class="actions">${btn('开启我的生活 '+icon('arrow'),'intro')}${btn('已有账户 · 登录','methods','secondary')}<button class="link" style="color:#d3eee3" data-go="guest">暂不注册，直接体验</button></div>${legal()}`;
+function render(){cancelAnimationFrame(raf);overlay.innerHTML='';let html='', hero=route==='intro';
+if(route==='welcome') html=`<div class="q-top"><span class="q-brandmark"></span><span class="q-word">Lumivance</span><span class="q-spacer"></span></div><div class="q-welcome"><div class="q-overline">LUMIVANCE / LIVING LIGHT</div><div class="orbwrap"><div class="orb"><canvas id="orb" width="460" height="460"></canvas></div></div><h1 class="q-display">生活，本就<br>值得温柔以待。</h1><p class="q-sub">一个属于你的私人智能生活空间。<br>从今天开始，按自己的方式生活。</p><button class="q-button" data-go="guest">无需注册，开始体验</button><button class="q-button outline" data-go="methods">邮箱登录 / 注册</button><p class="q-micro">访客与邮箱认证在本机安全入口完成，页面不接收令牌。</p></div>${legal()}`;
 if(route==='intro'){let d=introData[step];html=`<div class="aurora"></div><div class="brandrow"><button class="back" data-act="introBack" aria-label="返回">←</button><button style="color:#d8eee5" data-go="methods">跳过</button></div><div class="steps">${introData.map((_,i)=>`<span class="${i<=step?'on':''}"></span>`).join('')}</div><div class="illustration">${art(d[2])}</div><div class="eyebrow" style="color:#a8d8cb">0${step+1} / 03</div><h2>${d[0]}</h2><p class="lead">${d[1]}</p><div class="actions">${action(step===2?'选择开始方式':'继续','introNext')}${btn('直接体验','guest','secondary')}</div>${legal()}`}
 if(route==='methods')html=`${topbar('YOUR SPACE','welcome')}<div class="mini-hero"><small>YOUR OWN SPACE</small><strong>你的生活空间</strong><small>从一个属于你的身份开始。</small><div class="arc"></div></div><h2 class="title">选择开始方式</h2><p class="sub">先体验，或建立可长期使用的账户。</p><div class="methods">${method('mail','使用邮箱继续','验证码登录 / 注册','email',false)}${method('key','通行密钥','需服务端及设备能力验证','',true)}${method('phone','手机号继续','短信认证尚待接入','',true)}</div><div class="actions" style="margin-top:22px">${btn('暂不注册，直接体验','guest','secondary')}<button class="link" data-go="recovery">无法访问账户？</button></div>${legal()}`;
 if(route==='email')html=`${topbar('EMAIL IDENTITY')}<div class="mini-hero lumi-energy"><small>01 / 02</small><strong>欢迎回来</strong><small>或创建你的第一个账户</small><div class="arc"></div></div><h2 class="title fade-in">使用邮箱继续</h2><p class="sub">输入邮箱后，我们将发送一次性验证码。登录与注册使用同一流程。</p><div class="field"><label for="email">邮箱地址</label><input id="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" value="${pendingEmail.replace(/"/g,'&quot;')}"></div><label class="checkrow"><input id="consent" type="checkbox" ${consent?'checked':''}>我已阅读并同意<a class="link" data-legal="terms" href="#">用户协议</a>及<a class="link" data-legal="privacy" href="#">隐私政策</a></label><div class="error" id="error" aria-live="polite"></div><div class="actions">${action(authBusy?'发送中…':'获取验证码','sendCode')}${btn('使用其他方式','methods','secondary')}</div>${legal()}`;

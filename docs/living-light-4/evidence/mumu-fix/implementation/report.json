@@ -1,0 +1,114 @@
+[
+  {
+    "route": "today",
+    "impl": "today",
+    "page": "today",
+    "overflowX": false,
+    "text": "Lumivance LIVING LIGHT L FRIDAY · 11 DECEMBER 早上好， 把今天过好。 今天有 2 件待办，按自己的节奏来。 LUMI / 与你同在 今天， 想聊些什么？ 从一个想法开始， 让生活慢慢变好。 开始交流 01 / LUMI 今日安排 查看全部 › 一 7 二 8 三 9 四 1"
+  },
+  {
+    "route": "life",
+    "impl": "life",
+    "page": "life",
+    "overflowX": false,
+    "text": "Lumivance LIVING LIGHT L YOUR SPACE / 01 生活，由你定义。 常用的、重要的，都在自己的空间里。 全部 日常 私人 编辑 02 日程与待办 今天还有 2 件事项 02 生活记录 把平凡的日子留下 生活记账 尚无记账 健康记录 尚无指标 测试模块 个人模块 · active 创造一个"
+  },
+  {
+    "route": "assistant",
+    "impl": "assistant",
+    "page": "assistant",
+    "overflowX": false,
+    "text": "Lumi 私人智能助手 LUMI · INTELLIGENCE 今天，我能帮你做什么？ 聊聊生活、整理思绪， 或把一个想法变成行动。 帮我安排周末的家庭活动 为我制定七天学习计划 记录今天值得记住的事 真实对话需已配置模型服务；未配置时不会伪造回答。 Lumi 今日 生活 助手 记忆 我的"
+  },
+  {
+    "route": "memory",
+    "impl": "memory",
+    "page": "memory",
+    "overflowX": false,
+    "text": "Lumivance LIVING LIGHT L THE THINGS WE KEEP 记得，生活的样子。 自己的记录，自己的记忆。 有些日子， 值得被记住。 写下今天的一句话。 ＋ 写日记 日记 相册 时间轴 十二月 · 2026 写日记 › 6 DEC 周末的小确幸 风很轻，阳光刚好。 3 DEC 给自己的一封信 "
+  },
+  {
+    "route": "me",
+    "impl": "profile",
+    "page": "profile",
+    "overflowX": false,
+    "text": "Lumivance LIVING LIGHT L YOUR PERSONAL SPACE L 我的生活空间 访客体验 · 本地空间 我的外观 主题与生命球 空间布局 设计自己的首页 日常使用 Lumi 的任务 计划、审批与执行结果 私人创造 创建和管理生活功能 日程与待办 管理每天的重要事项 设置与安全 模型服务 选择"
+  },
+  {
+    "route": "voice",
+    "impl": "voice",
+    "page": "voice",
+    "overflowX": false,
+    "text": "语音 LUMI VOICE 随时，聊聊。 点击开始交流。不会自动开麦。 状态 IDLE · 电平 0% · 原始音频不落盘"
+  },
+  {
+    "route": "agent",
+    "impl": "agent",
+    "page": "agent",
+    "overflowX": false,
+    "text": "任务 LUMI AT WORK 把想法，变成行动。 每一步都由你掌握。 创建任务 预览计划 创建并执行 正在执行 暂无运行中任务 待审批 无待审批项 · 写入需确认后经 Gateway 已完成 暂无 失败 / 取消 暂无"
+  },
+  {
+    "route": "studio",
+    "impl": "studio",
+    "page": "studio",
+    "overflowX": false,
+    "text": "创造 STUDIO / CREATE 想要的功能， 自己创造。 你描述生活，Lumi 帮你把想法变成工具。 LUMI STUDIO / 01 从一个小想法， 开始。 记录、统计、管理。 为你自己的生活设计。 1描述需求 2AI 方案 3预览安装 4使用 自然语言创造 真实 AI 生成 模板路径（标注） 我的私人模块候选"
+  },
+  {
+    "route": "module",
+    "impl": "module",
+    "page": "module",
+    "overflowX": false,
+    "text": "私人模块 PERSONAL MODULE / 01 测试模块 个人模块 · active 记录总数 user-local 0 条 一 二 三 四 五 六 日 暂无真实记录，图表不代表统计。 我的记录 ＋ 新增 › 还没有记录 在创造页打开模块后新增真实记录。 新建记录"
+  },
+  {
+    "route": "appearance",
+    "impl": "appearance",
+    "page": "appearance",
+    "overflowX": false,
+    "text": "外观 PERSONAL DESIGN / 01 给生活，换一种光。 即时预览属于你的视觉风格。 Living Light 纸感暖白 Deep Ocean 深海蓝 Obsidian 静谧墨绿 Golden Hour 暖金时刻 LIVE PREVIEW 你的 Lumi。 光效随当前主题变化。 动态视觉 光效强度 65% 减"
+  },
+  {
+    "route": "layout",
+    "impl": "layout",
+    "page": "layout",
+    "overflowX": false,
+    "text": "布局 PERSONAL DESIGN / 02 你的空间，你做主。 调整首页卡片顺序，隐藏不需要的内容。 Today 首页布局 即时预览 01 Lumi 生命球 02 今日安排 03 近期记忆 让 Lumi 帮你设计 预览改造方案 方案先进入预览，确认后才应用；不直接改正式配置。 恢复默认 查看首页 完整布局工作室"
+  },
+  {
+    "route": "privacy",
+    "impl": "privacy",
+    "page": "privacy",
+    "overflowX": false,
+    "text": "隐私与安全 YOUR DATA / YOUR CHOICE 隐私，由你掌握。 清楚知道 Lumi 能使用哪些信息。 私人空间 访客体验 · 数据分区展示，不自动混合上传 AI 数据授权 长期记忆 允许使用已授权的个人偏好 已关闭 长期记忆默认关闭；开启需显式授权。 查看记忆条目 账户与安全 身份与账户 访客体验 本机安"
+  },
+  {
+    "route": "model",
+    "impl": "modelCenter",
+    "page": "modelCenter",
+    "overflowX": false,
+    "text": "模型服务 LUMI / MODEL SERVICE 选择你的智能。 你可以使用自己的模型服务。 MiniMax 模型服务 · 系统默认 未连接 刷新服务列表 返回 连接新服务 服务商 以服务端已配置为准 API Key 打开安全录入 真实 API Key 只走原生安全界面，不进入 Web 层。"
+  },
+  {
+    "route": "welcome",
+    "impl": "welcome",
+    "page": "welcome",
+    "overflowX": false,
+    "text": "Lumivance LUMIVANCE / LIVING LIGHT 生活，本就 值得温柔以待。 一个属于你的私人智能生活空间。 从今天开始，按自己的方式生活。 无需注册，开始体验 邮箱登录 / 注册 访客与邮箱认证在安全身份入口完成。"
+  },
+  {
+    "route": "journal",
+    "impl": "journal",
+    "page": "journal",
+    "overflowX": false,
+    "text": "日记 SUNDAY · 6 DECEMBER 周末的小确幸 私人日记 风很轻，阳光刚好。"
+  },
+  {
+    "route": "schedule",
+    "impl": "schedule",
+    "page": "schedule",
+    "overflowX": false,
+    "text": "日程与待办 DAY BY DAY 日程与待办 为重要的事留出一点时间。 09:30 整理本周计划 个人 · 30 分钟 14:00 与家人一起散步 生活 · 45 分钟 新建待办 创建与修改经审批网关执行，不会静默写入。"
+  }
+]
