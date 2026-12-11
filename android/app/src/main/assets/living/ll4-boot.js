@@ -4,7 +4,7 @@
    is still LL4 (static first paint + placeholder renderer), never the old UI.
    Provides the globals living-shell.js expects: icons/ic/art/pages/mainPages/
    state/renderers/render/goTo/toast/sheet/startCanvas/escapeHtml/phone/screen. */
-window.__LL4_BUILD__ = "LL4-20261211-g02-on-g01";
+window.__LL4_BUILD__ = "LL4-20261211-g02-navfix";
 /* Idempotent: a redundant safety-net injection must not reset the live
    renderers/state the shell already installed. */
 var __ll4Prev = window.__lumivanceU02Shell
@@ -89,12 +89,55 @@ function render(scroll) {
   screen.scrollTop = scroll === false ? y : 0;
   startCanvas();
 }
-function goTo(p) {
-  if (!renderers[p]) return;
+/* Single navigation history stack, owned here. Forward navigation pushes the
+   page being left; back (top-bar button AND system back via lumiBack) pops
+   and never pushes. Root-page switches clear the stack. The shell's patchNav
+   only wraps goTo/lumiBack for scroll persistence + host notification — it
+   must not keep a second stack (that split caused the module<->studio
+   two-page back loop: back went through goTo(previous), which re-pushed). */
+var navRoots = ["today", "life", "assistant", "memory", "profile"];
+var navStack = (state && state.navStack) || [];
+state.navStack = navStack;
+function navSyncPrevious() {
+  state.previous = navStack.length ? navStack[navStack.length - 1] : state.page;
+}
+function navShow(p) {
   var m = document.querySelector(".modal"); if (m) m.remove();
-  if (p !== state.page) { state.previous = state.page; state.page = p; }
+  state.page = p;
+  navSyncPrevious();
   render(true);
 }
+function goTo(p) {
+  if (!renderers[p]) return false;
+  if (p === state.page) { render(true); return false; }
+  if (navRoots.indexOf(p) !== -1) navStack.length = 0;
+  else if (navStack[navStack.length - 1] !== state.page) navStack.push(state.page);
+  navShow(p);
+  return true;
+}
+function lumiBack() {
+  var modal = document.querySelector(".modal");
+  if (modal) { modal.remove(); return true; }
+  var target = null;
+  while (navStack.length) {
+    target = navStack.pop();
+    if (target !== state.page && renderers[target]) break;
+    target = null;
+  }
+  if (!target) {
+    /* Stack empty: on a root page, hand back to the host (HybridActivity
+       finishes). On a sub-page reached without history, fall back to its
+       root instead of exiting or looping. */
+    if (navRoots.indexOf(state.page) !== -1) return false;
+    target = state.page === "voice" ? "assistant" : "today";
+  }
+  if (target === "voice") { target = "assistant"; navStack.length = 0; }
+  if (navRoots.indexOf(target) !== -1) navStack.length = 0;
+  navShow(target);
+  return true;
+}
+window.lumiBack = lumiBack;
+window.__ll4NavStack = function () { return navStack.slice(); };
 var __ll4ToastTimer = 0;
 function toast(s) {
   var old = document.querySelector(".toast"); if (old) old.remove();
@@ -169,7 +212,7 @@ document.addEventListener("click", function (e) {
   if (!b) return;
   if (b.dataset.go) { goTo(b.dataset.go); return; }
   var a = b.dataset.act;
-  if (a === "back") goTo(state.previous === "voice" ? "assistant" : state.previous || "today");
+  if (a === "back") { if (window.lumiBack) window.lumiBack(); }
   else if (a === "close") { var m = document.querySelector(".modal"); if (m) m.remove(); }
 });
 document.addEventListener("keydown", function (e) {

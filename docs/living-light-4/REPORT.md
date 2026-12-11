@@ -190,3 +190,32 @@ module/journal PARTIAL）；助手页多历史/新对话入口、我的页多服
 JS 语法通过。Android 单测/APK 本机无 JDK 未跑，BLOCKED，所有者在
 Windows 执行 assembleDebug + testDebugUnitTest 后 adb install -r 覆盖安装，
 先确认关于页界面版本标记，再 MuMu 逐页截图复验。
+
+## G02 导航返回死循环修复（2026-12-11，所有者 MuMu 实测）
+
+缺陷：私人模块页与创造（Studio）页左上角返回只能在两页间来回跳。
+根因：两套导航栈互相污染——`ll4-boot.js` 顶栏返回用单步
+`state.previous` 并经 `goTo(previous)` 前进式导航（goTo 又把当前页写回
+previous，单步必然二页循环）；`living-shell.js` patchNav 另维护一套
+stack 供系统返回 `lumiBack`，顶栏返回还会被 patched goTo 再 push 一次。
+
+修复：统一一套历史栈，归 `ll4-boot.js` 所有。前进导航 push 离开页；
+顶栏返回与系统返回共用 `lumiBack`，pop 目标页且不再 push；根页
+（today/life/assistant/memory/profile）切换清栈；同页 goTo 不入栈；
+栈空时根页返回 false 交宿主（HybridActivity finish，G01 契约不变），
+子页无历史时回退其根页；voice 特殊逻辑保留（返回落 assistant，
+栈中 voice 目标亦落 assistant 并清栈）；modal 优先关闭。shell 的
+patchNav 只保留滚动保存 + pageChanged 通知包装，不再自维护栈。
+不改视觉版式与 G01 安全/连接/桥接行为。版本升至 `1.0.0-g02.1` /
+versionCode 36（覆盖 35），界面版本标记 `LL4-20261211-g02-navfix`。
+阶段仍 **PARTIAL**，paymentsEnabled=false，NO_GO_PUBLIC 未变。
+
+验证：`tools/ll4-nav-test.mjs` 无头浏览器真实 DOM 点击序列 43 项断言
+全过——life→module→返回→life→再返回不回 module；life→studio→返回→
+life；life→module→studio 连续返回逐级退回 life；assistant→studio
+系统返回；voice 返回与越过 voice 返回；根页切换清栈；profile 子页链；
+10 个子页逐个进入/返回；同页 goTo 不入栈；modal 优先关闭；根页系统
+返回 false。16 路由截图抽查 `evidence/g02-navfix/` 无横向溢出、
+无视觉回归；packages 三组测试 exit 0，JS 语法通过。Android 单测/APK
+本机无 JDK 未跑，BLOCKED，所有者 Windows 重构建覆盖安装后 MuMu 复验
+模块↔创造返回序列。

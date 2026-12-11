@@ -2218,33 +2218,32 @@
     }
   };
 
-  // Patch goTo to persist scroll + notify host
+  // Wrap boot-owned navigation for scroll persistence + host notification.
+  // The history stack itself lives in ll4-boot.js (single stack for top-bar
+  // back and system back); do NOT keep a second stack here.
   function patchNav() {
-    if (typeof window.goTo !== "function") return;
-    var orig = window.goTo;
-    var stack = [];
-    var roots = ["today", "life", "assistant", "memory", "profile"];
+    if (typeof window.goTo !== "function" || window.__ll4NavPatched) return;
+    window.__ll4NavPatched = true;
+    var origGoTo = window.goTo;
+    var origBack = window.lumiBack;
     window.lumiBack = function () {
-      var modal = document.querySelector(".modal");
-      if (modal) { modal.remove(); return true; }
-      if (stack.length) {
-        orig(stack.pop());
+      saveScroll();
+      var handled = typeof origBack === "function" ? origBack() : false;
+      if (handled) {
         post({ type: "pageChanged", page: state.page });
         restoreScroll();
         wireDom();
-        return true;
       }
-      return false;
+      return handled;
     };
     window.goTo = function (page) {
       if (!renderers[page] || page === state.page) return;
-      if (roots.indexOf(page) !== -1) stack = [];
-      else stack.push(state.page);
       saveScroll();
-      orig(page);
-      post({ type: "pageChanged", page: String(page || "") });
-      restoreScroll();
-      wireDom();
+      if (origGoTo(page)) {
+        post({ type: "pageChanged", page: String(page || "") });
+        restoreScroll();
+        wireDom();
+      }
     };
   }
 
