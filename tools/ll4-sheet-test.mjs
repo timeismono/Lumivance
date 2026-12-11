@@ -5,6 +5,7 @@
 // diary title+body sheet, todo prompt, chat-history sheet and toast scope.
 // Usage: NODE_PATH=<dir with playwright-core> node tools/ll4-sheet-test.mjs
 import path from "path";
+import { fileURLToPath } from "url";
 import fs from "fs";
 import { createRequire } from "module";
 
@@ -15,11 +16,11 @@ try {
 } catch {
   ({ chromium } = await import("playwright-core"));
 }
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const exe =
   process.env.CHROME_EXE ||
   "/home/hatch/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell";
-const shotDir = path.join(root, "docs/living-light-4/evidence/g02-sheetfix");
+const shotDir = process.env.LI_EVIDENCE_DIR || path.join(root, "docs/living-light-4/evidence/g02-sheetfix");
 fs.mkdirSync(shotDir, { recursive: true });
 
 const projections = {

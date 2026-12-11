@@ -193,6 +193,7 @@
 
   function applyPersonalTokens(cfg) {
     if (!cfg || !cfg.colors) return;
+    if (window.LiquidMotion) LiquidMotion.configure(cfg.motion);
     var phone = document.getElementById("phone");
     if (!phone) return;
     phone.style.setProperty("--bg", cfg.colors.background);
@@ -2775,7 +2776,8 @@
     var origBack = window.lumiBack;
     window.lumiBack = function () {
       saveScroll();
-      var handled = typeof origBack === "function" ? origBack() : false;
+      var change = function () { return typeof origBack === "function" ? origBack() : false; };
+      var handled = window.LiquidMotion ? LiquidMotion.navigate(change, true) : change();
       if (handled) {
         post({ type: "pageChanged", page: state.page });
         restoreScroll();
@@ -2786,7 +2788,8 @@
     window.goTo = function (page) {
       if (!renderers[page] || page === state.page) return;
       saveScroll();
-      if (origGoTo(page)) {
+      var change = function () { return origGoTo(page); };
+      if (window.LiquidMotion ? LiquidMotion.navigate(change, false) : change()) {
         post({ type: "pageChanged", page: String(page || "") });
         restoreScroll();
         wireDom();

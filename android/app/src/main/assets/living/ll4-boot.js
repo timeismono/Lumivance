@@ -59,6 +59,7 @@ if (__ll4Prev) { renderers = __ll4Prev.renderers; state = __ll4Prev.state; }
 function render(scroll) {
   if (!phone) { phone = $("#phone"); screen = $("#screen"); }
   if (!phone || !screen) return;
+  if (window.LiquidMotion) LiquidMotion.beforeRender();
   var p = pages.filter(function (x) { return x[0] === state.page; })[0] || pages[0];
   phone.dataset.theme = state.theme;
   phone.dataset.motion = state.motion ? "on" : "off";
@@ -88,6 +89,7 @@ function render(scroll) {
   screen.innerHTML = fn();
   screen.scrollTop = scroll === false ? y : 0;
   startCanvas();
+  if (window.LiquidMotion) LiquidMotion.afterRender();
 }
 /* Single navigation history stack, owned here. Forward navigation pushes the
    page being left; back (top-bar button AND system back via lumiBack) pops

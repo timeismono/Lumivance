@@ -7,6 +7,7 @@
 // system back is exercised via window.lumiBack() (HybridActivity contract:
 // true = handled in page, false = host finishes).
 import path from "path";
+import { fileURLToPath } from "url";
 import { createRequire } from "module";
 
 const require = createRequire(import.meta.url);
@@ -16,7 +17,7 @@ try {
 } catch {
   ({ chromium } = await import("playwright-core"));
 }
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const exe =
   process.env.CHROME_EXE ||
   "/home/hatch/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell";

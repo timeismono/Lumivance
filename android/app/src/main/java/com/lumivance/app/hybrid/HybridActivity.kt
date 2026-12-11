@@ -17,6 +17,7 @@ import android.webkit.WebView
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.BackEventCompat
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
@@ -620,12 +621,25 @@ class HybridActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(
             this,
             object : OnBackPressedCallback(true) {
+                override fun handleOnBackStarted(backEvent: BackEventCompat) {
+                    webView?.evaluateJavascript("window.LiquidMotion?.backGesture('start')", null)
+                }
+
+                override fun handleOnBackProgressed(backEvent: BackEventCompat) {
+                    val progress = backEvent.progress.coerceIn(0f, 1f)
+                    webView?.evaluateJavascript("window.LiquidMotion?.backGesture('progress',$progress)", null)
+                }
+
+                override fun handleOnBackCancelled() {
+                    webView?.evaluateJavascript("window.LiquidMotion?.backGesture('cancel')", null)
+                }
+
                 override fun handleOnBackPressed() {
                     val w = webView
                     if (w == null) {
                         finish()
                     } else {
-                        w.evaluateJavascript("window.lumiBack ? window.lumiBack() : false") {
+                        w.evaluateJavascript("window.LiquidMotion?.backGesture('commit'); window.lumiBack ? window.lumiBack() : false") {
                             if (it != "true" && !isFinishing) finish()
                         }
                     }
@@ -644,6 +658,7 @@ class HybridActivity : ComponentActivity() {
     }
 
     override fun onPause() {
+        webView?.evaluateJavascript("window.LiquidMotion?.purge()", null)
         if (::voice.isInitialized) voice.handle("pause")
         if (::audioDiag.isInitialized) audioDiag.handle("release")
         super.onPause()
@@ -684,6 +699,8 @@ class HybridActivity : ComponentActivity() {
                     ),
             )
             finish()
+        } else {
+            webView?.evaluateJavascript("window.LiquidMotion?.resume()", null)
         }
     }
 
