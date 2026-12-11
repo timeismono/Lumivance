@@ -12,7 +12,8 @@ function reserveInternalCall() {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
   }
   // Single local server process. Charge attempts before making the upstream call.
-  if (used >= 20) throw new Error('INTERNAL_MODEL_DAILY_LIMIT');
+  const limit = Number(process.env.LUMIVANCE_INTERNAL_MODEL_DAILY_LIMIT || 500);
+  if (used >= limit) throw new Error('INTERNAL_MODEL_DAILY_LIMIT');
   appendFileSync(file, '1');
 }
 
