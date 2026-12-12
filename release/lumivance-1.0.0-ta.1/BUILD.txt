@@ -1,0 +1,9 @@
+Lumivance 1.0.0-ta.1 / versionCode 64 / Debug / PARTIAL
+Branch feature/travel-atlas
+Source snapshot 3528886cb703c55e4fd3f71ab5e89f3f313a8044
+APK SHA256 5EE21D9CF020E77958C2AC9F7F936BC20C21D86A43C0B7DB07A8645F2C40CD4E
+JDK 17.0.19 / Gradle 8.11.1 / compileSdk 35
+Build via C:/Temp/lumi-ta-src junction, offline Gradle, existing C:/Temp/g01-jvm.gradle
+60 JVM tests passed. Android SDK AVD Android 15 / WebView 124 / software renderer.
+paymentsEnabled=false / PUBLIC_RELEASE_GATE=NO_GO_PUBLIC
+APK local-only and gitignored. Acceptance limits docs/travel-atlas/BLOCKERS.md

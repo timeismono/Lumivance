@@ -17,3 +17,5 @@ paymentsEnabled=false
 publicRelease=NO_GO_PUBLIC
 clientServerPairing=debug APK default IDENTITY_API_BASE=http://127.0.0.1:3000 (requires authorized adb reverse); server metadata remains 1.0.0-rc.1, API=/v1, Bridge=u09-rc1
 
+android.debugApk=release/lumivance-1.0.0-ta.1/Lumivance-1.0.0-ta.1-debug.apk
+android.debugApkSha256=5EE21D9CF020E77958C2AC9F7F936BC20C21D86A43C0B7DB07A8645F2C40CD4E
