@@ -3,7 +3,7 @@ package com.lumivance.app.data
 import android.content.ContentResolver
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
-import android.media.ExifInterface
+import androidx.exifinterface.media.ExifInterface
 import android.net.Uri
 import org.json.JSONArray
 import org.json.JSONObject
@@ -42,8 +42,10 @@ class TravelAtlasStore(root: File, private val owner: String, private val space:
             if (c.moveToFirst()) return if (c.getInt(0)==0) JSONObject(c.getString(1)) else JSONObject().put("duplicate",true)
         }
         val exif = runCatching { ExifInterface(bytes.inputStream()) }.getOrNull()
-        val coords = FloatArray(2)
-        val gps = exif?.getLatLong(coords)==true && coords[0] in -90f..90f && coords[1] in -180f..180f
+        val coords = exif?.latLong ?: doubleArrayOf(Double.NaN, Double.NaN)
+        // Some providers zero the rational values but retain the GPS tags after redaction.
+        val gps = coords[0] in -90.0..90.0 && coords[1] in -180.0..180.0 &&
+            (coords[0] != 0.0 || coords[1] != 0.0)
         val photo = (album.importBytes(bytes, "旅行照片") as? LocalAlbumStore.ImportResult.Ok)?.photo ?: error("decode")
         try {
             val date = exif?.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)?.take(10)?.replace(':','-')

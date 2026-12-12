@@ -36,6 +36,10 @@
         d.close();this.notice('等待系统选图并解析照片…');
         if(!(await atlasRequest('pick')).ok)this.notice('未获得照片访问权限，请重试。');
       }));
+      d.append(button('从文件选择原图',async()=>{
+        d.close();this.notice('等待读取所选原图…');
+        if(!(await atlasRequest('pickFile')).ok)this.notice('未获得文件访问权限。');
+      }));
     };
     this.el('settings').onclick=()=>this.settings();
     this.el('timeline').onclick=()=>this.collection('旅行时间轴',[...this.rows].sort((a,b)=>(b.capturedAt||'').localeCompare(a.capturedAt||'')));
@@ -56,10 +60,28 @@
       this.globe.showAtmosphere(q!=='Eco');
     }
   };
+  atlas.handleBack=function(){
+    const dialog=this.shadowRoot.querySelector('dialog');
+    if(dialog.open){dialog.close();return true;}
+    if(this.picking){this.picking=null;this.notice('已取消选点');return true;}
+    const world=this.shadowRoot.querySelector('.expanded');
+    if(world){world.classList.remove('expanded');return true;}
+    return false;
+  };
+  atlas.memoryAction=function(d,r){
+    d.append(button('关联到 Memory',()=>{
+      const sheet=this.sheet('保存到 Memory','<p>仅写入这条足迹的标题。可在记忆中心查看和撤销。</p><p>'+esc(r.title)+'</p>');
+      sheet.append(button('确认关联',async()=>{
+        const result=await atlasRequest('memory',{id:r.footprintId});
+        if(result.ok){sheet.close();this.notice('标题已关联到 Memory。');}
+        else this.notice(result.code==='memory_disabled'?'请先在记忆中心启用长期记忆。':'关联失败。');
+      }));
+    }));
+  };
   atlas.settings=function(){
     const d=this.sheet('星球设置','<label>渲染质量<select>'+['Ultra','High','Balanced','Eco','Static'].map(q=>'<option '+(q===this.quality?'selected':'')+'>'+q+'</option>').join('')+'</select></label><p>照片和坐标保存在当前设备的私人空间。当前没有已接入的视觉定位模型，可手动选点。</p>');
     d.querySelector('select').onchange=async e=>{const q=e.target.value;if((await atlasRequest('quality',{value:q})).ok)this.applyQuality(q);};
-    d.append(button(this.pinned?'取消固定到 Today':'固定到 Today',async()=>{if((await atlasRequest('pin',{value:!this.pinned})).ok){this.pinned=!this.pinned;window.atlasPinned=this.pinned;d.close();}}));
+    d.append(button(this.pinned?'取消固定到 Today':'固定到 Today',async()=>{if((await atlasRequest('pin',{value:!this.pinned})).ok){this.pinned=!this.pinned;window.dispatchEvent(new Event('atlas-pin'));d.close();}}));
   };
   atlas.bindMap=function(){
     const g=this.globe;this.applyQuality(this.quality||'Balanced');

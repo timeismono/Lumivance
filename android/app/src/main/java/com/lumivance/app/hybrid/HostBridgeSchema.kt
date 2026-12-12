@@ -57,7 +57,7 @@ object HostBridgeSchema {
                 style in setOf("light", "medium", "heavy")
             }
             "travelAtlas" -> when (json.optString("action")) {
-                "list", "pick" -> json.length() == 2
+                "list", "pick", "pickFile" -> json.length() == 2
                 "pin" -> json.length()==3 && json.opt("value") is Boolean
                 "quality" -> json.length()==3 && json.optString("value") in setOf("Ultra","High","Balanced","Eco","Static")
                 "delete","memory" -> json.length()==3 && com.lumivance.app.data.LocalAlbumStore.isValidId(json.optString("id"))

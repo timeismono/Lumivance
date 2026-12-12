@@ -672,9 +672,11 @@
     return (
       '<div class="q-overline">' + esc(qDateOverline(now)) + '</div><h1 class="q-display">' + title + "</h1>" +
       '<p class="q-sub">' + (open > 0 ? "今天有 " + open + " 件待办，按自己的节奏来。" : "今天暂无待办，按自己的节奏来。") + "</p>" +
+      (t.atlasPinned ? '<button class="q-listitem q-card" data-go="atlas">旅迹星球 · 我的旅行照片</button>' : '') +
       order.map(function (k) { return blocks[k]; }).join("")
     );
   }
+  window.addEventListener('atlas-pin',function(){ if (proj.today) proj.today.atlasPinned = !proj.today.atlasPinned; });
   function renderLife() {
     var L = proj.life || {};
     var modules = L.modules || [];
@@ -2827,6 +2829,7 @@
     var origGoTo = window.goTo;
     var origBack = window.lumiBack;
     window.lumiBack = function () {
+      if (document.querySelector('travel-atlas')?.handleBack?.()) return true;
       if (window.LiquidSheets && LiquidSheets.guard(function () { window.lumiBack(); })) return true;
       saveScroll();
       var change = function () { return typeof origBack === "function" ? origBack() : false; };

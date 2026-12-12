@@ -393,6 +393,7 @@ class HostBridge(
         val session = sessionStore.read()
         return when (resource) {
             "today" -> ShellProjections.today(lifeStore, homeStore, memoryStore, personalStore, session)
+                .put("atlasPinned", travelAtlas?.pinned() == true)
             "life" -> mergeServerModules(
                 ShellProjections.life(lifeStore, homeStore, sensitiveStore, modulesStore, personalStore),
             )

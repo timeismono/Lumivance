@@ -12,7 +12,8 @@ import java.util.concurrent.Executors
 
 class TravelAtlasHost(
     private val context: Context, source: String, owner: String, space: String,
-    private val authorized: () -> Boolean, private val pick: () -> Unit,
+    private val memory: com.lumivance.app.data.LocalMemoryStore,
+    private val authorized: () -> Boolean, private val pick: (Boolean) -> Unit,
     private val event: (JSONObject) -> Unit,
 ) : WebViewAssetLoader.PathHandler {
     private val worker = Executors.newSingleThreadExecutor()
@@ -20,6 +21,7 @@ class TravelAtlasHost(
         .joinToString("") { "%02x".format(it) }
     private val records = lazy { TravelAtlasStore(File(context.filesDir,"atlas/$scope"),owner,space) }
     private val prefs = context.getSharedPreferences("atlas.$scope",Context.MODE_PRIVATE)
+    fun pinned() = authorized() && prefs.getBoolean("pin", false)
     private val ok get() = JSONObject().put("ok",true)
 
     fun request(j: JSONObject, reply: (String)->Unit) {
@@ -29,8 +31,19 @@ class TravelAtlasHost(
                 when(j.getString("action")) {
                     "list" -> ok.put("rows",records.value.list(true)).put("drafts",records.value.list(false))
                         .put("pinned",prefs.getBoolean("pin",false)).put("quality",prefs.getString("quality","Balanced"))
-                    "pick" -> { pick(); ok }
+                    "pick", "pickFile" -> { pick(j.getString("action")=="pickFile"); ok }
                     "save" -> { records.value.save(j); ok }
+                    "memory" -> {
+                        val id=j.getString("id")
+                        val rows=records.value.list(true)
+                        val row=(0 until rows.length()).map { rows.getJSONObject(it) }.first { it.getString("footprintId")==id }
+                        val purpose="travel-atlas:$scope:$id"
+                        if(!memory.isEnabled()) ok.put("ok",false).put("code","memory_disabled")
+                        else {
+                            if(memory.list().none { it.purpose==purpose }) checkNotNull(memory.create(row.getString("title"),purpose))
+                            ok
+                        }
+                    }
                     "delete" -> { records.value.remove(j.getString("id")); ok }
                     "pin" -> { check(prefs.edit().putBoolean("pin",j.getBoolean("value")).commit()); ok }
                     "quality" -> { val q=j.getString("value"); require(q in setOf("Ultra","High","Balanced","Eco","Static")); check(prefs.edit().putString("quality",q).commit()); ok }

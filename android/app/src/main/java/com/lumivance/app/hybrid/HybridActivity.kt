@@ -180,7 +180,12 @@ class HybridActivity : ComponentActivity() {
         }
 
     private lateinit var travelAtlas: TravelAtlasHost
-    private val travelPicker = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(9)) { uris ->
+    private val atlasPickContract = ActivityResultContracts.PickMultipleVisualMedia(9)
+    private val travelPicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val uris = atlasPickContract.parseResult(result.resultCode, result.data)
+        if (::travelAtlas.isInitialized) travelAtlas.picked(uris)
+    }
+    private val atlasFiles = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (::travelAtlas.isInitialized) travelAtlas.picked(uris)
     }
 
@@ -313,15 +318,22 @@ class HybridActivity : ComponentActivity() {
         executor = CapabilityExecutor(lifeStore, personalStore)
         localLock = LocalLockStore(applicationContext)
         travelAtlas = TravelAtlasHost(applicationContext, session.source, session.userId, session.spaceId,
+            memory = LocalMemoryStore(contentContext),
             authorized = {
                 val active = SecureSessionStore(applicationContext).read()
                 !isFinishing && !isDestroyed && !localLock.requiresPrompt() &&
                     active?.userId == session.userId && active.spaceId == session.spaceId && active.source == session.source
             },
-            pick = { runOnUiThread {
-                if (!isFinishing && !localLock.requiresPrompt()) travelPicker.launch(
-                    androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                )
+            pick = { files -> runOnUiThread {
+                if (!isFinishing && !localLock.requiresPrompt()) {
+                    if (files) atlasFiles.launch(arrayOf("image/*"))
+                    else {
+                        val request = androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        val intent = atlasPickContract.createIntent(this, request)
+                        intent.putExtra("android.provider.extra.REQUEST_LOCATION_METADATA_ACCESS",true)
+                        travelPicker.launch(intent)
+                    }
+                }
             } },
             event = { evt -> runOnUiThread { pushHostEvent(evt) } },
         )
