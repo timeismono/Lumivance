@@ -1,7 +1,7 @@
-Lumivance 1.0.0-li43.1 (internal candidate; PARTIAL)
+Lumivance 1.0.0-ta.1 (internal candidate; PARTIAL)
 
-android.versionName=1.0.0-li43.1
-android.versionCode=54
+android.versionName=1.0.0-ta.1
+android.versionCode=64
 android.applicationId=com.lumivance.app
 android.minSdk=26
 android.targetSdk=35
@@ -16,3 +16,4 @@ nativeBridge.version=u09-rc1
 paymentsEnabled=false
 publicRelease=NO_GO_PUBLIC
 clientServerPairing=debug APK default IDENTITY_API_BASE=http://127.0.0.1:3000 (requires authorized adb reverse); server metadata remains 1.0.0-rc.1, API=/v1, Bridge=u09-rc1
+

@@ -86,6 +86,7 @@ class TravelAtlasStore(root: File, private val owner: String, private val space:
             .put("placeId",if(pending) JSONObject.NULL else j.optString("placeId").take(96).ifBlank { "$lat,$lng" })
             .put("regionId",if(pending) JSONObject.NULL else j.optString("regionId").take(24))
             .put("locationSource",source).put("locationPrecision",if(pending) "unknown" else if(source=="exif") "photo_gps" else "user_marked")
+            .put("mapDataVersion","world-atlas-2.0.2/ne-4.1.0-50m")
             .put("confirmedAt",Instant.now().toString())
         require(db.update("footprints",ContentValues().apply { put("saved",1); put("record",row.toString()) },"id=?",arrayOf(id))==1)
     }
