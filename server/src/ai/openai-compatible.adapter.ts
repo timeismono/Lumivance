@@ -17,6 +17,13 @@ function reserveInternalCall() {
   appendFileSync(file, '1');
 }
 
+// Internal (owner-funded) model per-reply token cap. Was hard-coded 512,
+// which truncated every long reply mid-table; env-tunable, default 4096.
+function internalMaxTokens(): number {
+  const n = Number(process.env.LUMIVANCE_INTERNAL_MODEL_MAX_TOKENS || 4096);
+  return Number.isFinite(n) && n >= 256 ? n : 4096;
+}
+
 export type ChatMessage = {
   role: 'system' | 'user' | 'assistant';
   content: string;
@@ -26,6 +33,7 @@ export type ChatResult = {
   id: string;
   model: string;
   content: string;
+  finishReason?: string;
   usage?: {
     promptTokens?: number;
     completionTokens?: number;
@@ -59,7 +67,7 @@ export class OpenAiCompatibleAdapter {
     const controller = new AbortController();
     const timeout = setTimeout(
       () => controller.abort(),
-      this.config.timeoutMs ?? 60_000,
+      this.config.timeoutMs ?? 180_000,
     );
 
     try {
@@ -73,7 +81,7 @@ export class OpenAiCompatibleAdapter {
         body: JSON.stringify({
           model,
           messages: params.messages,
-          max_tokens: Math.min(params.maxTokens ?? 256, this.config.internalQuota ? 512 : Infinity),
+          max_tokens: Math.min(params.maxTokens ?? 1024, this.config.internalQuota ? internalMaxTokens() : Infinity),
           temperature: params.temperature ?? 0.2,
         }),
         signal: controller.signal,
@@ -99,6 +107,7 @@ export class OpenAiCompatibleAdapter {
         id: String(raw?.id ?? ''),
         model: String(raw?.model ?? model),
         content: String(content),
+        finishReason: raw?.choices?.[0]?.finish_reason ?? undefined,
         usage: {
           promptTokens: raw?.usage?.prompt_tokens,
           completionTokens: raw?.usage?.completion_tokens,
@@ -131,7 +140,7 @@ export class OpenAiCompatibleAdapter {
       body: JSON.stringify({
         model,
         messages: params.messages,
-        max_tokens: Math.min(params.maxTokens ?? 512, this.config.internalQuota ? 512 : Infinity),
+        max_tokens: Math.min(params.maxTokens ?? 4096, this.config.internalQuota ? internalMaxTokens() : Infinity),
         temperature: params.temperature ?? 0.2,
         stream: true,
       }),
@@ -152,7 +161,14 @@ export class OpenAiCompatibleAdapter {
     const decoder = new TextDecoder();
     let buffer = '';
     while (true) {
-      const { value, done } = await reader.read();
+      // Idle timeout only: long replies may stream for minutes, but a dead
+      // upstream must not hang the turn forever.
+      const { value, done } = await Promise.race([
+        reader.read(),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('stream_idle_timeout')), 120_000),
+        ),
+      ]);
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
       const chunks = buffer.split('\n');

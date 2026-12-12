@@ -748,6 +748,7 @@
           (m.pending && !m.text ? '<p class="q-sub" data-stream-status>正在请求真实模型…</p>' : "") +
           '<p data-stream-text="1">' + esc(m.text || (m.pending ? "" : "这次没有收到回复，可以重新发送。")) + '</p>' +
           (m.error ? '<p class="li-refresh" role="status">' + esc(m.error) + '</p>' : '') +
+          (m.truncated && !m.streaming ? '<button class="q-modelchip" data-u02="continue-gen" style="margin-top:8px;min-height:48px">继续生成</button>' : '') +
           (m.uiPlan ? '<div class="uiplan-mount" data-uiplan-idx="' + idx + '"></div>' : "") + "</div>"
         );
       }).join("");
@@ -1656,6 +1657,9 @@
           sendChat();
         } else if (act === "stream-stop") {
           stopStream();
+        } else if (act === "continue-gen") {
+          var cbox = document.getElementById("chatbox");
+          if (cbox) { cbox.value = "请从刚才中断处继续，不要重复已写内容"; sendChat(); }
         } else if (act === "voice-start") {
           toast("将请求麦克风权限：仅用于本会话听写，不保存原始音频");
           var vAction = voiceUi.state === "paused" ? "resume" : "start";
@@ -2592,7 +2596,7 @@
     if (typeof state === "undefined" || state.page === "assistant") safeRender(false);
   }
 
-  function finishStreamDone(reply, uiPlan) {
+  function finishStreamDone(reply, uiPlan, truncated) {
     chatStreaming = false;
     chatPending = false;
     var msg = currentAssistantMsg();
@@ -2605,6 +2609,8 @@
         msg.text = "这次没有收到回复。";
         msg.error = "模型返回了空内容，可以重新发送一次。";
       } else msg.ok = true;
+      msg.truncated = !!truncated;
+      if (truncated) msg.error = "回复已达长度上限或中途中断，已保留生成的内容。";
       if (uiPlan) msg.uiPlan = uiPlan;
     }
     publishLumiTask("IDLE");
@@ -2805,7 +2811,7 @@
         var mArt = currentAssistantMsg();
         if (mArt) mArt.uiPlan = evt.uiPlan;
       } else if (evt.phase === "done") {
-        finishStreamDone(evt.reply || null, evt.uiPlan || null);
+        finishStreamDone(evt.reply || null, evt.uiPlan || null, !!evt.truncated);
       } else if (evt.phase === "cancelled") {
         chatStreaming = false;
         chatPending = false;

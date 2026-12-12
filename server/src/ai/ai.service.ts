@@ -100,7 +100,7 @@ export class AiService implements OnModuleInit {
     return this.adapter.chat({
       model: model ?? this.env.defaultModel,
       messages,
-      maxTokens: opts?.maxTokens ?? 512,
+      maxTokens: opts?.maxTokens ?? 4096,
     });
   }
 
@@ -119,7 +119,7 @@ export class AiService implements OnModuleInit {
     return this.adapter.streamChat({
       model: model ?? this.env.defaultModel,
       messages,
-      maxTokens: 512,
+      maxTokens: 4096,
       signal,
     });
   }

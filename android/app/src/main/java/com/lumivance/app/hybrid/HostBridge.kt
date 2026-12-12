@@ -1039,6 +1039,7 @@ class HostBridge(
                                     .put("sessionId", sid)
                                     .put("requestId", data.optString("requestId").ifBlank { requestId })
                                     .put("reply", full)
+                                    .put("truncated", data.optBoolean("truncated", false))
                                     .put("uiPlan", plan),
                             )
                             onTerminal?.invoke(true, null)

@@ -131,7 +131,7 @@ export class ChatService {
         result = await adapter.chat({
           messages: providerMessages,
           model: route.selectedModel,
-          maxTokens: 1024,
+          maxTokens: 4096,
         });
       } else {
         result = await this.aiService.chat(
@@ -160,7 +160,7 @@ export class ChatService {
       try {
         result = this.modelCenter && route.providerId
           ? await this.modelCenter.buildAdapterForRoute(input.userId, input.spaceId, route.providerId)
-              .chat({ messages: providerMessages, model: route.selectedModel, maxTokens: 1024 })
+              .chat({ messages: providerMessages, model: route.selectedModel, maxTokens: 4096 })
           : await this.aiService.chat(providerMessages, route.selectedModel);
       } catch { /* fall through to EMPTY_REPLY below */ }
     }
@@ -276,48 +276,72 @@ export class ChatService {
     let full = '';
     let sawReasoningOnly = false;
     let finishReason: string | undefined;
+    let truncated = false;
     let model = route.selectedModel;
     const started = Date.now();
+    const makeStream = (messages: ProviderMessage[]) =>
+      this.modelCenter && route.providerId
+        ? this.modelCenter
+            .buildAdapterForRoute(input.userId, input.spaceId, route.providerId)
+            .streamChat({
+              messages,
+              model: route.selectedModel,
+              maxTokens: 4096,
+              signal: ac.signal,
+            })
+        : this.aiService.streamChat(messages, route.selectedModel, ac.signal);
     try {
-      const stream =
-        this.modelCenter && route.providerId
-          ? this.modelCenter
-              .buildAdapterForRoute(
-                input.userId,
-                input.spaceId,
-                route.providerId,
-              )
-              .streamChat({
-                messages: providerMessages,
-                model: route.selectedModel,
-                maxTokens: 1024,
-                signal: ac.signal,
-              })
-          : this.aiService.streamChat(
-              providerMessages,
-              route.selectedModel,
-              ac.signal,
-            );
-
-      for await (const chunk of stream) {
-        if (ac.signal.aborted) {
-          yield seq.next('response.cancelled', { partial: full.length > 0 });
-          return;
+      // Up to 2 legs: if upstream stops with finish_reason=length, continue
+      // once from the partial text instead of ending mid-sentence.
+      for (let leg = 0; leg < 2; leg++) {
+        const messages: ProviderMessage[] =
+          leg === 0
+            ? providerMessages
+            : [
+                ...providerMessages,
+                { role: 'assistant', content: full },
+                {
+                  role: 'user',
+                  content:
+                    '请从上文中断处直接继续，不要重复已写内容，不要加任何开场白。',
+                },
+              ];
+        finishReason = undefined;
+        for await (const chunk of makeStream(messages)) {
+          if (ac.signal.aborted) {
+            yield seq.next('response.cancelled', { partial: full.length > 0 });
+            return;
+          }
+          if (chunk.delta) {
+            full += chunk.delta;
+            yield seq.next('response.text.delta', { text: chunk.delta });
+          }
+          if ((chunk as any).reasoningOnly) sawReasoningOnly = true;
+          if ((chunk as any).finishReason) finishReason = (chunk as any).finishReason;
+          if (chunk.model) model = chunk.model;
+          if (chunk.done) break;
         }
-        if (chunk.delta) {
-          full += chunk.delta;
-          yield seq.next('response.text.delta', { text: chunk.delta });
+        if (finishReason !== 'length' || !full.trim()) break;
+        if (leg === 0) {
+          this.logger.warn(`truncated_reply category=length_continue model=${model} chars=${full.length}`);
+        } else {
+          truncated = true;
+          this.logger.warn(`truncated_reply category=length_after_continue model=${model} chars=${full.length}`);
         }
-        if ((chunk as any).reasoningOnly) sawReasoningOnly = true;
-        if ((chunk as any).finishReason) finishReason = (chunk as any).finishReason;
-        if (chunk.model) model = chunk.model;
-        if (chunk.done) break;
       }
     } catch (error) {
       if (ac.signal.aborted) {
         yield seq.next('response.cancelled', { partial: full.length > 0 });
         return;
       }
+      if (full.trim()) {
+        // Mid-stream break with partial text: keep it, mark truncated so the
+        // client offers 继续生成 instead of discarding the reply.
+        truncated = true;
+        this.logger.warn(
+          `truncated_reply category=stream_break model=${model} chars=${full.length} error=${error instanceof Error ? error.message : 'unknown'}`,
+        );
+      } else {
       usage.recordUsage({
         userId: input.userId,
         spaceId: input.spaceId,
@@ -337,6 +361,7 @@ export class ChatService {
         message,
       });
       return;
+      }
     } finally {
       input.signal?.removeEventListener('abort', onAbort);
       this.activeRequests.delete(key);
@@ -349,7 +374,7 @@ export class ChatService {
       try {
         const retry = this.modelCenter && route.providerId
           ? await this.modelCenter.buildAdapterForRoute(input.userId, input.spaceId, route.providerId)
-              .chat({ messages: providerMessages, model: route.selectedModel, maxTokens: 1024 })
+              .chat({ messages: providerMessages, model: route.selectedModel, maxTokens: 4096 })
           : await this.aiService.chat(providerMessages, route.selectedModel);
         if (String(retry.content ?? '').trim()) {
           full = String(retry.content);
@@ -428,6 +453,8 @@ export class ChatService {
       toolSuggestion,
       uiPlan,
       studioProposal,
+      truncated,
+      finishReason,
     });
   }
 
