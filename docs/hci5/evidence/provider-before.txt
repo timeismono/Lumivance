@@ -1,0 +1,42 @@
+FAIL src/ai/h00-stream.spec.ts
+  ● provider stream termination › reads the final unterminated data line
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "你好"
+    Received: undefined
+
+      12 |   it('reads the final unterminated data line', async () => {
+      13 |     const events = await read('data: {"choices":[{"delta":{"content":"你好"},"finish_reason":"stop"}]}');
+    > 14 |     expect(events[0].delta).toBe('你好');
+         |                             ^
+      15 |   });
+      16 |   it('rejects EOF without a completion marker', async () => {
+      17 |     await expect(read('data: {"choices":[{"delta":{"content":"部分"}}]}\n')).rejects.toThrow('upstream_incomplete_stream');
+
+      at Object.<anonymous> (ai/h00-stream.spec.ts:14:29)
+
+  ● provider stream termination › rejects EOF without a completion marker
+
+    expect(received).rejects.toThrow()
+
+    Received promise resolved instead of rejected
+    Resolved to value: [{"delta": "部分", "finishReason": undefined, "model": "fixture"}, {"done": true, "model": "fixture"}]
+
+      15 |   });
+      16 |   it('rejects EOF without a completion marker', async () => {
+    > 17 |     await expect(read('data: {"choices":[{"delta":{"content":"部分"}}]}\n')).rejects.toThrow('upstream_incomplete_stream');
+         |           ^
+      18 |   });
+      19 | });
+      20 |
+
+      at expect (D:/Lumivance/server/node_modules/expect/build/index.js:2116:15)
+      at Object.<anonymous> (ai/h00-stream.spec.ts:17:11)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 2 total
+Snapshots:   0 total
+Time:        3.547 s
+Ran all test suites matching h00-stream.
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

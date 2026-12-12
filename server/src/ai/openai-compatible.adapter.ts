@@ -160,46 +160,53 @@ export class OpenAiCompatibleAdapter {
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let buffer = '';
-    while (true) {
-      // Idle timeout only: long replies may stream for minutes, but a dead
-      // upstream must not hang the turn forever.
-      const { value, done } = await Promise.race([
-        reader.read(),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error('stream_idle_timeout')), 120_000),
-        ),
-      ]);
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const chunks = buffer.split('\n');
-      buffer = chunks.pop() ?? '';
-      for (const line of chunks) {
-        const trimmed = line.trim();
-        if (!trimmed.startsWith('data:')) continue;
-        const payload = trimmed.slice(5).trim();
-        if (payload === '[DONE]') {
-          yield { done: true, model };
-          return;
-        }
-        try {
-          const json = JSON.parse(payload) as Record<string, any>;
-          const choice = json?.choices?.[0];
-          const delta = choice?.delta?.content;
-          const reasoning = choice?.delta?.reasoning_content ?? choice?.delta?.reasoning;
-          if (typeof delta === 'string' && delta.length > 0) {
-            yield { delta, model: json?.model ?? model, finishReason: choice?.finish_reason ?? undefined };
-          } else if (typeof reasoning === 'string' && reasoning.length > 0) {
-            // Reasoning-only frame: never surface as reply text, but let the
-            // caller classify an otherwise-empty stream.
-            yield { reasoningOnly: true, model: json?.model ?? model, finishReason: choice?.finish_reason ?? undefined };
-          } else if (choice?.finish_reason) {
-            yield { model: json?.model ?? model, finishReason: choice.finish_reason };
+    let receivedFinish = false;
+    try {
+      while (true) {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const { value, done } = await Promise.race([
+          reader.read(),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(() => reject(new Error('stream_idle_timeout')), 120_000);
+          }),
+        ]).finally(() => clearTimeout(timer));
+        buffer += done ? decoder.decode() + '\n' : decoder.decode(value, { stream: true });
+        const chunks = buffer.split('\n');
+        buffer = chunks.pop() ?? '';
+        for (const line of chunks) {
+          const trimmed = line.trim();
+          if (!trimmed.startsWith('data:')) continue;
+          const payload = trimmed.slice(5).trim();
+          if (payload === '[DONE]') {
+            yield { done: true, model };
+            return;
           }
-        } catch {
-          // ignore partial JSON lines
+          try {
+            const json = JSON.parse(payload) as Record<string, any>;
+            const choice = json?.choices?.[0];
+            if (choice?.finish_reason) receivedFinish = true;
+            const delta = choice?.delta?.content;
+            const reasoning = choice?.delta?.reasoning_content ?? choice?.delta?.reasoning;
+            if (typeof delta === 'string' && delta.length > 0) {
+              yield { delta, model: json?.model ?? model, finishReason: choice?.finish_reason ?? undefined };
+            } else if (typeof reasoning === 'string' && reasoning.length > 0) {
+              // Reasoning-only frame: never surface as reply text, but let the
+              // caller classify an otherwise-empty stream.
+              yield { reasoningOnly: true, model: json?.model ?? model, finishReason: choice?.finish_reason ?? undefined };
+            } else if (choice?.finish_reason) {
+              yield { model: json?.model ?? model, finishReason: choice.finish_reason };
+            }
+          } catch {
+            // ignore partial JSON lines
+          }
         }
+        if (done) break;
       }
+      if (!receivedFinish) throw new Error('upstream_incomplete_stream');
+      yield { done: true, model };
+    } finally {
+      await reader.cancel().catch(() => undefined);
+      reader.releaseLock();
     }
-    yield { done: true, model };
   }
 }

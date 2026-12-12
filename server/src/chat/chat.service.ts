@@ -340,7 +340,7 @@ export class ChatService {
         // client offers 继续生成 instead of discarding the reply.
         truncated = true;
         this.logger.warn(
-          `truncated_reply category=stream_break model=${model} chars=${full.length} error=${error instanceof Error ? error.message : 'unknown'}`,
+          `truncated_reply category=stream_break model=${model} chars=${full.length} requestId=${requestId}`,
         );
       } else {
       usage.recordUsage({
