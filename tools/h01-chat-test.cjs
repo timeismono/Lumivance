@@ -1,0 +1,59 @@
+const { chromium } = require('playwright-core');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_EXE });
+  try {
+    const page = await browser.newPage({ viewport: { width: 400, height: 858 } });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.addInitScript(() => {
+      window.sent = [];
+      window.LumivanceHost = { postMessage(raw) {
+        const message = JSON.parse(raw);
+        if (message.type === 'assistantStream') window.sent.push(message.requestId);
+        const reply = { ok: true, replyId: message.replyId };
+        if (message.type === 'queryProjection') {
+          Object.assign(reply, { type: 'projection', resource: message.resource, todos: [], schedules: [], suggestions: [] });
+        }
+        queueMicrotask(() => window.LumivanceHost.onmessage?.({ data: JSON.stringify(reply) }));
+      } };
+    });
+    await page.goto(pathToFileURL(path.resolve(__dirname, '../android/app/src/main/assets/living/index.html')).href);
+    await page.waitForFunction(() => window.__ll4NavPatched);
+    await page.evaluate(() => window.goTo('assistant'));
+    const log = page.locator('.q-chatlog');
+    async function send(text) {
+      await page.fill('#chatbox', text);
+      await page.click('[data-u02="send"]');
+      return page.evaluate(() => window.sent.at(-1));
+    }
+    const emit = event => page.evaluate(data => window.__lumivanceOnHostEvent({
+      type: 'assistantStream', requestId: window.sent.at(-1), ...data
+    }), event);
+    const first = await send('test A');
+    assert.ok(first);
+    await emit({ phase: 'delta', delta: '保留正文' });
+    const invalid = { components: [{ type: 'constructor' }, { type: 'Unknown' }] };
+    await emit({ phase: 'done', reply: '   ', uiPlan: invalid });
+    assert.match(await log.innerText(), /保留正文/);
+    assert.equal(await log.locator('.uiplan-mount').count(), 0);
+    console.log('PASS invalid card and whitespace completion retain visible delta');
+    assert.notEqual(await send('test B'), first);
+    await emit({ phase: 'done', requestId: first, reply: 'LATE_EVENT' });
+    await emit({ phase: 'done', uiPlan: invalid });
+    assert.doesNotMatch(await log.innerText(), /LATE_EVENT/);
+    assert.match(await log.innerText(), /模型返回了空内容/);
+    console.log('PASS stale completion ignored and unknown-only card rejected');
+    await send('test C');
+    await emit({ phase: 'artifact', uiPlan: { components: [{ type: 'TextBlock', props: { text: '有效卡片' } }] } });
+    await emit({ phase: 'done', uiPlan: invalid });
+    await page.getByText('有效卡片', { exact: true }).waitFor({ timeout: 4000 });
+    assert.deepEqual(errors, []);
+    console.log('PASS earlier valid card survives invalid final plan');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });

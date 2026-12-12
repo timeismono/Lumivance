@@ -1355,6 +1355,12 @@
     Button: "Button",
   };
 
+  function hasRenderablePlan(plan) {
+    return plan && Array.isArray(plan.components) && plan.components.some(function (node) {
+      return node && Object.prototype.hasOwnProperty.call(UI_PLAN_TYPES, node.type);
+    });
+  }
+
   function mountUiPlans() {
     document.querySelectorAll("[data-uiplan-idx]").forEach(function (host) {
       if (host.__u02plan) return;
@@ -1372,7 +1378,7 @@
     var comps = (plan && plan.components) || [];
     for (var i = 0; i < comps.length; i++) {
       var c = comps[i] || {};
-      var kind = UI_PLAN_TYPES[c.type];
+      var kind = Object.prototype.hasOwnProperty.call(UI_PLAN_TYPES, c.type) && UI_PLAN_TYPES[c.type];
       if (!kind) continue;
       var props = c.props || {};
       var card = document.createElement("div");
@@ -2685,7 +2691,9 @@
     if (msg) {
       msg.pending = false;
       msg.streaming = false;
-      if (reply) msg.text = reply;
+      if (typeof reply === "string" && reply.trim()) msg.text = reply;
+      uiPlan = hasRenderablePlan(uiPlan) ? uiPlan : (hasRenderablePlan(msg.uiPlan) ? msg.uiPlan : null);
+      msg.uiPlan = uiPlan;
       if (!String(msg.text || "").trim() && !uiPlan) {
         msg.ok = false;
         msg.text = "这次没有收到回复。";
@@ -2693,7 +2701,6 @@
       } else msg.ok = true;
       msg.truncated = !!truncated;
       if (truncated) msg.error = "回复已达长度上限或中途中断，已保留生成的内容。";
-      if (uiPlan) msg.uiPlan = uiPlan;
       if (studioProposal) msg.studioProposal = studioProposal;
     }
     publishLumiTask("IDLE");
@@ -2897,7 +2904,7 @@
         appendStreamDelta(evt.delta || "");
       } else if (evt.phase === "artifact" && evt.uiPlan) {
         var mArt = currentAssistantMsg();
-        if (mArt) mArt.uiPlan = evt.uiPlan;
+        if (mArt && hasRenderablePlan(evt.uiPlan)) mArt.uiPlan = evt.uiPlan;
       } else if (evt.phase === "done") {
         finishStreamDone(evt.reply || null, evt.uiPlan || null, !!evt.truncated, evt.studioProposal || null);
       } else if (evt.phase === "cancelled") {
