@@ -245,7 +245,7 @@ class HostBridge(
                 } else {
                     val text = json.getString("text").trim()
                     io.execute {
-                        reply(runAssistantStream(text))
+                        reply(runAssistantStream(text, requestId = json.optString("requestId").takeIf { runCatching { UUID.fromString(it).toString() == it }.getOrDefault(false) } ?: UUID.randomUUID().toString()))
                     }
                 }
             }
@@ -916,6 +916,7 @@ class HostBridge(
 
     private fun runAssistantStream(
         text: String,
+        requestId: String = UUID.randomUUID().toString(),
         collect: ((String) -> Unit)? = null,
         onTerminal: ((ok: Boolean, err: String?) -> Unit)? = null,
     ): String {
@@ -930,24 +931,26 @@ class HostBridge(
         }
         val pair = requireServerApi()
         if (pair == null) {
+            if (com.lumivance.app.BuildConfig.DEBUG) Log.i("H01Chat","id=$requestId stage=identity code=auth_required")
             onTerminal?.invoke(false, "auth_required")
             pushAiState("ERROR", "auth_required")
             emitStream(
                 JSONObject()
                     .put("phase", "error")
+                    .put("requestId", requestId)
                     .put("code", "auth_required")
                     .put("message", "需要有效服务端会话才能调用真实 AI；访客/离线模式不会伪造回答"),
             )
             return JSONObject()
                 .put("type", "assistantStreamAck")
                 .put("ok", false)
-                .put("code", "auth_required")
+                .put("requestId", requestId)
+                    .put("code", "auth_required")
                 .put("message", "需要有效服务端会话才能调用真实 AI")
                 .toString()
         }
         cancelActiveStream()
         streamCancel.set(false)
-        val requestId = UUID.randomUUID().toString()
         activeRequestId = requestId
         return try {
             val api = pair.first
@@ -988,6 +991,7 @@ class HostBridge(
                 cancelled = streamCancel,
                 connectionHolder = streamConn,
                 onEvent = { event, data ->
+                    if (com.lumivance.app.BuildConfig.DEBUG && event in setOf("response.route", "response.completed", "response.failed", "response.cancelled")) Log.i("H01Chat","id=$requestId stage=$event")
                     when (event) {
                         "response.started", "response.route" -> {
                             pushAiState("THINKING", event)
@@ -1121,7 +1125,7 @@ class HostBridge(
                     .put("requestId", requestId)
                     .toString()
             }
-            audit("error", "assistantStream", e.message)
+            audit("error", "assistantStream", "requestId=$requestId")
             pushAiState("ERROR", "exception")
             emitStream(
                 JSONObject()

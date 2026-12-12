@@ -748,6 +748,7 @@
           (m.pending && !m.text ? '<p class="q-sub" data-stream-status>正在请求真实模型…</p>' : "") +
           '<p data-stream-text="1">' + esc(m.text || (m.pending ? "" : "这次没有收到回复，可以重新发送。")) + '</p>' +
           (m.error ? '<p class="li-refresh" role="status">' + esc(m.error) + '</p>' : '') +
+          (m.recovery ? '<button class="q-modelchip" data-u02="' + m.recovery + '">' + (m.recovery === 'connection-settings' ? '打开连接设置' : '检查模型服务') + '</button><small>诊断编号 ' + esc(m.diagnostic || '') + '</small>' : '') +
           (m.truncated && !m.streaming ? '<button class="q-modelchip" data-u02="continue-gen" style="margin-top:8px;min-height:48px">继续生成</button>' : '') +
           (m.studioProposal && m.studioProposal.ok && !m.studioProposal.done ? '<div class="q-card" style="margin-top:12px;padding:16px"><h3 style="margin:0 0 6px">创建私人模块「' + esc(m.studioProposal.displayName || "私人模块") + '」</h3><p class="q-sub" style="margin:0 0 12px">' + (m.studioProposal.checkinDays ? m.studioProposal.checkinDays + ' 天打卡计划 · 每日勾选 · 星星与连续天数自动统计。' : '确认后发布到生活页私人分类。') + '需要你确认后才会创建。</p><div style="display:flex;gap:8px"><button class="q-button" data-u02="studio-create-confirm" data-candidate="' + esc(m.studioProposal.candidateId) + '" data-module="' + esc(m.studioProposal.moduleId) + '" data-name="' + esc(m.studioProposal.displayName || "") + '" style="flex:1;min-height:52px">确认创建</button><button class="q-button secondary" data-u02="studio-create-reject" data-candidate="' + esc(m.studioProposal.candidateId) + '" style="min-height:52px">不用了</button></div></div>' : '') +
           (m.studioProposal && m.studioProposal.done ? '<p class="q-sub" style="margin-top:10px">私人模块已创建，到生活页「私人」分类打开。</p>' : '') +
@@ -2616,20 +2617,16 @@
     chat.push({ role: "assistant", text: "", pending: true, streaming: true, ok: true });
     chatPending = true;
     chatStreaming = true;
-    chatRequestId = null;
+    const requestId = crypto.randomUUID();
+    chatRequestId = requestId;
     if (ta) ta.value = "";
     publishLumiTask("THINKING");
     safeRender(false);
-    // Prefer real SSE streaming path (no fake timers).
-    post({ type: "assistantStream", text: text }, function (res) {
-      if (res && res.requestId) chatRequestId = res.requestId;
-      if (res && res.ok === false && !chatStreaming) {
-        // Terminal error already handled via host events in most cases.
+    post({ type: "assistantStream", text: text, requestId: requestId }, function (res) {
+      if (chatRequestId !== requestId) return;
+      if (chatStreaming && res && (res.ok === false || res.type === "error")) {
+        finishStreamError(res.message, res.code);
       }
-      if (res && res.ok === false && res.code === "auth_required") {
-        finishStreamError(res.message || "需要有效服务端会话");
-      }
-      // Ack only — deltas arrive via __lumivanceOnHostEvent.
       chatPending = false;
     });
   }
@@ -2644,7 +2641,7 @@
     );
   }
 
-  function finishStreamError(message) {
+  function finishStreamError(message, code) {
     chatStreaming = false;
     chatPending = false;
     var msg = currentAssistantMsg();
@@ -2659,7 +2656,10 @@
         /key|凭证|401/i.test(message || '') ? '模型凭证未通过验证，请在安全录入中检查。' :
         /timeout|超时/i.test(message || '') ? '等待回复超时，可以检查连接后重新发起。' :
         '本次回答未完成。已保留收到的内容，请检查连接或模型服务。';
-      if (!msg.text) msg.text = '暂时没有收到回答。';
+      msg.diagnostic = chatRequestId;
+      msg.recovery = /auth_required|session_expired/i.test(code || '') ? 'connection-settings' : 'model-settings';
+      if (msg.recovery === 'connection-settings') msg.error = '当前访客尚未连接到有效的服务端空间。打开连接设置，连接为访客后再次发送。';
+      if (!msg.text) msg.text = '本次请求未完成。';
     }
     publishLumiTask("ERROR");
     if (typeof state === "undefined" || state.page === "assistant") safeRender(false);
@@ -2876,7 +2876,7 @@
       }
     }
     if (evt.type === "assistantStream") {
-      if (evt.requestId) chatRequestId = evt.requestId;
+      if (evt.requestId && chatRequestId && evt.requestId !== chatRequestId) return;
       if (evt.phase === "started") {
         chatStreaming = true;
         publishLumiTask("THINKING");
@@ -2900,7 +2900,7 @@
         publishLumiTask("IDLE");
         safeRender(false);
       } else if (evt.phase === "error") {
-        finishStreamError(evt.message || "流式对话失败");
+        finishStreamError(evt.message, evt.code);
       }
     }
   };
