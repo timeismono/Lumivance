@@ -502,11 +502,10 @@ export class ChatService {
     spaceId: string,
   ): ProviderMessage[] {
     const session = this.get(sessionId, userId, spaceId);
-    const usable = session.messages
-      .filter(
-        (m) => m.role === 'system' || m.role === 'user' || m.role === 'assistant',
-      )
-      .slice(-CONTEXT_MAX_MESSAGES);
+    const initial = session.messages.find(m => m.role === 'system');
+    const recent = session.messages.filter(m => m.role === 'user' || m.role === 'assistant')
+      .slice(-(CONTEXT_MAX_MESSAGES - (initial ? 1 : 0)));
+    const usable = initial ? [initial, ...recent] : recent;
     const messages: ProviderMessage[] = usable.map((m) => ({
       role: m.role as 'system' | 'user' | 'assistant',
       content: m.content,
