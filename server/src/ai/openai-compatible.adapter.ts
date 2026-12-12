@@ -161,6 +161,7 @@ export class OpenAiCompatibleAdapter {
     const decoder = new TextDecoder();
     let buffer = '';
     let receivedFinish = false;
+    let pendingData = '';
     try {
       while (true) {
         let timer: ReturnType<typeof setTimeout> | undefined;
@@ -175,14 +176,22 @@ export class OpenAiCompatibleAdapter {
         buffer = chunks.pop() ?? '';
         for (const line of chunks) {
           const trimmed = line.trim();
+          if (!trimmed && pendingData) throw new Error('PROVIDER_PROTOCOL_ERROR');
           if (!trimmed.startsWith('data:')) continue;
-          const payload = trimmed.slice(5).trim();
+          const payload = pendingData + trimmed.slice(5).trim();
           if (payload === '[DONE]') {
             yield { done: true, model };
             return;
           }
-          try {
-            const json = JSON.parse(payload) as Record<string, any>;
+          let json: Record<string, any>;
+          try { json = JSON.parse(payload); } catch {
+            if (payload.length > 1048576) throw new Error('PROVIDER_PROTOCOL_ERROR');
+            pendingData = payload + '\n';
+            continue;
+          }
+          pendingData = '';
+          if (json?.error) throw new Error('PROVIDER_PROTOCOL_ERROR');
+          {
             const choice = json?.choices?.[0];
             if (choice?.finish_reason) receivedFinish = true;
             const delta = choice?.delta?.content;
@@ -196,12 +205,11 @@ export class OpenAiCompatibleAdapter {
             } else if (choice?.finish_reason) {
               yield { model: json?.model ?? model, finishReason: choice.finish_reason };
             }
-          } catch {
-            // ignore partial JSON lines
           }
         }
         if (done) break;
       }
+      if (pendingData) throw new Error('PROVIDER_PROTOCOL_ERROR');
       if (!receivedFinish) throw new Error('upstream_incomplete_stream');
       yield { done: true, model };
     } finally {
