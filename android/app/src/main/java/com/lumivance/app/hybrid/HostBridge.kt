@@ -1096,14 +1096,15 @@ class HostBridge(
                 }
                 runCatching { api.cancelRequest(requestId) }
             } else if (!sawTerminal) {
-                pushAiState("IDLE", "stream_end")
+                pushAiState("ERROR", "stream_interrupted")
                 emitStream(
                     JSONObject()
-                        .put("phase", "done")
+                        .put("phase", "error")
+                        .put("code", "STREAM_INTERRUPTED")
                         .put("sessionId", sid)
                         .put("requestId", requestId),
                 )
-                onTerminal?.invoke(true, null)
+                onTerminal?.invoke(false, "STREAM_INTERRUPTED")
             }
             audit("ok", "assistantStream", "requestId=$requestId")
             JSONObject()

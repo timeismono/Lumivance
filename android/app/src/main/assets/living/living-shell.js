@@ -1481,7 +1481,7 @@
       if (el.__u02) return;
       el.__u02 = true;
       el.addEventListener("click", function (ev) {
-        if (el.dataset.u02 === "history" || el.dataset.u02 === "new-chat") {
+        if (["history","new-chat","chat-new"].includes(el.dataset.u02)) {
           ev.preventDefault();
           if (chatPending || chatStreaming) return;
           var history = el.dataset.u02 === "history";
@@ -2656,6 +2656,7 @@
         /key|凭证|401/i.test(message || '') ? '模型凭证未通过验证，请在安全录入中检查。' :
         /timeout|超时/i.test(message || '') ? '等待回复超时，可以检查连接后重新发起。' :
         '本次回答未完成。已保留收到的内容，请检查连接或模型服务。';
+      if (code === 'STREAM_INTERRUPTED') { msg.error = '连接提前中断。已收到的内容已保留。'; msg.truncated = !!msg.text; }
       msg.diagnostic = chatRequestId;
       msg.recovery = /auth_required|session_expired/i.test(code || '') ? 'connection-settings' : 'model-settings';
       if (msg.recovery === 'connection-settings') msg.error = '当前访客尚未连接到有效的服务端空间。打开连接设置，连接为访客后再次发送。';
