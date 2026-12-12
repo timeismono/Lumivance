@@ -179,6 +179,11 @@ class HybridActivity : ComponentActivity() {
             }
         }
 
+    private lateinit var travelAtlas: TravelAtlasHost
+    private val travelPicker = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(9)) { uris ->
+        if (::travelAtlas.isInitialized) travelAtlas.picked(uris)
+    }
+
     private val attachmentPicker =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
             if (uri == null) {
@@ -307,6 +312,19 @@ class HybridActivity : ComponentActivity() {
         pendingStore = PendingCapabilityStore(contentContext)
         executor = CapabilityExecutor(lifeStore, personalStore)
         localLock = LocalLockStore(applicationContext)
+        travelAtlas = TravelAtlasHost(applicationContext, session.source, session.userId, session.spaceId,
+            authorized = {
+                val active = SecureSessionStore(applicationContext).read()
+                !isFinishing && !isDestroyed && !localLock.requiresPrompt() &&
+                    active?.userId == session.userId && active.spaceId == session.spaceId && active.source == session.source
+            },
+            pick = { runOnUiThread {
+                if (!isFinishing && !localLock.requiresPrompt()) travelPicker.launch(
+                    androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                )
+            } },
+            event = { evt -> runOnUiThread { pushHostEvent(evt) } },
+        )
         voice = VoiceSessionController(
             applicationContext,
             onState = { evt -> runOnUiThread { pushHostEvent(evt) } },
@@ -504,6 +522,7 @@ class HybridActivity : ComponentActivity() {
                 }
             },
             albumStore = albumStore,
+            travelAtlas = travelAtlas,
             onPickAlbum = {
                 runOnUiThread {
                     albumPicker.launch(arrayOf("image/jpeg", "image/png", "image/webp", "image/gif"))
@@ -528,6 +547,7 @@ class HybridActivity : ComponentActivity() {
         val assetLoader = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .addPathHandler("/album/", AlbumAssetHandler(albumStore))
+            .addPathHandler("/atlas-media/",travelAtlas)
             .build()
 
         val wv = WebView(this).also { webView = it }
@@ -1381,6 +1401,7 @@ class HybridActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        if (::travelAtlas.isInitialized) travelAtlas.close()
         if (::voice.isInitialized) voice.release()
         if (::audioDiag.isInitialized) audioDiag.release()
         webView?.apply {

@@ -55,6 +55,7 @@ class HostBridge(
     private val onPageChanged: (String) -> Unit = {},
     private val onPickAttachment: ((mime: String) -> Unit)? = null,
     private val albumStore: LocalAlbumStore? = null,
+    private val travelAtlas: TravelAtlasHost? = null,
     private val onPickAlbum: (() -> Unit)? = null,
     private val onPhoneControl: ((JSONObject) -> JSONObject)? = null,
     private val onPhoneCallSettings: ((JSONObject) -> JSONObject)? = null,
@@ -92,6 +93,7 @@ class HostBridge(
             return
         }
         when (type) {
+            "travelAtlas" -> if (travelAtlas != null) travelAtlas.request(json, reply) else reply(error("atlas_unavailable"))
             "openConnectionSettings", "openModelSettings" -> {
                 if (localLockStore.requiresPrompt()) {
                     reply(error("LOCAL_LOCK_REQUIRED"))
@@ -1398,6 +1400,7 @@ class HostBridge(
             "modelCenter",
             "openConnectionSettings",
             "openModelSettings",
+            "travelAtlas",
             "pickAttachment",
             "album",
             "clearAttachment",

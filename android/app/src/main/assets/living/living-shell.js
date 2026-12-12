@@ -2762,6 +2762,7 @@
         }
       }
     }
+    if (evt.type === "travelAtlas") document.querySelector("travel-atlas")?.afterPick(evt);
     if (evt.type === "album") {
       if (evt.status === "imported") {
         var errs = evt.errors || [];

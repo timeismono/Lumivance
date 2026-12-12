@@ -120,6 +120,12 @@ class LocalAlbumStore(private val dir: File) {
         } catch (e: Exception) {
             return ImportResult.Err("unreadable", "无法读取所选照片")
         }
+        return importBytes(bytes, name)
+    }
+
+    @Synchronized
+    fun importBytes(bytes: ByteArray, name: String): ImportResult {
+        if (bytes.size > MAX_BYTES || list().size >= MAX_PHOTOS) return ImportResult.Err("limit", "照片容量已达上限")
         if (bytes.isEmpty()) return ImportResult.Err("unreadable", "所选照片为空")
 
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
