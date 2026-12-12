@@ -148,10 +148,12 @@ export class OpenAiCompatibleAdapter {
     });
 
     if (!response.ok) {
-      const raw = (await response.json().catch(() => ({}))) as Record<string, any>;
-      throw new Error(
-        raw?.error?.message ?? `upstream HTTP ${response.status}`,
-      );
+      const code = response.status === 401 || response.status === 403 ? 'MODEL_AUTH_FAILED'
+        : response.status === 429 ? 'MODEL_RATE_LIMITED'
+        : response.status === 402 ? 'MODEL_QUOTA_EXCEEDED'
+        : 'AI_UPSTREAM_FAILED';
+      await response.body?.cancel().catch(() => undefined);
+      throw new Error(code);
     }
     if (!response.body) {
       throw new Error('upstream_missing_body');

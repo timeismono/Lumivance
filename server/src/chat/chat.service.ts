@@ -274,189 +274,200 @@ export class ChatService {
     const onAbort = () => ac.abort();
     input.signal?.addEventListener('abort', onAbort);
 
-    let full = '';
-    let sawReasoningOnly = false;
-    let finishReason: string | undefined;
-    let truncated = false;
-    let model = route.selectedModel;
-    const started = Date.now();
-    const makeStream = (messages: ProviderMessage[]) =>
-      this.modelCenter && route.providerId
-        ? this.modelCenter
-            .buildAdapterForRoute(input.userId, input.spaceId, route.providerId)
-            .streamChat({
-              messages,
-              model: route.selectedModel,
-              maxTokens: 4096,
-              signal: ac.signal,
-            })
-        : this.aiService.streamChat(messages, route.selectedModel, ac.signal);
     try {
-      // Up to 2 legs: if upstream stops with finish_reason=length, continue
-      // once from the partial text instead of ending mid-sentence.
-      for (let leg = 0; leg < 2; leg++) {
-        const messages: ProviderMessage[] =
-          leg === 0
-            ? providerMessages
-            : [
-                ...providerMessages,
-                { role: 'assistant', content: full },
-                {
-                  role: 'user',
-                  content:
-                    '请从上文中断处直接继续，不要重复已写内容，不要加任何开场白。',
-                },
-              ];
-        finishReason = undefined;
-        for await (const chunk of makeStream(messages)) {
+      if (input.signal?.aborted) ac.abort();
+      let full = '';
+      let sawReasoningOnly = false;
+      let finishReason: string | undefined;
+      let truncated = false;
+      let model = route.selectedModel;
+      const started = Date.now();
+      const makeStream = (messages: ProviderMessage[]) =>
+        this.modelCenter && route.providerId
+          ? this.modelCenter
+              .buildAdapterForRoute(input.userId, input.spaceId, route.providerId)
+              .streamChat({
+                messages,
+                model: route.selectedModel,
+                maxTokens: 4096,
+                signal: ac.signal,
+              })
+          : this.aiService.streamChat(messages, route.selectedModel, ac.signal);
+      try {
+        // Up to 2 legs: if upstream stops with finish_reason=length, continue
+        // once from the partial text instead of ending mid-sentence.
+        for (let leg = 0; leg < 2; leg++) {
+          const messages: ProviderMessage[] =
+            leg === 0
+              ? providerMessages
+              : [
+                  ...providerMessages,
+                  { role: 'assistant', content: full },
+                  {
+                    role: 'user',
+                    content:
+                      '请从上文中断处直接继续，不要重复已写内容，不要加任何开场白。',
+                  },
+                ];
+          finishReason = undefined;
+          for await (const chunk of makeStream(messages)) {
+            if (ac.signal.aborted) {
+              yield seq.next('response.cancelled', { partial: full.length > 0 });
+              return;
+            }
+            if (chunk.delta) {
+              full += chunk.delta;
+              yield seq.next('response.text.delta', { text: chunk.delta });
+            }
+            if ((chunk as any).reasoningOnly) sawReasoningOnly = true;
+            if ((chunk as any).finishReason) finishReason = (chunk as any).finishReason;
+            if (chunk.model) model = chunk.model;
+            if (chunk.done) break;
+          }
+          if (finishReason !== 'length' || !full.trim()) break;
+          if (leg === 0) {
+            this.logger.warn(`truncated_reply category=length_continue model=${model} chars=${full.length}`);
+          } else {
+            truncated = true;
+            this.logger.warn(`truncated_reply category=length_after_continue model=${model} chars=${full.length}`);
+          }
+        }
+      } catch (error) {
+        if (ac.signal.aborted) {
+          yield seq.next('response.cancelled', { partial: full.length > 0 });
+          return;
+        }
+        if (full.trim()) {
+          // Mid-stream break with partial text: keep it, mark truncated so the
+          // client offers 继续生成 instead of discarding the reply.
+          truncated = true;
+          this.logger.warn(
+            `truncated_reply category=stream_break model=${model} chars=${full.length} requestId=${requestId}`,
+          );
+        } else {
+        usage.recordUsage({
+          userId: input.userId,
+          spaceId: input.spaceId,
+          providerKind: route.providerKind ?? 'openai_compatible',
+          model: route.selectedModel,
+          conversationId: session.id,
+          requestId,
+          ok: false,
+          latencyMs: Date.now() - started,
+          usageUnknown: true,
+          costBasis: 'unknown',
+          errorCode: 'AI_UPSTREAM_FAILED',
+        });
+        const reason = error instanceof Error ? error.message : '';
+        const code = ['MODEL_AUTH_FAILED','MODEL_RATE_LIMITED','MODEL_QUOTA_EXCEEDED','PROVIDER_PROTOCOL_ERROR'].includes(reason)
+          ? reason : reason === 'stream_idle_timeout' ? 'MODEL_TIMEOUT'
+          : reason === 'upstream_incomplete_stream' ? 'STREAM_INTERRUPTED' : 'AI_UPSTREAM_FAILED';
+        yield seq.next('response.failed', { code, message: code });
+        return;
+        }
+      }
+
+      const uiPlanEarly = this.maybeUiPlan(input.content);
+      if (!full.trim() && !ac.signal.aborted) {
+        const category = sawReasoningOnly ? 'reasoning_only' : finishReason ? `finish_${finishReason}` : 'no_text_frames';
+        this.logger.warn(`empty_reply category=${category} model=${model} retry=non_stream`);
+        try {
+          const retry = this.modelCenter && route.providerId
+            ? await this.modelCenter.buildAdapterForRoute(input.userId, input.spaceId, route.providerId)
+                .chat({ messages: providerMessages, model: route.selectedModel, maxTokens: 4096 })
+            : await this.aiService.chat(providerMessages, route.selectedModel);
           if (ac.signal.aborted) {
-            yield seq.next('response.cancelled', { partial: full.length > 0 });
+            yield seq.next('response.cancelled', {partial: false});
             return;
           }
-          if (chunk.delta) {
-            full += chunk.delta;
-            yield seq.next('response.text.delta', { text: chunk.delta });
+          if (String(retry.content ?? '').trim()) {
+            full = String(retry.content);
+            if (retry.model) model = retry.model;
+            yield seq.next('response.text.delta', { text: full });
           }
-          if ((chunk as any).reasoningOnly) sawReasoningOnly = true;
-          if ((chunk as any).finishReason) finishReason = (chunk as any).finishReason;
-          if (chunk.model) model = chunk.model;
-          if (chunk.done) break;
-        }
-        if (finishReason !== 'length' || !full.trim()) break;
-        if (leg === 0) {
-          this.logger.warn(`truncated_reply category=length_continue model=${model} chars=${full.length}`);
-        } else {
-          truncated = true;
-          this.logger.warn(`truncated_reply category=length_after_continue model=${model} chars=${full.length}`);
+        } catch (e) {
+          this.logger.warn(`empty_reply category=retry_failed model=${model} error=${e instanceof Error ? e.name : 'unknown'}`);
         }
       }
-    } catch (error) {
       if (ac.signal.aborted) {
-        yield seq.next('response.cancelled', { partial: full.length > 0 });
+        yield seq.next('response.cancelled', {partial: !!full.trim()});
         return;
       }
-      if (full.trim()) {
-        // Mid-stream break with partial text: keep it, mark truncated so the
-        // client offers 继续生成 instead of discarding the reply.
-        truncated = true;
-        this.logger.warn(
-          `truncated_reply category=stream_break model=${model} chars=${full.length} requestId=${requestId}`,
-        );
-      } else {
+      if (!full.trim() && !uiPlanEarly?.components?.length) {
+        this.logger.warn(`empty_reply category=empty_after_retry model=${model}`);
+        usage.recordUsage({
+          userId: input.userId, spaceId: input.spaceId,
+          providerKind: route.providerKind ?? 'openai_compatible', model,
+          conversationId: session.id, requestId, ok: false,
+          latencyMs: Date.now() - started, usageUnknown: true,
+          costBasis: 'unknown', errorCode: 'EMPTY_REPLY',
+        });
+        yield seq.next('response.failed', {
+          code: 'EMPTY_REPLY',
+          message: '模型返回了空内容，请重新发送一次。',
+        });
+        return;
+      }
       usage.recordUsage({
         userId: input.userId,
         spaceId: input.spaceId,
         providerKind: route.providerKind ?? 'openai_compatible',
-        model: route.selectedModel,
+        model,
         conversationId: session.id,
         requestId,
-        ok: false,
+        ok: true,
         latencyMs: Date.now() - started,
         usageUnknown: true,
         costBasis: 'unknown',
-        errorCode: 'AI_UPSTREAM_FAILED',
       });
-      const message = error instanceof Error ? error.message : 'unknown';
-      yield seq.next('response.failed', {
-        code: 'AI_UPSTREAM_FAILED',
-        message,
-      });
-      return;
+
+      const uiPlan = uiPlanEarly;
+      // If upstream yields empty text but we have a validated UI plan, surface plan text.
+      let assistantContent = full;
+      if (!assistantContent.trim() && uiPlan?.components?.length) {
+        const textComp = uiPlan.components.find(
+          (c: any) =>
+            (c.type === 'TextBlock' || c.type === 'Text') &&
+            typeof c?.props?.text === 'string',
+        ) as { props?: { text?: string } } | undefined;
+        assistantContent =
+          textComp?.props?.text?.trim() ||
+          '已生成结构化卡片（模型未返回额外正文）。';
       }
+      const assistant = store.appendMessage(session.id, input.userId, input.spaceId, {
+        role: 'assistant',
+        content: assistantContent,
+        model,
+        source: 'model',
+        requestId,
+        uiPlan: uiPlan ?? undefined,
+      });
+      const toolSuggestion = this.maybeTodoSuggestion(input.content, full);
+      const studioProposal = this.maybeStudioProposal(input.spaceId, input.content);
+      if (uiPlan) {
+        yield seq.next('response.artifact.created', {
+          kind: 'ui_plan',
+          uiPlan,
+        });
+      }
+      if (toolSuggestion) {
+        yield seq.next('response.tool.started', {
+          suggestion: true,
+          ...toolSuggestion,
+        });
+      }
+      yield seq.next('response.completed', {
+        message: assistant,
+        toolSuggestion,
+        uiPlan,
+        studioProposal,
+        truncated,
+        finishReason,
+      });
     } finally {
       input.signal?.removeEventListener('abort', onAbort);
       this.activeRequests.delete(key);
     }
-
-    const uiPlanEarly = this.maybeUiPlan(input.content);
-    if (!full.trim() && !ac.signal.aborted) {
-      const category = sawReasoningOnly ? 'reasoning_only' : finishReason ? `finish_${finishReason}` : 'no_text_frames';
-      this.logger.warn(`empty_reply category=${category} model=${model} retry=non_stream`);
-      try {
-        const retry = this.modelCenter && route.providerId
-          ? await this.modelCenter.buildAdapterForRoute(input.userId, input.spaceId, route.providerId)
-              .chat({ messages: providerMessages, model: route.selectedModel, maxTokens: 4096 })
-          : await this.aiService.chat(providerMessages, route.selectedModel);
-        if (String(retry.content ?? '').trim()) {
-          full = String(retry.content);
-          if (retry.model) model = retry.model;
-          yield seq.next('response.text.delta', { text: full });
-        }
-      } catch (e) {
-        this.logger.warn(`empty_reply category=retry_failed model=${model} error=${e instanceof Error ? e.name : 'unknown'}`);
-      }
-    }
-    if (!full.trim() && !uiPlanEarly?.components?.length) {
-      this.logger.warn(`empty_reply category=empty_after_retry model=${model}`);
-      usage.recordUsage({
-        userId: input.userId, spaceId: input.spaceId,
-        providerKind: route.providerKind ?? 'openai_compatible', model,
-        conversationId: session.id, requestId, ok: false,
-        latencyMs: Date.now() - started, usageUnknown: true,
-        costBasis: 'unknown', errorCode: 'EMPTY_REPLY',
-      });
-      yield seq.next('response.failed', {
-        code: 'EMPTY_REPLY',
-        message: '模型返回了空内容，请重新发送一次。',
-      });
-      return;
-    }
-    usage.recordUsage({
-      userId: input.userId,
-      spaceId: input.spaceId,
-      providerKind: route.providerKind ?? 'openai_compatible',
-      model,
-      conversationId: session.id,
-      requestId,
-      ok: true,
-      latencyMs: Date.now() - started,
-      usageUnknown: true,
-      costBasis: 'unknown',
-    });
-
-    const uiPlan = uiPlanEarly;
-    // If upstream yields empty text but we have a validated UI plan, surface plan text.
-    let assistantContent = full;
-    if (!assistantContent.trim() && uiPlan?.components?.length) {
-      const textComp = uiPlan.components.find(
-        (c: any) =>
-          (c.type === 'TextBlock' || c.type === 'Text') &&
-          typeof c?.props?.text === 'string',
-      ) as { props?: { text?: string } } | undefined;
-      assistantContent =
-        textComp?.props?.text?.trim() ||
-        '已生成结构化卡片（模型未返回额外正文）。';
-    }
-    const assistant = store.appendMessage(session.id, input.userId, input.spaceId, {
-      role: 'assistant',
-      content: assistantContent,
-      model,
-      source: 'model',
-      requestId,
-      uiPlan: uiPlan ?? undefined,
-    });
-    const toolSuggestion = this.maybeTodoSuggestion(input.content, full);
-    const studioProposal = this.maybeStudioProposal(input.spaceId, input.content);
-    if (uiPlan) {
-      yield seq.next('response.artifact.created', {
-        kind: 'ui_plan',
-        uiPlan,
-      });
-    }
-    if (toolSuggestion) {
-      yield seq.next('response.tool.started', {
-        suggestion: true,
-        ...toolSuggestion,
-      });
-    }
-    yield seq.next('response.completed', {
-      message: assistant,
-      toolSuggestion,
-      uiPlan,
-      studioProposal,
-      truncated,
-      finishReason,
-    });
   }
 
   private resolveModel(

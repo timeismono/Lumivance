@@ -182,17 +182,11 @@ export class ChatController {
         res.write(`event: ${event.event}\n`);
         res.write(`data: ${JSON.stringify(payload)}\n\n`);
       }
-    } catch (error) {
-      res.write(
-        `event: response.failed\ndata: ${JSON.stringify({
-          message: error instanceof Error ? error.message : 'unknown',
-        })}\n\n`,
-      );
-      res.write(
-        `event: error\ndata: ${JSON.stringify({
-          message: error instanceof Error ? error.message : 'unknown',
-        })}\n\n`,
-      );
+    } catch {
+      res.write(`event: response.failed\ndata: ${JSON.stringify({
+        requestId: body.requestId, code: 'CHAT_PROCESSING_FAILED',
+        message: '本次对话未能完成，请检查历史记录后再重试。',
+      })}\n\n`);
     } finally {
       res.end();
     }

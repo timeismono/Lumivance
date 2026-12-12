@@ -2657,6 +2657,15 @@
         /timeout|超时/i.test(message || '') ? '等待回复超时，可以检查连接后重新发起。' :
         '本次回答未完成。已保留收到的内容，请检查连接或模型服务。';
       if (code === 'STREAM_INTERRUPTED') { msg.error = '连接提前中断。已收到的内容已保留。'; msg.truncated = !!msg.text; }
+      const knownErrors = {
+        MODEL_AUTH_FAILED:'模型密钥未通过验证，请打开模型服务更新密钥。',
+        MODEL_RATE_LIMITED:'模型服务暂时限制请求频率，请稍后再发送。',
+        MODEL_QUOTA_EXCEEDED:'模型额度已用完，请检查当前服务的额度。',
+        MODEL_TIMEOUT:'模型响应超时。请检查连接后重新发送。',
+        PROVIDER_PROTOCOL_ERROR:'模型返回了无法读取的响应，请检查所选服务与模型。',
+        CHAT_PROCESSING_FAILED:'本次对话未能完成，请检查历史记录后再重试。'
+      };
+      if (knownErrors[code]) msg.error = knownErrors[code];
       msg.diagnostic = chatRequestId;
       msg.recovery = /auth_required|session_expired/i.test(code || '') ? 'connection-settings' : 'model-settings';
       if (msg.recovery === 'connection-settings') msg.error = '当前访客尚未连接到有效的服务端空间。打开连接设置，连接为访客后再次发送。';

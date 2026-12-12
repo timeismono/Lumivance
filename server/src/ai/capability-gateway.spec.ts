@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { CapabilityGateway } from './capability-gateway';
 import { __resetForTests as resetLife } from '../life/life.store';
 
@@ -157,7 +158,7 @@ describe('CapabilityGateway', () => {
     const params = {
       title: '周末家庭活动',
       startAt: '2026-05-10T10:00:00.000Z',
-      idempotencyKey: 'genui-weekend-schedule-v1',
+      idempotencyKey: randomUUID(),
     };
     const issued = gw.issueApproval({
       userId: 'u1',
