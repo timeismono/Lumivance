@@ -982,6 +982,7 @@ class HostBridge(
                     .put("requestId", requestId)
                     .put("hasAttachment", attachment != null),
             )
+            var sawFirstText = false
             var sawTerminal = false
             var lastUiPlan: JSONObject? = null
             api.streamSend(
@@ -1008,6 +1009,8 @@ class HostBridge(
                             val delta = data.optString("text")
                                 .ifBlank { data.optString("delta") }
                             if (delta.isNotEmpty()) {
+                                if (!sawFirstText && com.lumivance.app.BuildConfig.DEBUG) Log.i("H01Chat", "id=$requestId stage=first_text")
+                                sawFirstText = true
                                 collect?.invoke(delta)
                                 pushAiState("THINKING", "delta")
                                 emitStream(
@@ -1126,21 +1129,27 @@ class HostBridge(
                     .put("requestId", requestId)
                     .toString()
             }
+            val code = when (e) {
+                is java.net.SocketTimeoutException -> "connection_timeout"
+                is java.io.IOException -> "connection_failed"
+                else -> "chat_failed"
+            }
+            if (com.lumivance.app.BuildConfig.DEBUG) Log.i("H01Chat", "id=$requestId stage=response.failed code=$code")
             audit("error", "assistantStream", "requestId=$requestId")
             pushAiState("ERROR", "exception")
             emitStream(
                 JSONObject()
                     .put("phase", "error")
-                    .put("code", "chat_failed")
-                    .put("message", e.message ?: "AI 服务暂不可用")
+                    .put("code", code)
+                    .put("message", "AI 服务暂不可用")
                     .put("requestId", requestId),
             )
-            onTerminal?.invoke(false, e.message)
+            onTerminal?.invoke(false, code)
             JSONObject()
                 .put("type", "assistantStreamAck")
                 .put("ok", false)
-                .put("code", "chat_failed")
-                .put("message", e.message ?: "AI 服务暂不可用")
+                .put("code", code)
+                .put("message", "AI 服务暂不可用")
                 .put("requestId", requestId)
                 .toString()
         } finally {

@@ -2667,8 +2667,11 @@
       };
       if (knownErrors[code]) msg.error = knownErrors[code];
       msg.diagnostic = chatRequestId;
-      msg.recovery = /auth_required|session_expired/i.test(code || '') ? 'connection-settings' : 'model-settings';
-      if (msg.recovery === 'connection-settings') msg.error = '当前访客尚未连接到有效的服务端空间。打开连接设置，连接为访客后再次发送。';
+      msg.recovery = /auth_required|session_expired/i.test(code || '') ? 'connection-settings' : 'native-model-settings';
+      if (/connection_failed|connection_timeout/i.test(code || '')) {
+        msg.recovery = 'connection-settings';
+        msg.error = '暂时无法连接服务。请检查服务地址与网络，恢复连接后再次发送。';
+      } else if (msg.recovery === 'connection-settings') msg.error = '当前访客尚未连接到有效的服务端空间。打开连接设置，连接为访客后再次发送。';
       if (!msg.text) msg.text = '本次请求未完成。';
     }
     publishLumiTask("ERROR");
