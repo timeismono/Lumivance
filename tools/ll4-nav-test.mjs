@@ -110,6 +110,13 @@ check("stack empty at life", await stack(), []);
 check("system back at root -> false (host finishes)", await sysBack(), false);
 check("still life after system back", await cur(), "life");
 
+for (let i = 0; i < 20; i++) {
+  await click(i % 2 ? '[data-module="test-module"]' : '[data-module="heart"]');
+  check("repeat module " + i, await cur(), "module");
+  await sysBack();
+  check("repeat return " + i, await cur(), "life");
+}
+
 // 2) life -> studio (real wide tile) -> top-bar back -> life
 await click('.q-tile.wide[data-go="studio"]');
 check("life tile -> studio", await cur(), "studio");
