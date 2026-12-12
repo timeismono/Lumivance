@@ -1113,6 +1113,8 @@
     if (typeof renderers === "undefined") return false;
     renderers.today = renderToday;
     renderers.life = renderLife;
+    renderers.atlas = function () { return '<travel-atlas></travel-atlas>'; };
+    window.atlasRequest = function (action, fields) { return new Promise(function(resolve) { post(Object.assign({type:'travelAtlas', action:action}, fields),resolve); }); };
     renderers.assistant = renderAssistant;
     renderers.memory = renderMemory;
     renderers.profile = renderProfile;
@@ -1603,6 +1605,7 @@
         } else if (act === "module") {
           var avail = el.getAttribute("data-available") === "1";
           var mid = el.getAttribute("data-module");
+          if (mid === "travel-atlas" && avail) { goTo("atlas"); return; }
           if (avail) { ll4.module = mid; if (typeof goTo === "function") goTo("module"); }
           else toast("模块尚未实现：" + mid);
         } else if (act === "memory-tab") {

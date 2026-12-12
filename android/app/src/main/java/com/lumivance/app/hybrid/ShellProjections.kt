@@ -160,6 +160,11 @@ object ShellProjections {
             )
             .put(
                 mod(
+                    "travel-atlas", "旅迹星球", "兴趣", true, "在私人地球上收藏旅行照片",
+                ),
+            )
+            .put(
+                mod(
                     "travel",
                     "旅行与兴趣",
                     "兴趣",
