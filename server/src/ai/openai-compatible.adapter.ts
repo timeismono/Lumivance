@@ -130,22 +130,34 @@ export class OpenAiCompatibleAdapter {
     if (this.config.internalQuota) reserveInternalCall();
     const model = params.model ?? this.config.defaultModel;
     const url = `${this.config.baseUrl.replace(/\/$/, '')}/chat/completions`;
-    const response = await fetch(url, {
-      method: 'POST',
-      redirect: 'error',
-      headers: {
-        Authorization: `Bearer ${this.config.apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model,
-        messages: params.messages,
-        max_tokens: Math.min(params.maxTokens ?? 4096, this.config.internalQuota ? internalMaxTokens() : Infinity),
-        temperature: params.temperature ?? 0.2,
-        stream: true,
-      }),
-      signal: params.signal,
-    });
+    const headerDeadline = new AbortController();
+    const signal = params.signal
+      ? AbortSignal.any([params.signal, headerDeadline.signal])
+      : headerDeadline.signal;
+    const timeoutMs = this.config.timeoutMs ?? 120_000;
+    const timer = setTimeout(() => headerDeadline.abort(new Error('stream_idle_timeout')), timeoutMs);
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        method: 'POST',
+        redirect: 'error',
+        headers: {
+          Authorization: `Bearer ${this.config.apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model,
+          messages: params.messages,
+          max_tokens: Math.min(params.maxTokens ?? 4096, this.config.internalQuota ? internalMaxTokens() : Infinity),
+          temperature: params.temperature ?? 0.2,
+          stream: true,
+        }),
+        signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+
 
     if (!response.ok) {
       const code = response.status === 401 || response.status === 403 ? 'MODEL_AUTH_FAILED'
@@ -170,7 +182,7 @@ export class OpenAiCompatibleAdapter {
         const { value, done } = await Promise.race([
           reader.read(),
           new Promise<never>((_, reject) => {
-            timer = setTimeout(() => reject(new Error('stream_idle_timeout')), 120_000);
+            timer = setTimeout(() => reject(new Error('stream_idle_timeout')), timeoutMs);
           }),
         ]).finally(() => clearTimeout(timer));
         buffer += done ? decoder.decode() + '\n' : decoder.decode(value, { stream: true });

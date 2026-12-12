@@ -28,6 +28,36 @@ describe('provider stream termination', () => {
       {delta: '周末🌱', model:'fixture'}, {done:true, model:'fixture'},
     ]);
   });
+  it('aborts a provider that never sends HTTP headers', async () => {
+    jest.useFakeTimers();
+    try {
+      jest.spyOn(globalThis, 'fetch').mockImplementation((_url, init) =>
+        new Promise((_resolve, reject) => {
+          const signal = init!.signal!;
+          signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+        }));
+      const expected = expect(adapter.streamChat({ messages: [] }).next())
+        .rejects.toThrow('stream_idle_timeout');
+      await jest.advanceTimersByTimeAsync(120_000);
+      await expected;
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('cancels a body that stalls after sending headers', async () => {
+    jest.useFakeTimers();
+    try {
+      const cancel = jest.fn();
+      const expected = expect(read(new ReadableStream({ cancel }))).rejects.toThrow('stream_idle_timeout');
+      await jest.advanceTimersByTimeAsync(120_000);
+      await expected;
+      expect(cancel).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it.each(['data: broken\n\n', 'data: {"error":{"code":"unknown"}}\n'])('rejects invalid or upstream error frames', async body => {
     await expect(read(body)).rejects.toThrow('PROVIDER_PROTOCOL_ERROR');
   });

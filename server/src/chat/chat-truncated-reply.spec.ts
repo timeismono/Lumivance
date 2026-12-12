@@ -55,6 +55,14 @@ describe('ChatService truncated reply handling', () => {
     expect(done?.data?.truncated).toBe(true);
   });
 
+  it('fails once with MODEL_TIMEOUT when no visible text arrived', async () => {
+    const { svc } = makeService([[new Error('stream_idle_timeout')]]);
+    const { events } = await collect(svc, 'header timeout');
+    const terminal = events.filter(e => ['response.completed', 'response.failed', 'response.cancelled'].includes(e.event));
+    expect(terminal).toHaveLength(1);
+    expect(terminal[0].data.code).toBe('MODEL_TIMEOUT');
+  });
+
   it('mid-stream break keeps partial and flags truncated', async () => {
     const { svc } = makeService([
       [{ delta: '已生成' }, new Error('stream_idle_timeout')],
