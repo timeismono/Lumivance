@@ -1,7 +1,7 @@
-Lumivance 1.0.0-li43.12 (LI43 + Travel Atlas merged) (internal candidate; PARTIAL)
+Lumivance 1.0.0-li43.13 (LI43 + Travel Atlas merged) (internal candidate; PARTIAL)
 
-android.versionName=1.0.0-li43.12
-android.versionCode=65
+android.versionName=1.0.0-li43.13
+android.versionCode=66
 android.applicationId=com.lumivance.app
 android.minSdk=26
 android.targetSdk=35

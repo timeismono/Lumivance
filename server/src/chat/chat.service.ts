@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
   Optional,
+  Logger,
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { AiService } from '../ai/ai.service';
@@ -19,6 +20,7 @@ const CONTEXT_MAX_MESSAGES = 20;
 
 @Injectable()
 export class ChatService {
+  private readonly logger = new Logger(ChatService.name);
   private readonly activeRequests = new Map<string, AbortController>();
 
   constructor(
@@ -153,6 +155,19 @@ export class ChatService {
       throw error;
     }
 
+    if (!String(result.content ?? '').trim()) {
+      this.logger.warn(`empty_reply category=non_stream_empty model=${route.selectedModel} retry=1`);
+      try {
+        result = this.modelCenter && route.providerId
+          ? await this.modelCenter.buildAdapterForRoute(input.userId, input.spaceId, route.providerId)
+              .chat({ messages: providerMessages, model: route.selectedModel, maxTokens: 1024 })
+          : await this.aiService.chat(providerMessages, route.selectedModel);
+      } catch { /* fall through to EMPTY_REPLY below */ }
+    }
+    if (!String(result.content ?? '').trim()) {
+      this.logger.warn(`empty_reply category=non_stream_empty_after_retry model=${route.selectedModel}`);
+      throw new ServiceUnavailableException({ code: 'EMPTY_REPLY', message: '模型返回了空内容，请重新发送。' });
+    }
     usage.recordUsage({
       userId: input.userId,
       spaceId: input.spaceId,
@@ -259,6 +274,8 @@ export class ChatService {
     input.signal?.addEventListener('abort', onAbort);
 
     let full = '';
+    let sawReasoningOnly = false;
+    let finishReason: string | undefined;
     let model = route.selectedModel;
     const started = Date.now();
     try {
@@ -291,6 +308,8 @@ export class ChatService {
           full += chunk.delta;
           yield seq.next('response.text.delta', { text: chunk.delta });
         }
+        if ((chunk as any).reasoningOnly) sawReasoningOnly = true;
+        if ((chunk as any).finishReason) finishReason = (chunk as any).finishReason;
         if (chunk.model) model = chunk.model;
         if (chunk.done) break;
       }
@@ -323,6 +342,39 @@ export class ChatService {
       this.activeRequests.delete(key);
     }
 
+    const uiPlanEarly = this.maybeUiPlan(input.content);
+    if (!full.trim() && !ac.signal.aborted) {
+      const category = sawReasoningOnly ? 'reasoning_only' : finishReason ? `finish_${finishReason}` : 'no_text_frames';
+      this.logger.warn(`empty_reply category=${category} model=${model} retry=non_stream`);
+      try {
+        const retry = this.modelCenter && route.providerId
+          ? await this.modelCenter.buildAdapterForRoute(input.userId, input.spaceId, route.providerId)
+              .chat({ messages: providerMessages, model: route.selectedModel, maxTokens: 1024 })
+          : await this.aiService.chat(providerMessages, route.selectedModel);
+        if (String(retry.content ?? '').trim()) {
+          full = String(retry.content);
+          if (retry.model) model = retry.model;
+          yield seq.next('response.text.delta', { text: full });
+        }
+      } catch (e) {
+        this.logger.warn(`empty_reply category=retry_failed model=${model} error=${e instanceof Error ? e.name : 'unknown'}`);
+      }
+    }
+    if (!full.trim() && !uiPlanEarly?.components?.length) {
+      this.logger.warn(`empty_reply category=empty_after_retry model=${model}`);
+      usage.recordUsage({
+        userId: input.userId, spaceId: input.spaceId,
+        providerKind: route.providerKind ?? 'openai_compatible', model,
+        conversationId: session.id, requestId, ok: false,
+        latencyMs: Date.now() - started, usageUnknown: true,
+        costBasis: 'unknown', errorCode: 'EMPTY_REPLY',
+      });
+      yield seq.next('response.failed', {
+        code: 'EMPTY_REPLY',
+        message: '模型返回了空内容，请重新发送一次。',
+      });
+      return;
+    }
     usage.recordUsage({
       userId: input.userId,
       spaceId: input.spaceId,
@@ -336,7 +388,7 @@ export class ChatService {
       costBasis: 'unknown',
     });
 
-    const uiPlan = this.maybeUiPlan(input.content);
+    const uiPlan = uiPlanEarly;
     // If upstream yields empty text but we have a validated UI plan, surface plan text.
     let assistantContent = full;
     if (!assistantContent.trim() && uiPlan?.components?.length) {

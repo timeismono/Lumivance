@@ -1,0 +1,59 @@
+import { ChatService } from './chat.service';
+
+// Empty upstream stream must retry once (non-stream) and never persist an
+// empty assistant bubble. Mocks only; no real model call.
+describe('ChatService empty reply handling', () => {
+  function makeService(streamChunks: any[], retryContent: string) {
+    const ai: any = {
+      streamChat: async function* () {
+        for (const c of streamChunks) yield c;
+      },
+      chat: jest.fn(async () => ({ content: retryContent, model: 'm1' })),
+    };
+    const gateway: any = {
+      decideRoute: () => ({ ok: true, selectedModel: 'm1', reason: 'test' }),
+    };
+    const memory: any = { context: () => ({ enabled: false, items: [] }) };
+    const studio: any = { propose: () => { throw new Error('n/a'); } };
+    return { svc: new ChatService(ai, gateway, memory, studio), ai };
+  }
+
+  async function collect(svc: ChatService, content: string) {
+    const session = svc.create('u-empty', 's-empty');
+    const events: any[] = [];
+    for await (const e of svc.streamSend({
+      sessionId: session.id, userId: 'u-empty', spaceId: 's-empty', content,
+    })) events.push(e);
+    return { session, events };
+  }
+
+  it('reasoning-only stream retries non-stream and completes with text', async () => {
+    const { svc, ai } = makeService(
+      [{ reasoningOnly: true }, { done: true, model: 'm1' }], '重试成功',
+    );
+    const { events } = await collect(svc, '你好');
+    expect(ai.chat).toHaveBeenCalledTimes(1);
+    const done = events.find((e) => e.event === 'response.completed');
+    expect(done?.data?.message?.content).toBe('重试成功');
+  });
+
+  it('still-empty after retry fails with EMPTY_REPLY, no empty bubble', async () => {
+    const { svc } = makeService([{ done: true, model: 'm1' }], '  ');
+    const { session, events } = await collect(svc, '你好');
+    const failed = events.find((e) => e.event === 'response.failed');
+    expect(failed?.data?.code).toBe('EMPTY_REPLY');
+    expect(events.some((e) => e.event === 'response.completed')).toBe(false);
+    const stored = svc.get(session.id, 'u-empty', 's-empty');
+    expect(stored.messages.some((m) => m.role === 'assistant' && !m.content.trim())).toBe(false);
+  });
+
+  it('normal stream does not retry', async () => {
+    const { svc, ai } = makeService(
+      [{ delta: '正常' }, { done: true, model: 'm1' }], '不应调用',
+    );
+    const { events } = await collect(svc, '你好');
+    expect(ai.chat).not.toHaveBeenCalled();
+    const done = events.find((e) => e.event === 'response.completed');
+    expect(done?.data?.message?.content).toBe('正常');
+  });
+});

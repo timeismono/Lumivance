@@ -746,7 +746,7 @@
           (m.streaming ? '<span class="q-badge">生成中</span>' : m.pending ? '<span class="q-badge">请求中</span>' : m.ok === false ? '<span class="q-badge warm">未能完成</span>' : "") +
           "</div>" +
           (m.pending && !m.text ? '<p class="q-sub" data-stream-status>正在请求真实模型…</p>' : "") +
-          '<p data-stream-text="1">' + esc(m.text || "") + '</p>' +
+          '<p data-stream-text="1">' + esc(m.text || (m.pending ? "" : "这次没有收到回复，可以重新发送。")) + '</p>' +
           (m.error ? '<p class="li-refresh" role="status">' + esc(m.error) + '</p>' : '') +
           (m.uiPlan ? '<div class="uiplan-mount" data-uiplan-idx="' + idx + '"></div>' : "") + "</div>"
         );
@@ -2579,7 +2579,7 @@
       msg.pending = false;
       msg.streaming = false;
       msg.ok = false;
-      msg.error = /NO_ELIGIBLE_MODEL|AI_NOT_CONFIGURED/.test(message || '') ? '服务端没有可用的模型路由。打开「模型服务」刷新列表，确认内置模型显示已连接。' :
+      msg.error = /EMPTY_REPLY|空内容/.test(message || '') ? '模型返回了空内容，可以重新发送一次。' : /NO_ELIGIBLE_MODEL|AI_NOT_CONFIGURED/.test(message || '') ? '服务端没有可用的模型路由。打开「模型服务」刷新列表，确认内置模型显示已连接。' :
         /API_KEY_REQUIRED/.test(message || '') ? '你选的模型服务缺少密钥。打开「模型服务」在安全录入中补上，或改用内置模型。' :
         /REQUESTED_MODEL_UNAVAILABLE/.test(message || '') ? '这个对话选的模型现在不可用。新开一个对话会改用系统默认模型。' :
         /quota|额度|余额|429/i.test(message || '') ? '模型额度暂时不足，请检查服务配置。' :
@@ -2599,8 +2599,12 @@
     if (msg) {
       msg.pending = false;
       msg.streaming = false;
-      msg.ok = true;
       if (reply) msg.text = reply;
+      if (!String(msg.text || "").trim() && !uiPlan) {
+        msg.ok = false;
+        msg.text = "这次没有收到回复。";
+        msg.error = "模型返回了空内容，可以重新发送一次。";
+      } else msg.ok = true;
       if (uiPlan) msg.uiPlan = uiPlan;
     }
     publishLumiTask("IDLE");

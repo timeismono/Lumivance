@@ -117,7 +117,7 @@ export class OpenAiCompatibleAdapter {
     maxTokens?: number;
     temperature?: number;
     signal?: AbortSignal;
-  }): AsyncGenerator<{ delta?: string; model?: string; done?: boolean }> {
+  }): AsyncGenerator<{ delta?: string; model?: string; done?: boolean; reasoningOnly?: boolean; finishReason?: string }> {
     if (this.config.internalQuota) reserveInternalCall();
     const model = params.model ?? this.config.defaultModel;
     const url = `${this.config.baseUrl.replace(/\/$/, '')}/chat/completions`;
@@ -167,9 +167,17 @@ export class OpenAiCompatibleAdapter {
         }
         try {
           const json = JSON.parse(payload) as Record<string, any>;
-          const delta = json?.choices?.[0]?.delta?.content;
+          const choice = json?.choices?.[0];
+          const delta = choice?.delta?.content;
+          const reasoning = choice?.delta?.reasoning_content ?? choice?.delta?.reasoning;
           if (typeof delta === 'string' && delta.length > 0) {
-            yield { delta, model: json?.model ?? model };
+            yield { delta, model: json?.model ?? model, finishReason: choice?.finish_reason ?? undefined };
+          } else if (typeof reasoning === 'string' && reasoning.length > 0) {
+            // Reasoning-only frame: never surface as reply text, but let the
+            // caller classify an otherwise-empty stream.
+            yield { reasoningOnly: true, model: json?.model ?? model, finishReason: choice?.finish_reason ?? undefined };
+          } else if (choice?.finish_reason) {
+            yield { model: json?.model ?? model, finishReason: choice.finish_reason };
           }
         } catch {
           // ignore partial JSON lines
