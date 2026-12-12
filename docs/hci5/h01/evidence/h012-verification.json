@@ -1,0 +1,33 @@
+[
+  {
+    "index": 1,
+    "requestId": "811d4b25-ef78-4ccc-a17c-e81141a707e7",
+    "model": "MiniMax-M3.1-Flash",
+    "chars": 980,
+    "firstNativeTextAfterRouteMs": 4867,
+    "completedAfterRouteMs": 9374,
+    "hasCard": true,
+    "terminal": "response.completed"
+  },
+  {
+    "index": 2,
+    "requestId": "6d6745a2-dde9-4274-99bd-9640dc52b0a9",
+    "model": "MiniMax-M3.1-Flash",
+    "chars": 2,
+    "firstNativeTextAfterRouteMs": 1132,
+    "completedAfterRouteMs": 1333,
+    "hasCard": false,
+    "terminal": "response.completed"
+  },
+  {
+    "index": 3,
+    "requestId": "9d102831-ae84-4eed-a254-1301fec70850",
+    "model": "MiniMax-M3.1-Flash",
+    "chars": 28,
+    "firstNativeTextAfterRouteMs": 1319,
+    "completedAfterRouteMs": 1509,
+    "hasCard": false,
+    "terminal": "response.completed",
+    "recallCorrect": true
+  }
+]

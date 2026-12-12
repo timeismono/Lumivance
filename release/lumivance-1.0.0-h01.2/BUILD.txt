@@ -1,0 +1,17 @@
+Lumivance 1.0.0-h01.2 internal Debug APK
+applicationId=com.lumivance.app
+versionCode=70
+apkSource=63d534aecfe580461f849fc8ff24dbcbfe4e554e
+pairedServerSource=63d534aecfe580461f849fc8ff24dbcbfe4e554e
+server.version=1.0.0-rc.1
+api=/v1
+bridge=u09-rc1
+apkSha256=E132DA7034C381B28DD90DA64B260A85568F0B4017EF53258F7051A8DE1E40ED
+build=JDK 17.0.19 / Gradle 8.11.1 / compileSdk 35
+buildTasks=:app:assembleDebug :app:testDebugUnitTest
+buildMode=offline, Windows non-ASCII path override, local Gradle init script for cached test dependency
+runtime=Android 127.0.0.1:3000 via adb reverse to temporary loopback-only NestJS 3004
+runtimeDatabase=test guest in memory, chat file store in isolated temporary directory
+runtimeModel=MiniMax-M3.1-Flash
+paymentsEnabled=false
+PUBLIC_RELEASE_GATE=NO_GO_PUBLIC

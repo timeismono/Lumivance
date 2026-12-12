@@ -1,0 +1,6 @@
+Test Suites: 37 passed, 37 total
+Tests:       125 passed, 125 total
+Snapshots:   0 total
+Time:        33.133 s
+Ran all test suites.
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

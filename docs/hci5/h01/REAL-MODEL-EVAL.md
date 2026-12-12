@@ -8,10 +8,14 @@ f90caa0 改为按消息数和字符预算保留近期内容，同时保留系统
 
 [设备序列（第 3–20 次）](evidence/device-series.jsonl) · [20 次持久化](evidence/persisted-replies.json) · [后端重放](evidence/history-replay.jsonl) · [家庭活动截图](evidence/family-response.png) · [对话录像](evidence/chat.mp4)。
 
-## 最终配对的独立复验
+## h01.1 配对的独立复验
 
 使用同一台 MuMu 的新测试用户 11，从首次启动界面创建普通访客。最终 APK 对应 e320798，服务端对应 854ebec，端口 3004。完整 20 轮由 APP 提交。每轮均有关联的路由、Native 首段正文、完成事件及同一请求的持久化助手消息。有效非空回复 20，空白成功 0，显式失败 0；该样本未观察到客户端、服务端或模型错误终态。正文 2–2719 字符。第 3 轮及第 20 轮均正确复述暗号，1 条消息含持久化 uiPlan。结果逐条见[最终配对记录](evidence/paired-verification.json)。
 
 从 Native 收到路由到首段正文中位数 3.337 秒，到完成事件中位数 3.797 秒。此次没有在端点采集上游首 token 时间和每轮截断标志，不能独立统计部分完成率。以上总数只含连续评估，故意断网、身份失败和主动停止另列。
 
 随后强制停止并重新启动 APP，从历史选择原对话，看到原家庭活动问题与正文。新对话生成中点击历史入口，随后点击停止，界面显示已停止。再发一条新问题 b168501b-fea9-4d78-bc98-03dcec8c510e 得到首段正文和 completed。[历史恢复](evidence/restart-restored.png) · [停止状态](evidence/device-stopped.png)。
+
+## h01.2 三轮冒烟
+
+同一 MuMu 的临时用户 12，隔离服务 3004，MiniMax-M3.1-Flash。家庭活动回复 980 字符并包含卡片，路由至 Native 首段正文 4.867 秒，至完成 9.374 秒。其后两轮写入及回忆测试暗号，第三轮正确。三轮成功，空白成功和失败终态各 0。[原始摘要](evidence/h012-verification.json)。

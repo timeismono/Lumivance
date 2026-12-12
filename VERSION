@@ -1,7 +1,7 @@
-Lumivance 1.0.0-h01.1 (H01 internal candidate; PARTIAL)
+Lumivance 1.0.0-h01.2 (H01 internal candidate; PARTIAL)
 
-android.versionName=1.0.0-h01.1
-android.versionCode=69
+android.versionName=1.0.0-h01.2
+android.versionCode=70
 android.applicationId=com.lumivance.app
 android.minSdk=26
 android.targetSdk=35
@@ -17,5 +17,5 @@ paymentsEnabled=false
 publicRelease=NO_GO_PUBLIC
 clientServerPairing=debug APK default IDENTITY_API_BASE=http://127.0.0.1:3000 (requires authorized adb reverse); server metadata remains 1.0.0-rc.1, API=/v1, Bridge=u09-rc1
 
-android.debugApk=release/lumivance-1.0.0-h01.1/Lumivance-1.0.0-h01.1-debug.apk
-android.debugApkSha256=EB100C1A39560F0CDEF952E860A8EF4CCD066CD91C5995D71A34D23F14F0AF97
+android.debugApk=release/lumivance-1.0.0-h01.2/Lumivance-1.0.0-h01.2-debug.apk
+android.debugApkSha256=E132DA7034C381B28DD90DA64B260A85568F0B4017EF53258F7051A8DE1E40ED

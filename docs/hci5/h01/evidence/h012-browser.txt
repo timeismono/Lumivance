@@ -1,0 +1,3 @@
+PASS invalid card and whitespace completion retain visible delta
+PASS stale completion ignored and unknown-only card rejected
+PASS earlier valid card survives invalid final plan

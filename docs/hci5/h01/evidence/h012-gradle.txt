@@ -1,0 +1,4 @@
+> Task :app:testDebugUnitTest
+
+BUILD SUCCESSFUL in 2m 52s
+43 actionable tasks: 18 executed, 25 up-to-date
