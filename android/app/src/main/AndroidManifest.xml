@@ -67,7 +67,7 @@
             android:name=".hybrid.ApprovalActivity"
             android:exported="false"
             android:label="@string/approval_label"
-            android:theme="@android:style/Theme.Material.Light.Dialog.NoActionBar" />
+            android:theme="@style/Theme.Lumivance.Approval" />
 
         <activity
             android:name=".hybrid.IdentityGateActivity"

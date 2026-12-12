@@ -7,7 +7,9 @@ import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.ViewGroup
+import android.text.TextUtils
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -69,13 +71,15 @@ class ApprovalActivity : ComponentActivity() {
             TextView(ctx).apply {
                 text = "需要你的确认"
                 textSize = 24f
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
                 typeface = Ll4NativeStyle.serif()
                 setTextColor(Ll4NativeStyle.INK)
             },
         )
         card.addView(
             TextView(ctx).apply {
-                text = "Lumi 想帮你做这件事，你确认后才会执行；拒绝不会有任何改变。"
+                text = "确认后才会执行，拒绝不会有任何改变。"
                 textSize = 14f
                 setTextColor(Ll4NativeStyle.MUTED)
                 setLineSpacing(0f, 1.35f)
@@ -127,21 +131,40 @@ class ApprovalActivity : ComponentActivity() {
                     setPadding(0, dp(16f), 0, dp(6f))
                 },
             )
-            card.addView(
-                TextView(ctx).apply {
-                    text = detailLines.joinToString("\n")
-                    textSize = 13f
+            val box = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                background = Ll4NativeStyle.rounded(ctx, Ll4NativeStyle.BG, 16f, Ll4NativeStyle.LINE)
+                setPadding(dp(14f), dp(6f), dp(14f), dp(6f))
+            }
+            detailLines.forEachIndexed { index, line ->
+                val sep = line.indexOf('：')
+                val row = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, dp(8f), 0, dp(8f))
+                }
+                row.addView(TextView(ctx).apply {
+                    text = if (sep > 0) line.substring(0, sep) else "内容"
+                    textSize = 12f
+                    setTextColor(Ll4NativeStyle.MUTED)
+                    layoutParams = LinearLayout.LayoutParams(dp(72f), LinearLayout.LayoutParams.WRAP_CONTENT)
+                })
+                row.addView(TextView(ctx).apply {
+                    text = if (sep > 0) line.substring(sep + 1) else line
+                    textSize = 14f
                     setTextColor(Ll4NativeStyle.INK)
-                    setLineSpacing(0f, 1.45f)
-                    background = Ll4NativeStyle.rounded(
-                        ctx,
-                        Ll4NativeStyle.BG,
-                        16f,
-                        Ll4NativeStyle.LINE,
-                    )
-                    setPadding(dp(14f), dp(12f), dp(14f), dp(12f))
-                },
-            )
+                    setLineSpacing(0f, 1.35f)
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                })
+                box.addView(row)
+                if (index < detailLines.lastIndex) {
+                    box.addView(android.view.View(ctx).apply {
+                        setBackgroundColor(Ll4NativeStyle.LINE)
+                        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1)
+                    })
+                }
+            }
+            card.addView(box)
         }
 
         val actions = LinearLayout(ctx).apply {
@@ -173,30 +196,37 @@ class ApprovalActivity : ComponentActivity() {
         )
         card.addView(actions)
 
+        val screenW = resources.displayMetrics.widthPixels
+        val screenH = resources.displayMetrics.heightPixels
+        val cardWidth = minOf((screenW * 0.86f).toInt(), dp(380f))
         val scroll = ScrollView(ctx).apply {
-            isFillViewport = true
+            isFillViewport = false
             addView(
                 card,
-                ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                ),
+                ViewGroup.LayoutParams(cardWidth, ViewGroup.LayoutParams.WRAP_CONTENT),
             )
         }
-        val root = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setBackgroundColor(0x6610201B)
-            setPadding(dp(20f), dp(24f), dp(20f), dp(24f))
+        val root = FrameLayout(ctx).apply {
+            setBackgroundColor(0x73101F1A)
             // Tapping the dimmed area outside the card is an explicit deny.
             setOnClickListener { answer(approved = false) }
             addView(
                 scroll,
-                LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                ),
+                FrameLayout.LayoutParams(
+                    cardWidth,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    Gravity.CENTER,
+                ).apply {
+                    // Cap height so long content scrolls inside, buttons reachable.
+                    height = ViewGroup.LayoutParams.WRAP_CONTENT
+                },
             )
+        }
+        scroll.post {
+            val maxH = (screenH * 0.88f).toInt()
+            if (scroll.height > maxH) {
+                scroll.layoutParams = FrameLayout.LayoutParams(cardWidth, maxH, Gravity.CENTER)
+            }
         }
         setContentView(root)
         deny.requestFocus()
