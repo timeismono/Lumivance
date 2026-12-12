@@ -1,4 +1,4 @@
-import { proposeFromRequirement } from './studio.propose';
+import { detectStudioModuleIntent, proposeFromRequirement } from './studio.propose';
 
 describe('proposeFromRequirement', () => {
   it('builds a fishing log candidate', () => {
@@ -8,6 +8,27 @@ describe('proposeFromRequirement', () => {
     expect(result.candidate?.id).toBe('personal.fishing_log');
     expect(result.candidate?.fields.some((f) => f.id === 'location')).toBe(true);
     expect(result.disclaimer).toMatch(/审批发布/);
+  });
+
+  it('detects module creation intent, ignores ordinary chat', () => {
+    expect(detectStudioModuleIntent('做成英语学习模块')).toBe(true);
+    expect(detectStudioModuleIntent('为我制定七天英语学习计划，做成一个学习打卡模块')).toBe(true);
+    expect(detectStudioModuleIntent('创建一个钓鱼日志模块')).toBe(true);
+    expect(detectStudioModuleIntent('英语怎么学比较好')).toBe(false);
+    expect(detectStudioModuleIntent('模块是什么')).toBe(false);
+    expect(detectStudioModuleIntent('不要创建模块')).toBe(false);
+  });
+
+  it('builds a 7-day english check-in candidate', () => {
+    const result = proposeFromRequirement('做成英语学习模块，每天打卡');
+    expect(result.ok).toBe(true);
+    expect(result.candidate?.id).toBe('personal.english_checkin');
+    expect(result.candidate?.displayName).toBe('英语学习打卡');
+    const plan = (result.candidate?.views ?? []).find(
+      (v: any) => v?.type === 'checkin_plan',
+    ) as any;
+    expect(plan.days).toHaveLength(7);
+    expect(result.candidate?.fields.some((f) => f.id === 'done')).toBe(true);
   });
 
   it('rejects code/shell style requests', () => {

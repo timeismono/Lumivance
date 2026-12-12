@@ -436,7 +436,7 @@ class HostBridge(
                             "displayConfig",
                             JSONObject()
                                 .put("category", "私人")
-                                .put("subtitle", "Studio · ${m.optString("status")}"),
+                                .put("subtitle", if (m.optString("status") == "active") "私人模块 · 已发布" else "私人模块 · ${m.optString("status")}"),
                         )
                         .put("route", "module:${manifest.optString("id")}"),
                 )
@@ -686,6 +686,10 @@ class HostBridge(
             }
             "createRecord" -> api.post(
                 "/v1/modules/${json.getString("moduleId")}/records",
+                JSONObject().put("values", json.optJSONObject("values") ?: JSONObject()),
+            )
+            "updateRecord" -> api.patch(
+                "/v1/modules/${json.getString("moduleId")}/records/${json.getString("recordId")}",
                 JSONObject().put("values", json.optJSONObject("values") ?: JSONObject()),
             )
             "upgradePreview" -> api.post(
@@ -1040,6 +1044,7 @@ class HostBridge(
                                     .put("requestId", data.optString("requestId").ifBlank { requestId })
                                     .put("reply", full)
                                     .put("truncated", data.optBoolean("truncated", false))
+                                    .put("studioProposal", sanitizeStudioProposal(data.optJSONObject("studioProposal")))
                                     .put("uiPlan", plan),
                             )
                             onTerminal?.invoke(true, null)
@@ -1148,6 +1153,17 @@ class HostBridge(
                 requireServerApi()?.first?.cancelRequest(rid)
             }
         }
+    }
+
+    private fun sanitizeStudioProposal(raw: JSONObject?): JSONObject? {
+        if (raw == null) return null
+        return JSONObject()
+            .put("ok", raw.optBoolean("ok", false))
+            .put("candidateId", raw.optString("candidateId"))
+            .put("moduleId", raw.optString("moduleId"))
+            .put("displayName", raw.optString("displayName"))
+            .put("checkinDays", raw.optInt("checkinDays", 0))
+            .put("note", raw.optString("note"))
     }
 
     private fun emitStream(payload: JSONObject) {

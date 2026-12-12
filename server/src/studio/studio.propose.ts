@@ -13,9 +13,41 @@ function slugify(input: string) {
   return `mod_${hash}`;
 }
 
+
+/** Chat intent: user asks to create a personal module (not a question about modules). */
+export function detectStudioModuleIntent(text: string): boolean {
+  const t = String(text || '').trim();
+  if (!t || /不要|别创建|不用创建|取消创建|怎么|如何|为什么|什么是/.test(t)) return false;
+  return /(创建|做成|生成|新建|帮我做|做|建)(一个|个)?[^，。；;]{0,16}模块/.test(t)
+    || /私人功能|Personal Studio/i.test(t);
+}
+
+export type CheckinDay = { day: number; title: string; task: string };
+
+export function checkinPlanFor(text: string): CheckinDay[] | null {
+  if (!/打卡|习惯|学习计划|英语|学习/.test(text)) return null;
+  if (/英语|english/i.test(text)) {
+    return [
+      { day: 1, title: '认识英语表达', task: '学 20 个高频词，跟读 10 分钟' },
+      { day: 2, title: '听力入门', task: '听一段短对话，写下听懂的句子' },
+      { day: 3, title: '听力训练', task: '精听 15 分钟，复述主要内容' },
+      { day: 4, title: '日常口语', task: '用英语介绍自己和今天的安排' },
+      { day: 5, title: '阅读训练', task: '读一篇短文，整理 10 个生词' },
+      { day: 6, title: '写作训练', task: '写 80 词英文日记' },
+      { day: 7, title: '综合复习', task: '复习本周单词，做一次口语表达' },
+    ];
+  }
+  return Array.from({ length: 7 }, (_, i) => ({
+    day: i + 1,
+    title: `第 ${i + 1} 天`,
+    task: '完成今天的学习任务并打卡',
+  }));
+}
+
 function inferName(text: string) {
+  if (/英语|english/i.test(text) && /打卡|学习/.test(text)) return '英语学习打卡';
   const m =
-    text.match(/(?:做|创建|生成)(?:一个|个)?(.+?)(?:模块|日志|记录|本|助手)/) ??
+    text.match(/(?:做成|创建|生成|新建|做|建)(?:一个|个)?(.+?)(?:模块|日志|记录|本|助手)/) ??
     text.match(/我想记(.+?)(?:的|，|,|。|$)/) ??
     text.match(/(.+?)日志/);
   if (m?.[1]) return m[1].trim().slice(0, 40);
@@ -33,7 +65,13 @@ function inferFields(text: string, displayName: string) {
     }
   };
 
-  if (/钓鱼|钓点|鱼种|fish/i.test(text) || displayName.includes('钓鱼')) {
+  if (checkinPlanFor(text) || /打卡/.test(displayName)) {
+    push('day', 'number', true);
+    push('task', 'string', true);
+    push('done', 'boolean', true);
+    push('date', 'date', false);
+    push('note', 'string', false);
+  } else if (/钓鱼|钓点|鱼种|fish/i.test(text) || displayName.includes('钓鱼')) {
     push('location', 'string', true);
     push('species', 'string', true);
     push('weight', 'number', false, 'kg');
@@ -122,6 +160,7 @@ export function proposeFromRequirement(requirement: string): ProposalResult {
 
   const displayName = inferName(text);
   const slug = (() => {
+    if (/英语|english/i.test(text) && /打卡|学习/.test(text)) return 'english_checkin';
     if (/钓鱼|fish/i.test(text) || displayName.includes('钓鱼')) return 'fishing_log';
     if (/习惯|打卡|habit/i.test(text) || displayName.includes('习惯')) return 'habit_checkin';
     if (/阅读|读书|book/i.test(text) || displayName.includes('阅读')) return 'reading_notes';
@@ -134,6 +173,9 @@ export function proposeFromRequirement(requirement: string): ProposalResult {
     displayName,
     coreCompat: '>=0.7.0',
     fields: inferFields(text, displayName),
+    views: checkinPlanFor(text)
+      ? [{ type: 'checkin_plan', days: checkinPlanFor(text) }]
+      : [],
     actions: ['record.create', 'record.list', 'record.delete', 'record.update'],
     permissions: [],
     storageNamespace: `personal.${slug}`,

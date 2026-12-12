@@ -92,6 +92,22 @@ export class ModulesController {
     );
   }
 
+  @Patch(':moduleId/records/:recordId')
+  async updateRecord(
+    @Headers('authorization') authorization: string | undefined,
+    @Param('moduleId') moduleId: string,
+    @Param('recordId') recordId: string,
+    @Body() body: { values: Record<string, unknown> },
+  ) {
+    const me = await this.identityService.me(authorization);
+    return this.modulesService.updateRecord(
+      me.spaceId,
+      moduleId,
+      recordId,
+      body.values ?? {},
+    );
+  }
+
   @Delete(':moduleId/records/:recordId')
   async deleteRecord(
     @Headers('authorization') authorization: string | undefined,

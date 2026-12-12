@@ -17,6 +17,7 @@ enum class CapabilityId(val id: String) {
     MemoryQuery("memory.query"),
     ModuleQuery("module.query"),
     ModuleRecordCreate("module.record.create"),
+    ModulePublish("module.publish"),
     PhoneCall("phone.call"),
     ;
 
@@ -64,6 +65,12 @@ object CapabilityCatalog {
                 val mid = params.optString("moduleId")
                 mid.isNotBlank() && mid.length <= 96 && params.has("values")
             }
+            CapabilityId.ModulePublish -> {
+                val mid = params.optString("moduleId")
+                val cid = params.optString("candidateId")
+                mid.matches(Regex("personal\\.[a-z0-9_]+")) && cid.isNotBlank() && cid.length <= 64 &&
+                    params.optString("displayName").length <= 80
+            }
             CapabilityId.PhoneCall -> {
                 // {name?, number?, candidateToken?} — at least one target.
                 // candidateToken is an opaque native-issued handle for a
@@ -104,6 +111,8 @@ object CapabilityCatalog {
             CapabilityId.MemoryQuery -> "查询记忆"
             CapabilityId.ModuleQuery -> "查询私人模块"
             CapabilityId.ModuleRecordCreate -> "创建模块记录：${params.optString("moduleId")}"
+            CapabilityId.ModulePublish ->
+                "创建私人模块：${params.optString("displayName").ifBlank { params.optString("moduleId") }}"
             CapabilityId.PhoneCall -> {
                 val name = params.optString("name").trim()
                 val number = params.optString("number").trim()

@@ -710,7 +710,7 @@
         (avail ? "" : " · 未实现") + '</p><span class="q-arrow">' + ic("arrow") + "</span></button>"
       );
     }).join("");
-    if (cat === "私人" && !modules.some(function (m) { return m.ownerScope === "user_module"; })) {
+    if (cat === "私人" && !modules.some(function (m) { return m.ownerScope === "user_module" || (m.displayConfig && m.displayConfig.category === "私人"); })) {
       tiles += '<div class="q-empty" style="grid-column:span 2"><h3>尚未安装私人模块</h3><p>用一句话创造属于你的功能。</p></div>';
     }
     if (cat !== "日常") {
@@ -749,6 +749,8 @@
           '<p data-stream-text="1">' + esc(m.text || (m.pending ? "" : "这次没有收到回复，可以重新发送。")) + '</p>' +
           (m.error ? '<p class="li-refresh" role="status">' + esc(m.error) + '</p>' : '') +
           (m.truncated && !m.streaming ? '<button class="q-modelchip" data-u02="continue-gen" style="margin-top:8px;min-height:48px">继续生成</button>' : '') +
+          (m.studioProposal && m.studioProposal.ok && !m.studioProposal.done ? '<div class="q-card" style="margin-top:12px;padding:16px"><h3 style="margin:0 0 6px">创建私人模块「' + esc(m.studioProposal.displayName || "私人模块") + '」</h3><p class="q-sub" style="margin:0 0 12px">' + (m.studioProposal.checkinDays ? m.studioProposal.checkinDays + ' 天打卡计划 · 每日勾选 · 星星与连续天数自动统计。' : '确认后发布到生活页私人分类。') + '需要你确认后才会创建。</p><div style="display:flex;gap:8px"><button class="q-button" data-u02="studio-create-confirm" data-candidate="' + esc(m.studioProposal.candidateId) + '" data-module="' + esc(m.studioProposal.moduleId) + '" data-name="' + esc(m.studioProposal.displayName || "") + '" style="flex:1;min-height:52px">确认创建</button><button class="q-button secondary" data-u02="studio-create-reject" data-candidate="' + esc(m.studioProposal.candidateId) + '" style="min-height:52px">不用了</button></div></div>' : '') +
+          (m.studioProposal && m.studioProposal.done ? '<p class="q-sub" style="margin-top:10px">私人模块已创建，到生活页「私人」分类打开。</p>' : '') +
           (m.uiPlan ? '<div class="uiplan-mount" data-uiplan-idx="' + idx + '"></div>' : "") + "</div>"
         );
       }).join("");
@@ -908,6 +910,14 @@
       esc(d.body) + "</p></div></div>"
     );
   }
+  function loadModuleRecords(moduleId) {
+    if (!moduleId) return;
+    post({ type: "modules", action: "records", moduleId: moduleId }, function (res) {
+      studioUi.records = studioUi.records || {};
+      studioUi.records[moduleId] = (res && res.items) || [];
+      if (typeof state !== "undefined" && state.page === "module") safeRender(false);
+    });
+  }
   function qModule() {
     var modules = (proj.life && proj.life.modules) || [];
     var m = modules.filter(function (x) { return x.moduleId === ll4.module; })[0];
@@ -920,7 +930,28 @@
             '</small></span><span class="q-tail">' + ic("arrow") + "</span></button>";
         }).join("") + "</div></div>";
     }
-    var records = (studioUi.records && studioUi.records[m.moduleId]) || [];
+    var records = ((studioUi.records && studioUi.records[m.moduleId]) || []).slice();
+    var checkins = records.filter(function (r) { return r.values && typeof r.values.day === "number"; })
+      .sort(function (a, b) { return a.values.day - b.values.day; });
+    if (checkins.length) {
+      var doneCount = checkins.filter(function (r) { return r.values.done; }).length;
+      var streak = 0;
+      for (var si = 0; si < checkins.length; si++) {
+        if (checkins[si].values.done) streak += 1; else break;
+      }
+      return (
+        qHead("PERSONAL MODULE / 01", esc(m.title), "每天完成任务后点勾打卡，进度保存在服务端。") +
+        '<div class="q-card" style="margin-top:18px"><div style="display:flex;gap:18px">' +
+        '<span>⭐ <b>' + doneCount + '</b> 颗星</span><span>连续打卡 <b>' + streak + '</b> 天</span>' +
+        '<span>完成 <b>' + doneCount + '/' + checkins.length + '</b></span></div></div>' +
+        '<div class="q-section">' + qSec("打卡计划") +
+        '<div class="q-card q-list">' + checkins.map(function (r) {
+          var v = r.values || {};
+          return '<div class="q-listitem"><span class="q-liico">' + (v.done ? "⭐" : ic("grid")) + '</span><span style="flex:1"><b>Day ' + esc(v.day) + '</b><small>' + esc(v.task || "") + (v.done && v.date ? ' · ' + esc(v.date) + ' 已打卡' : "") + '</small></span>' +
+            '<button class="q-check' + (v.done ? " on" : "") + '" data-u02="checkin-toggle" data-module="' + esc(m.moduleId) + '" data-record="' + esc(r.id) + '" data-done="' + (v.done ? "1" : "0") + '" aria-label="打卡 Day ' + esc(v.day) + '" style="min-width:48px;min-height:48px">' + (v.done ? "✓" : "") + '</button></div>';
+        }).join("") + "</div></div>"
+      );
+    }
     var bars = [35, 55, 40, 70, 45, 90, 60].map(function (v, i) {
       return '<div class="' + (i === 5 ? "on" : "") + '" style="--bar:' + (records.length ? v : 12) + '%"></div>';
     }).join("");
@@ -933,7 +964,8 @@
       '<div class="q-section">' + qSec("我的记录", "＋ 新增", "studio") +
       (records.length
         ? '<div class="q-card q-list">' + records.map(function (r) {
-            return '<div class="q-listitem"><span class="q-liico">' + ic("grid") + "</span><span><b>" + esc(r.title || r.name || "记录") + "</b><small>" + esc(r.note || r.createdAt || "") + "</small></span></div>";
+            var v = r.values || {};
+            return '<div class="q-listitem"><span class="q-liico">' + ic("grid") + "</span><span><b>" + esc(v.title || v.task || r.title || "记录") + "</b><small>" + esc(v.note || r.createdAt || "") + "</small></span></div>";
           }).join("") + "</div>"
         : '<div class="q-empty"><h3>还没有记录</h3><p>在创造页打开模块后新增真实记录。</p></div>') +
       '</div><div class="q-section"><button class="q-button q-full" data-go="studio">新建记录</button></div>'
@@ -1566,6 +1598,42 @@
             }
             toast("操作记录已清空");
           });
+        } else if (act === "studio-create-confirm") {
+          post(
+            {
+              type: "capabilityIntent",
+              capabilityId: "module.publish",
+              params: {
+                moduleId: el.getAttribute("data-module") || "",
+                candidateId: el.getAttribute("data-candidate") || "",
+                displayName: el.getAttribute("data-name") || "",
+              },
+            },
+            function (res) {
+              if (res && res.ok === false) toast("创建请求未通过校验");
+              else toast("请在确认弹窗中批准创建模块");
+            },
+          );
+        } else if (act === "studio-create-reject") {
+          post({ type: "studio", action: "reject", candidateId: el.getAttribute("data-candidate") || "" }, function () {
+            chat.forEach(function (m) { if (m.studioProposal) m.studioProposal.done = true; });
+            toast("已取消创建");
+            safeRender(false);
+          });
+        } else if (act === "checkin-toggle") {
+          var mid2 = el.getAttribute("data-module") || "";
+          var rid = el.getAttribute("data-record") || "";
+          var nextDone = el.getAttribute("data-done") !== "1";
+          post(
+            { type: "modules", action: "updateRecord", moduleId: mid2, recordId: rid, values: { done: nextDone, date: new Date().toISOString().slice(0, 10) } },
+            function (res) {
+              if (res && res.ok === false) { toast(res.message || "打卡失败"); return; }
+              var recs = (studioUi.records && studioUi.records[mid2]) || [];
+              recs.forEach(function (r) { if (String(r.id) === rid) { r.values = r.values || {}; r.values.done = nextDone; } });
+              toast(nextDone ? "打卡成功 ⭐" : "已取消打卡");
+              safeRender(false);
+            },
+          );
         } else if (act === "todo-toggle") {
           var row = el.closest("[data-todo-id]");
           if (!row) return;
@@ -1609,7 +1677,7 @@
           var avail = el.getAttribute("data-available") === "1";
           var mid = el.getAttribute("data-module");
           if (mid === "travel-atlas" && avail) { goTo("atlas"); return; }
-          if (avail) { ll4.module = mid; if (typeof goTo === "function") goTo("module"); }
+          if (avail) { ll4.module = mid; loadModuleRecords(mid); if (typeof goTo === "function") goTo("module"); }
           else toast("模块尚未实现：" + mid);
         } else if (act === "memory-tab") {
           memoryTab = el.getAttribute("data-tab") || "日记";
@@ -1762,6 +1830,7 @@
           /* handled via input listener below */
         } else if (act === "module-open") {
           ll4.module = el.getAttribute("data-module");
+          loadModuleRecords(ll4.module);
           if (typeof goTo === "function") goTo("module");
         } else if (act === "uiplan-action") {
           var capId = el.getAttribute("data-capability") || "";
@@ -2596,7 +2665,7 @@
     if (typeof state === "undefined" || state.page === "assistant") safeRender(false);
   }
 
-  function finishStreamDone(reply, uiPlan, truncated) {
+  function finishStreamDone(reply, uiPlan, truncated, studioProposal) {
     chatStreaming = false;
     chatPending = false;
     var msg = currentAssistantMsg();
@@ -2612,6 +2681,7 @@
       msg.truncated = !!truncated;
       if (truncated) msg.error = "回复已达长度上限或中途中断，已保留生成的内容。";
       if (uiPlan) msg.uiPlan = uiPlan;
+      if (studioProposal) msg.studioProposal = studioProposal;
     }
     publishLumiTask("IDLE");
     if (typeof state === "undefined" || state.page === "assistant") safeRender(false);
@@ -2680,6 +2750,11 @@
     if (evt.type === "capabilityResult" && evt.executed) {
       requestAll();
       toast(evt.message || "已更新");
+      if (evt.capabilityId === "module.publish") {
+        chat.forEach(function (m) { if (m.studioProposal) m.studioProposal.done = true; });
+        if (evt.message) chat.push({ role: "assistant", text: String(evt.message) });
+        if (typeof state !== "undefined" && state.page === "assistant") safeRender(false);
+      }
       if (evt.capabilityId === "phone.call" && evt.message) {
         chat.push({ role: "assistant", text: String(evt.message) });
         if (typeof state !== "undefined" && state.page === "assistant") safeRender(false);
@@ -2811,7 +2886,7 @@
         var mArt = currentAssistantMsg();
         if (mArt) mArt.uiPlan = evt.uiPlan;
       } else if (evt.phase === "done") {
-        finishStreamDone(evt.reply || null, evt.uiPlan || null, !!evt.truncated);
+        finishStreamDone(evt.reply || null, evt.uiPlan || null, !!evt.truncated, evt.studioProposal || null);
       } else if (evt.phase === "cancelled") {
         chatStreaming = false;
         chatPending = false;

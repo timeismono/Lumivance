@@ -111,6 +111,10 @@ class HybridActivity : ComponentActivity() {
                     executePhoneCall(pending)
                     return@registerForActivityResult
                 }
+                if (pending.capabilityId == CapabilityId.ModulePublish.id) {
+                    executeModulePublish(pending, active)
+                    return@registerForActivityResult
+                }
                 val params = JSONObject(pending.paramsJson)
                 val exec = executor.execute(pending.capabilityId, params)
                 // Also attempt server Capability Gateway when session is available (U05.1 dual-write).
@@ -178,6 +182,76 @@ class HybridActivity : ComponentActivity() {
                 )
             }
         }
+
+
+    /** Approved module.publish: issue server approval + publish candidate.
+     *  Token stays native; Web only sees the result event. */
+    private fun executeModulePublish(
+        pending: PendingCapabilityStore.Pending,
+        active: SecureSessionStore.Session?,
+    ) {
+        val params = JSONObject(pending.paramsJson)
+        val moduleId = params.optString("moduleId")
+        val candidateId = params.optString("candidateId")
+        val displayName = params.optString("displayName").ifBlank { moduleId }
+        pendingStore.remove(pending.requestId)
+        Thread {
+            var ok = false
+            var message = "模块发布失败，请确认服务端已连接"
+            runCatching {
+                if (active != null && active.source == "server" &&
+                    !active.accessToken.startsWith("local.")
+                ) {
+                    val api = com.lumivance.app.data.ServerApi(
+                        ServiceConnection.baseUrl,
+                        active.accessToken,
+                    )
+                    // Ensure test install exists, then approval-bound publish.
+                    runCatching {
+                        api.post("/v1/studio/candidates/$candidateId/install-test", JSONObject())
+                    }
+                    val issued = api.post(
+                        "/v1/gateway/approvals",
+                        JSONObject()
+                            .put("capabilityId", "module.publish")
+                            .put(
+                                "params",
+                                JSONObject()
+                                    .put("moduleId", moduleId)
+                                    .put("candidateId", candidateId),
+                            ),
+                    )
+                    if (issued.optBoolean("ok") && issued.has("approvalToken")) {
+                        val published = api.post(
+                            "/v1/studio/candidates/$candidateId/publish",
+                            JSONObject().put(
+                                "approvalToken",
+                                issued.getString("approvalToken"),
+                            ),
+                        )
+                        val mod = published.optJSONObject("module")
+                        ok = mod?.optString("status") == "active" ||
+                            published.optBoolean("publishAvailable", false)
+                        if (ok) message = "已创建私人模块「$displayName」，到生活页私人分类打开打卡"
+                    }
+                }
+            }
+            runOnUiThread {
+                pushHostEvent(
+                    JSONObject()
+                        .put("type", "capabilityResult")
+                        .put("requestId", pending.requestId)
+                        .put("capabilityId", pending.capabilityId)
+                        .put("status", if (ok) "executed" else "failed")
+                        .put("executed", ok)
+                        .put("message", message)
+                        .put("entityId", moduleId),
+                )
+                pushHostEvent(JSONObject().put("type", "projectionDirty").put("resource", "life"))
+                pushHostEvent(JSONObject().put("type", "projectionDirty").put("resource", "studio"))
+            }
+        }.start()
+    }
 
     private lateinit var travelAtlas: TravelAtlasHost
     private val atlasPickContract = ActivityResultContracts.PickMultipleVisualMedia(9)

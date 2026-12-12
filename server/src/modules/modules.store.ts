@@ -237,6 +237,27 @@ export function createRecord(input: {
   return row;
 }
 
+export function updateRecord(
+  spaceId: string,
+  moduleId: string,
+  recordId: string,
+  values: Record<string, unknown>,
+) {
+  const db = ensureDb();
+  const b = bucket(db, spaceId);
+  const idx = b.records.findIndex(
+    (r) => r.moduleId === moduleId && r.id === recordId,
+  );
+  if (idx < 0) return null;
+  b.records[idx] = {
+    ...b.records[idx],
+    values: { ...b.records[idx].values, ...values },
+    updatedAt: new Date().toISOString(),
+  };
+  save(db);
+  return b.records[idx];
+}
+
 export function deleteRecord(spaceId: string, moduleId: string, recordId: string) {
   const db = ensureDb();
   const b = bucket(db, spaceId);

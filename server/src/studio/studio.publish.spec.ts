@@ -76,6 +76,30 @@ describe('Studio publish / rollback', () => {
     expect(listRecords('u-space', 'personal.fishing_log', 'prod')).toHaveLength(1);
   });
 
+  it('publishing check-in module seeds 7 prod days and persists toggles', () => {
+    const proposal = studio.propose('u-space', '做成英语学习模块，每天打卡');
+    const candidateId = proposal.candidateId as string;
+    const issued = gateway.issueApproval('user-1', 'u-space', 'module.publish', {
+      moduleId: 'personal.english_checkin',
+      candidateId,
+    });
+    expect(issued.ok).toBe(true);
+    if (!issued.ok) return;
+    const published = studio.publish('u-space', 'user-1', candidateId, issued.approvalToken);
+    expect(published.module.status).toBe('active');
+    expect(published.seededRecords).toBe(7);
+    const days = modules.listRecords('u-space', 'personal.english_checkin', 'prod').items
+      .sort((a, b) => Number(a.values.day) - Number(b.values.day));
+    expect(days).toHaveLength(7);
+    const updated = modules.updateRecord('u-space', 'personal.english_checkin', days[0].id, {
+      done: true,
+      date: '2026-12-12',
+    });
+    expect(updated.values.done).toBe(true);
+    const again = modules.listRecords('u-space', 'personal.english_checkin', 'prod').items;
+    expect(again.filter((r) => r.values.done)).toHaveLength(1);
+  });
+
   it('reject leaves core unchanged', () => {
     const proposal = studio.propose('u-space', '帮我做一个习惯打卡模块');
     const rejected = studio.reject('u-space', proposal.candidateId as string);

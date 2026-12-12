@@ -108,6 +108,29 @@ export class ModulesService {
     });
   }
 
+  updateRecord(
+    spaceId: string,
+    moduleId: string,
+    recordId: string,
+    values: Record<string, unknown>,
+  ) {
+    const mod = store.getModule(spaceId, moduleId);
+    if (!mod) throw new NotFoundException({ code: 'MODULE_NOT_FOUND' });
+    if (mod.status === 'disabled') {
+      throw new ForbiddenException({ code: 'MODULE_DISABLED' });
+    }
+    if (!mod.manifest.actions.includes('record.update')) {
+      throw new ForbiddenException({ code: 'ACTION_NOT_ALLOWED' });
+    }
+    const cleaned: Record<string, unknown> = {};
+    for (const field of mod.manifest.fields) {
+      if (values[field.id] !== undefined) cleaned[field.id] = values[field.id];
+    }
+    const row = store.updateRecord(spaceId, moduleId, recordId, cleaned);
+    if (!row) throw new NotFoundException({ code: 'RECORD_NOT_FOUND' });
+    return row;
+  }
+
   deleteRecord(spaceId: string, moduleId: string, recordId: string) {
     const mod = store.getModule(spaceId, moduleId);
     if (!mod) throw new NotFoundException({ code: 'MODULE_NOT_FOUND' });

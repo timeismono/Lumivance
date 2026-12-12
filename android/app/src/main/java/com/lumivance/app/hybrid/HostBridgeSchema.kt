@@ -34,7 +34,7 @@ object HostBridgeSchema {
         "policy", "seed", "list", "run", "pause", "resume", "delete", "poll", "runs",
     )
     private val MODULES_ACTIONS = setOf(
-        "list", "records", "createRecord", "upgradePreview", "upgradeConfirm", "uninstall",
+        "list", "records", "createRecord", "updateRecord", "upgradePreview", "upgradeConfirm", "uninstall",
     )
     private val PERSONAL_CONFIG_ACTIONS = setOf(
         "policy", "get", "saveDraft", "cancelDraft", "apply", "reset", "preset",
@@ -180,6 +180,7 @@ object HostBridgeSchema {
                 val action = json.optString("action")
                 action in MODULES_ACTIONS &&
                     (!json.has("moduleId") || json.optString("moduleId").length <= 96) &&
+                    (!json.has("recordId") || json.optString("recordId").length <= 64) &&
                     (!json.has("manifest") || json.opt("manifest") is JSONObject) &&
                     (!json.has("values") || json.opt("values") is JSONObject)
             }

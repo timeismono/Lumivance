@@ -13,6 +13,7 @@ import * as usage from '../ai/usage-ledger';
 import type { ChatMessage as ProviderMessage } from '../ai/openai-compatible.adapter';
 import { MemoryService } from '../memory/memory.service';
 import { StudioService } from '../studio/studio.service';
+import { detectStudioModuleIntent } from '../studio/studio.propose';
 import * as store from './chat.store';
 import { StreamSequencer } from './stream-events';
 
@@ -724,21 +725,22 @@ export class ChatService {
   }
 
   private maybeStudioProposal(spaceId: string, userText: string) {
-    if (
-      !/(做|创建|生成).{0,8}(模块|日志)|私人功能|Personal Studio/i.test(userText)
-    ) {
-      return null;
-    }
+    if (!detectStudioModuleIntent(userText)) return null;
     try {
       const proposal = this.studioService.propose(spaceId, userText);
+      const plan = (proposal.candidate?.views ?? []).find(
+        (v: any) => v?.type === 'checkin_plan',
+      ) as { days?: unknown[] } | undefined;
       return {
+        ok: true,
         candidateId: proposal.candidateId,
         displayName: proposal.candidate?.displayName,
         moduleId: proposal.candidate?.id,
         fieldCount: proposal.candidate?.fields.length ?? 0,
+        checkinDays: Array.isArray(plan?.days) ? plan.days.length : 0,
         publishAvailable: true,
         disclaimer: proposal.disclaimer,
-        note: '候选已生成：install-test → 审批 module.publish → 正式发布；可回滚',
+        note: '模块候选已生成，确认后经审批发布到生活页私人分类',
       };
     } catch {
       return {

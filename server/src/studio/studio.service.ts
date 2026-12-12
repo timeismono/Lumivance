@@ -211,9 +211,28 @@ export class StudioService {
     }
     const published = this.modulesService.publish(spaceId, moduleId);
     store.setCandidateStatus(spaceId, candidateId, 'published');
+    // Seed check-in days once (prod env); re-publish keeps existing check-ins.
+    let seededRecords = 0;
+    const plan = (row.manifest.views ?? []).find(
+      (v: any) => v?.type === 'checkin_plan',
+    ) as { days?: Array<{ day: number; title: string; task: string }> } | undefined;
+    if (plan?.days?.length) {
+      const existing = this.modulesService.listRecords(spaceId, moduleId, 'prod');
+      if (existing.items.length === 0) {
+        for (const d of plan.days) {
+          this.modulesService.createRecord(spaceId, moduleId, {
+            day: d.day,
+            task: `${d.title}：${d.task}`,
+            done: false,
+          });
+          seededRecords += 1;
+        }
+      }
+    }
     return {
       ...published,
       candidateId,
+      seededRecords,
       publishAvailable: true,
     };
   }
