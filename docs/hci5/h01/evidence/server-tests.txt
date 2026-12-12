@@ -1,0 +1,32 @@
+[Nest] 34844  - 2026/12/12 16:10:06    WARN [ChatService] truncated_reply category=length_continue model=m1 chars=2
+[Nest] 34844  - 2026/12/12 16:10:06    WARN [ChatService] truncated_reply category=length_continue model=m1 chars=2
+[Nest] 34844  - 2026/12/12 16:10:06    WARN [ChatService] truncated_reply category=length_after_continue model=m1 chars=4
+[Nest] 34844  - 2026/12/12 16:10:06    WARN [ChatService] truncated_reply category=stream_break model=m1 chars=3 requestId=a1d97d1b-c748-426b-9b45-5a4e6684c19f
+FAIL src/ai/capability-gateway.spec.ts
+  ● CapabilityGateway › creates schedule via approval and isolates spaces
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 0
+    Received array:  []
+
+      178 |     });
+      179 |     expect(ok.ok).toBe(true);
+    > 180 |     expect(gw.listSchedules('s1')).toHaveLength(1);
+          |                                    ^
+      181 |     expect(gw.listSchedules('s2')).toHaveLength(0);
+      182 |
+      183 |     // re-issue + execute same idempotency key must not duplicate
+
+      at Object.<anonymous> (ai/capability-gateway.spec.ts:180:36)
+
+[Nest] 34844  - 2026/12/12 16:10:06    WARN [ChatService] empty_reply category=reasoning_only model=m1 retry=non_stream
+[Nest] 34844  - 2026/12/12 16:10:06    WARN [ChatService] empty_reply category=no_text_frames model=m1 retry=non_stream
+[Nest] 34844  - 2026/12/12 16:10:06    WARN [ChatService] empty_reply category=empty_after_retry model=m1
+
+Test Suites: 1 failed, 4 passed, 5 total
+Tests:       1 failed, 24 passed, 25 total
+Snapshots:   0 total
+Time:        1.915 s, estimated 2 s
+Ran all test suites matching h00-stream|chat-empty-reply|chat-truncated-reply|release-guard|capability-gateway.

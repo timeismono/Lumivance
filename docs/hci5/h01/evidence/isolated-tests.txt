@@ -1,0 +1,13 @@
+[Nest] 41596  - 2026/12/12 21:06:25    WARN [ChatService] truncated_reply category=length_continue model=m1 chars=2
+[Nest] 41596  - 2026/12/12 21:06:25    WARN [ChatService] truncated_reply category=length_continue model=m1 chars=2
+[Nest] 41596  - 2026/12/12 21:06:25    WARN [ChatService] truncated_reply category=length_after_continue model=m1 chars=4
+[Nest] 41596  - 2026/12/12 21:06:25    WARN [ChatService] truncated_reply category=stream_break model=m1 chars=3 requestId=6dc07a40-82bc-4dd5-b434-07f51554e5ce
+[Nest] 41596  - 2026/12/12 21:06:25    WARN [ChatService] empty_reply category=reasoning_only model=m1 retry=non_stream
+[Nest] 41596  - 2026/12/12 21:06:25    WARN [ChatService] empty_reply category=no_text_frames model=m1 retry=non_stream
+[Nest] 41596  - 2026/12/12 21:06:25    WARN [ChatService] empty_reply category=empty_after_retry model=m1
+
+Test Suites: 5 passed, 5 total
+Tests:       25 passed, 25 total
+Snapshots:   0 total
+Time:        1.532 s, estimated 2 s
+Ran all test suites matching h00-stream|chat-empty-reply|chat-truncated-reply|release-guard|capability-gateway.

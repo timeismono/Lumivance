@@ -1,0 +1,8 @@
+DIRECT_ANSWER positive and extra-field rejection passed
+CLARIFICATION positive and extra-field rejection passed
+OPTION_SELECTION positive and extra-field rejection passed
+PLAN_PROPOSAL positive and extra-field rejection passed
+MODULE_PROPOSAL positive and extra-field rejection passed
+APPROVAL_REQUEST positive and extra-field rejection passed
+TOOL_RESULT positive and extra-field rejection passed
+ERROR positive and extra-field rejection passed

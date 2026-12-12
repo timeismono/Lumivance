@@ -1,0 +1,5 @@
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+> Task :app:testDebugUnitTest
+
+BUILD SUCCESSFUL in 21s
+43 actionable tasks: 10 executed, 33 up-to-date
