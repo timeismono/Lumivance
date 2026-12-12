@@ -1,0 +1,148 @@
+[
+  {
+    "repo": "rdtsm/travel-globe",
+    "commit": "5223844e1753e861cb300d93c3b7d8951668bebf",
+    "license": "MIT",
+    "sourceFiles": [
+      "LICENSE",
+      "public/data/countries-110m.geojson",
+      "scripts/build-geojson.mjs",
+      "src/components/world-globe.astro",
+      "src/data/photos.json"
+    ],
+    "readmeBytes": 4361
+  },
+  {
+    "repo": "vasturiano/globe.gl",
+    "commit": "6820a9c794bddde8e842bb203eaa698f6ed7adfe",
+    "license": "MIT",
+    "sourceFiles": [
+      "LICENSE",
+      "example/custom-globe-styling",
+      "example/custom-globe-styling/index.html",
+      "example/custom-globe-styling/preview.png",
+      "example/datasets/ne_110m_admin_0_countries.geojson",
+      "example/datasets/ne_110m_populated_places_simple.geojson",
+      "example/hollow-globe",
+      "example/hollow-globe/index.html",
+      "src/globe.css",
+      "src/globe.js"
+    ],
+    "readmeBytes": 74566
+  },
+  {
+    "repo": "vasturiano/three-globe",
+    "commit": "fe672d0d5cd1c501966e64eeb8014c3e1374ed76",
+    "license": "MIT",
+    "sourceFiles": [
+      "LICENSE",
+      "example/country-polygons/ne_110m_admin_0_countries.geojson",
+      "example/hexed-polygons/ne_110m_admin_0_countries.geojson",
+      "src/globe-kapsule.js",
+      "src/layers/globe.js",
+      "src/three-globe.js",
+      "src/utils/CircleLineGeometry.js"
+    ],
+    "readmeBytes": 49782
+  },
+  {
+    "repo": "Aisland-SJL/StarMap",
+    "commit": "17eebdf8f6e942906041f6b1069acba7d559f76e",
+    "license": "MIT",
+    "sourceFiles": [
+      "01_Web/src/components/AtlasGlobe.tsx",
+      "01_Web/src/components/CesiumAtlasGlobe.tsx",
+      "01_Web/src/components/CesiumGlobePrototype.tsx",
+      "01_Web/src/components/CityPhotoGalleryModal.tsx",
+      "01_Web/src/data/geoCoordinates.ts",
+      "02_Assets/MediaInbox/_country-template/example-city/photos",
+      "02_Assets/MediaInbox/_country-template/example-city/photos/.keep",
+      "LICENSE",
+      "docs/images/01-globe-overview.webp"
+    ],
+    "readmeBytes": 9533
+  },
+  {
+    "repo": "Shenming-Ji/GeoExif",
+    "commit": "eb983d9bfe8936396c5bb950e678056be5a41b43",
+    "license": null,
+    "sourceFiles": [
+      "src/components/GlobeView.tsx",
+      "src/components/PhotoTable.tsx",
+      "src/utils/exif.ts",
+      "src/utils/geo.ts"
+    ],
+    "readmeBytes": 1588
+  },
+  {
+    "repo": "MikeKovarik/exifr",
+    "commit": "6cbf6e921688faf7723e1f2e0b9e672d1f0aa21c",
+    "license": "MIT",
+    "sourceFiles": [
+      "LICENSE",
+      "benchmark/fixtures/exifr3-full-map-dictionaries.js",
+      "benchmark/fixtures/exifr3-full-object-dictionaries.js",
+      "benchmark/fixtures/exifr@2.1.1.cjs",
+      "src/Exifr.mjs",
+      "src/dicts/tiff-exif-keys.mjs",
+      "src/dicts/tiff-exif-values.mjs",
+      "src/segment-parsers/tiff-exif.mjs",
+      "test/fixtures/img_1771_no_exif.jpg",
+      "test/fixtures/iptc-agency-photographer-example.jpg",
+      "test/fixtures/iptc-independent-photographer-example.jpg",
+      "test/fixtures/iptc-staff-photographer-example.jpg",
+      "test/fixtures/issue-exif-js-124.tiff",
+      "test/fixtures/issue-exifr-13.jpg",
+      "test/fixtures/issue-exifr-3.jpg",
+      "test/fixtures/issue-exifr-35.heic",
+      "test/fixtures/issue-exifr-36.jpg",
+      "test/fixtures/issue-exifr-4.jpg",
+      "test/fixtures/issue-exifr-41-Error_Segment_Unreachable.jpg",
+      "test/fixtures/issue-exifr-44.jpeg",
+      "test/fixtures/issue-exifr-47.jpeg",
+      "test/fixtures/issue-exifr-59.jpg",
+      "test/fixtures/issue-fast-exif-2.jpg",
+      "test/fixtures/issue-node-exif-58.jpg"
+    ],
+    "readmeBytes": 44430
+  },
+  {
+    "repo": "topojson/world-atlas",
+    "commit": "a912c0a22c3fbd1979cb6defdd6389d8c35e7c2a",
+    "license": "ISC",
+    "sourceFiles": "LICENSE",
+    "readmeBytes": 5403
+  },
+  {
+    "repo": "DavidHDev/react-bits",
+    "commit": "c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3",
+    "license": "NOASSERTION",
+    "sourceFiles": [
+      "LICENSE.md",
+      "public/assets/pro/components/album-rail-poster.webp",
+      "public/assets/pro/components/album-rail.webp",
+      "public/assets/pro/components/globe-poster.webp",
+      "public/assets/pro/components/globe.webp",
+      "public/assets/pro/components/photon-knot-poster.webp",
+      "public/assets/pro/components/photon-knot.webp",
+      "public/assets/shape-magic/mark-globe-dark.webp",
+      "public/assets/shape-magic/mark-globe-light.webp",
+      "public/assets/shape-magic/mark-m-dot-globe-dark.webp",
+      "public/assets/shape-magic/mark-m-dot-globe-light.webp",
+      "public/rbp/components/album-rail-dark.webp",
+      "public/rbp/components/album-rail-light.webp",
+      "public/rbp/components/globe-dark.webp",
+      "public/rbp/components/globe-light.webp",
+      "public/rbp/components/photon-knot-dark.webp",
+      "public/rbp/components/photon-knot-light.webp",
+      "public/rbp/showcase/components/album-rail-poster.webp",
+      "public/rbp/showcase/components/album-rail.webp",
+      "public/rbp/showcase/components/globe-poster.webp",
+      "public/rbp/showcase/components/globe.webp",
+      "public/rbp/showcase/components/photon-knot-poster.webp",
+      "public/rbp/showcase/components/photon-knot.webp",
+      "src/components/common/NotFound/glassGeometry.js"
+    ],
+    "readmeBytes": 12600
+  }
+]

@@ -56,6 +56,15 @@ object HostBridgeSchema {
                 val style = json.optString("style", "light")
                 style in setOf("light", "medium", "heavy")
             }
+            "travelAtlas" -> when (json.optString("action")) {
+                "list", "pick", "pickFile" -> json.length() == 2
+                "pin" -> json.length()==3 && json.opt("value") is Boolean
+                "quality" -> json.length()==3 && json.optString("value") in setOf("Ultra","High","Balanced","Eco","Static")
+                "delete","memory" -> json.length()==3 && com.lumivance.app.data.LocalAlbumStore.isValidId(json.optString("id"))
+                "save" -> json.length()<=10 && com.lumivance.app.data.LocalAlbumStore.isValidId(json.optString("id")) &&
+                    json.toString().length<=2048 && json.keys().asSequence().all { it in setOf("type","action","id","latitude","longitude","regionId","placeId","title","capturedAt") }
+                else -> false
+            }
             "queryProjection" -> json.optString("resource") in PROJECTION_RESOURCES
             "capabilityIntent" -> {
                 val id = json.optString("capabilityId")

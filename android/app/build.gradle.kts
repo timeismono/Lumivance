@@ -24,8 +24,8 @@ android {
         applicationId = "com.lumivance.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 64
-        versionName = "1.0.0-li43.11"
+        versionCode = 65
+        versionName = "1.0.0-li43.12"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "DESIGN_GALLERY_ENABLED", "false")
         // Debug/emulator loopback; physical devices override via debug extras if needed.
@@ -71,6 +71,7 @@ android {
 }
 
 dependencies {
+    implementation(files("libs/exifinterface-1.4.1.aar"))
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(composeBom)
     androidTestImplementation(composeBom)

@@ -672,9 +672,11 @@
     return (
       '<div class="q-overline">' + esc(qDateOverline(now)) + '</div><h1 class="q-display">' + title + "</h1>" +
       '<p class="q-sub">' + (open > 0 ? "今天有 " + open + " 件待办，按自己的节奏来。" : "今天暂无待办，按自己的节奏来。") + "</p>" +
+      (t.atlasPinned ? '<button class="q-listitem q-card" data-go="atlas">旅迹星球 · 我的旅行照片</button>' : '') +
       order.map(function (k) { return blocks[k]; }).join("")
     );
   }
+  window.addEventListener('atlas-pin',function(){ if (proj.today) proj.today.atlasPinned = !proj.today.atlasPinned; });
   function renderLife() {
     var L = proj.life || {};
     var modules = L.modules || [];
@@ -1113,6 +1115,8 @@
     if (typeof renderers === "undefined") return false;
     renderers.today = renderToday;
     renderers.life = renderLife;
+    renderers.atlas = function () { return '<travel-atlas></travel-atlas>'; };
+    window.atlasRequest = function (action, fields) { return new Promise(function(resolve) { post(Object.assign({type:'travelAtlas', action:action}, fields),resolve); }); };
     renderers.assistant = renderAssistant;
     renderers.memory = renderMemory;
     renderers.profile = renderProfile;
@@ -1603,6 +1607,7 @@
         } else if (act === "module") {
           var avail = el.getAttribute("data-available") === "1";
           var mid = el.getAttribute("data-module");
+          if (mid === "travel-atlas" && avail) { goTo("atlas"); return; }
           if (avail) { ll4.module = mid; if (typeof goTo === "function") goTo("module"); }
           else toast("模块尚未实现：" + mid);
         } else if (act === "memory-tab") {
@@ -2759,6 +2764,7 @@
         }
       }
     }
+    if (evt.type === "travelAtlas") document.querySelector("travel-atlas")?.afterPick(evt);
     if (evt.type === "album") {
       if (evt.status === "imported") {
         var errs = evt.errors || [];
@@ -2823,6 +2829,7 @@
     var origGoTo = window.goTo;
     var origBack = window.lumiBack;
     window.lumiBack = function () {
+      if (document.querySelector('travel-atlas')?.handleBack?.()) return true;
       if (window.LiquidSheets && LiquidSheets.guard(function () { window.lumiBack(); })) return true;
       saveScroll();
       var change = function () { return typeof origBack === "function" ? origBack() : false; };
