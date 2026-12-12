@@ -435,14 +435,26 @@ export class ChatService {
           textComp?.props?.text?.trim() ||
           '已生成结构化卡片（模型未返回额外正文）。';
       }
-      const assistant = store.appendMessage(session.id, input.userId, input.spaceId, {
-        role: 'assistant',
-        content: assistantContent,
-        model,
-        source: 'model',
-        requestId,
-        uiPlan: uiPlan ?? undefined,
-      });
+      let assistant;
+      try {
+        assistant = store.appendMessage(session.id, input.userId, input.spaceId, {
+          role: 'assistant',
+          content: assistantContent,
+          model,
+          source: 'model',
+          requestId,
+          uiPlan: uiPlan ?? undefined,
+        });
+      } catch {
+        // Never expose filesystem paths or provider content in an error.
+      }
+      if (!assistant) {
+        yield seq.next('response.failed', {
+          code: 'CHAT_SAVE_FAILED',
+          message: '回答未能保存。请保留当前显示的正文并检查本地存储。',
+        });
+        return;
+      }
       const toolSuggestion = this.maybeTodoSuggestion(input.content, full);
       const studioProposal = this.maybeStudioProposal(input.spaceId, input.content);
       if (uiPlan) {

@@ -1,3 +1,4 @@
+import * as store from './chat.store';
 import { ChatService } from './chat.service';
 
 // Empty upstream stream must retry once (non-stream) and never persist an
@@ -57,6 +58,23 @@ describe('ChatService empty reply handling', () => {
       })) { /* consume the full response before starting the next turn */ }
     }
     expect(JSON.stringify(ai.chat.mock.calls.at(-1))).toContain('Remember CEDAR');
+  });
+
+  it('emits failed after assistant persistence fails and preserves the prior history', async () => {
+    const { svc } = makeService([{ delta: 'visible' }, { done: true, model: 'm1' }], '');
+    const append = store.appendMessage;
+    const spy = jest.spyOn(store, 'appendMessage').mockImplementation((...args) => {
+      if (args[3].role === 'assistant') throw new Error('simulated storage failure');
+      return append(...args);
+    });
+    try {
+      const { events, session } = await collect(svc, 'test storage');
+      expect(events.at(-1)?.data.code).toBe('CHAT_SAVE_FAILED');
+      expect(events.some(e => e.event === 'response.completed')).toBe(false);
+      expect(svc.get(session.id, 'u-empty', 's-empty').messages.at(-1)?.role).toBe('user');
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('normal stream does not retry', async () => {

@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'fs';
 import { join } from 'path';
 
 export type ChatRole = 'system' | 'user' | 'assistant' | 'tool';
@@ -43,7 +43,7 @@ function ensureDb(): Db {
   if (!existsSync(DATA_DIR)) mkdirSync(DATA_DIR, { recursive: true });
   if (!existsSync(DB_FILE)) {
     const empty: Db = { version: 1, sessions: {} };
-    writeFileSync(DB_FILE, JSON.stringify(empty), 'utf8');
+    save(empty);
     return empty;
   }
   return JSON.parse(readFileSync(DB_FILE, 'utf8')) as Db;
@@ -51,7 +51,13 @@ function ensureDb(): Db {
 
 function save(db: Db) {
   if (!existsSync(DATA_DIR)) mkdirSync(DATA_DIR, { recursive: true });
-  writeFileSync(DB_FILE, JSON.stringify(db), 'utf8');
+  const temporary = DB_FILE + '.' + randomUUID() + '.tmp';
+  try {
+    writeFileSync(temporary, JSON.stringify(db), { encoding: 'utf8', mode: 0o600 });
+    renameSync(temporary, DB_FILE);
+  } finally {
+    rmSync(temporary, { force: true });
+  }
 }
 
 const SYSTEM_PROMPT =
