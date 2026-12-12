@@ -47,6 +47,18 @@ describe('ChatService empty reply handling', () => {
     expect(stored.messages.some((m) => m.role === 'assistant' && !m.content.trim())).toBe(false);
   });
 
+  it('retains early short turns through a twenty-turn conversation', async () => {
+    const { svc, ai } = makeService([{ done: true, model: 'm1' }], 'OK');
+    const session = svc.create('history-owner', 'history-space');
+    for (let i = 0; i < 20; i++) {
+      for await (const _event of svc.streamSend({
+        sessionId: session.id, userId: 'history-owner', spaceId: 'history-space',
+        content: i === 0 ? 'Remember CEDAR' : 'Continue the plan',
+      })) { /* consume the full response before starting the next turn */ }
+    }
+    expect(JSON.stringify(ai.chat.mock.calls.at(-1))).toContain('Remember CEDAR');
+  });
+
   it('normal stream does not retry', async () => {
     const { svc, ai } = makeService(
       [{ delta: '正常' }, { done: true, model: 'm1' }], '不应调用',

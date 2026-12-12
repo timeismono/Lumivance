@@ -17,7 +17,8 @@ import { detectStudioModuleIntent } from '../studio/studio.propose';
 import * as store from './chat.store';
 import { StreamSequencer } from './stream-events';
 
-const CONTEXT_MAX_MESSAGES = 20;
+const CONTEXT_MAX_MESSAGES = 64;
+const CONTEXT_HISTORY_CHARS = 16000;
 
 @Injectable()
 export class ChatService {
@@ -514,8 +515,18 @@ export class ChatService {
   ): ProviderMessage[] {
     const session = this.get(sessionId, userId, spaceId);
     const initial = session.messages.find(m => m.role === 'system');
-    const recent = session.messages.filter(m => m.role === 'user' || m.role === 'assistant')
-      .slice(-(CONTEXT_MAX_MESSAGES - (initial ? 1 : 0)));
+    const recent: typeof session.messages = [];
+    let available = CONTEXT_HISTORY_CHARS;
+    for (let i = session.messages.length - 1; i >= 0; i--) {
+      const message = session.messages[i];
+      if (message.role !== 'user' && message.role !== 'assistant') continue;
+      // Always include the current question. Trim older turns to the local budget.
+      if (recent.length && message.content.length > available) break;
+      recent.push(message);
+      available -= message.content.length;
+      if (recent.length >= CONTEXT_MAX_MESSAGES - (initial ? 1 : 0)) break;
+    }
+    recent.reverse();
     const usable = initial ? [initial, ...recent] : recent;
     const messages: ProviderMessage[] = usable.map((m) => ({
       role: m.role as 'system' | 'user' | 'assistant',
