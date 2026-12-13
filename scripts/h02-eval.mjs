@@ -100,6 +100,21 @@ async function send(sid, prompt) {
   tokens += usage.totalTokens || 0;
   return { reply, intent: r.json?.intent, model: r.json?.model, ms: r.ms, status: r.status, usage };
 }
+// Preflight: a vague request must be answered by the H02 intent engine
+// instantly, with a clarification block and NO model call. If it is not,
+// the port is serving an older build (2026-12-13: 3017 still ran the h01
+// server, so A1-D3 burned real model calls and proved nothing). Abort
+// before spending anything on the full run.
+const probe = await ask('帮我管理生活');
+const probeClarify = score(['probe', 'preflight', '', 'clarify'], probe.reply, probe.intent).clarify;
+if (probe.model !== 'intent-engine' || !probeClarify) {
+  console.error(`PREFLIGHT FAIL base=${BASE} model=${probe.model || 'unknown'} clarify=${probeClarify} ms=${probe.ms}`);
+  console.error('This port is NOT running the h02 server. Do not count any results from it.');
+  console.error('Use scripts/h02-eval-isolated.ps1, which starts an h02 instance on its own port.');
+  process.exit(2);
+}
+console.log(`PREFLIGHT OK base=${BASE} model=intent-engine clarify=true ms=${probe.ms}`);
+calls = 0; tokens = 0; // probe is not part of the scored run
 const cases = LIMIT ? CASES.slice(0, LIMIT) : CASES;
 for (const c of cases) {
   const r = await ask(c[2]);
