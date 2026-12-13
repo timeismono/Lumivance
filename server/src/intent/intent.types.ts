@@ -39,6 +39,7 @@ export type ResponseBlockType =
 export interface ResponseBlock {
   type: ResponseBlockType; text?: string; question?: IntentQuestion;
   proposal?: SolutionProposal; taskId?: string; state?: RequirementState;
+  genui?: unknown;
 }
 export interface IntentAnalysis {
   intents: IntentType[]; complexity: 'simple' | 'explicit' | 'complex';

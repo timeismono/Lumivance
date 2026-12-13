@@ -1,7 +1,7 @@
-Lumivance 1.0.0-h02.4 (H01 internal candidate; PARTIAL)
+Lumivance 1.0.0-h03.1 (H01 internal candidate; PARTIAL)
 
-android.versionName=1.0.0-h02.4
-android.versionCode=78
+android.versionName=1.0.0-h03.1
+android.versionCode=79
 android.applicationId=com.lumivance.app
 android.minSdk=26
 android.targetSdk=35

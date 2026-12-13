@@ -4,6 +4,7 @@ import type {
   RequirementTask, ResponseBlock, SolutionProposal,
 } from './intent.types';
 import { PLATFORM_CAPABILITIES } from './capability-catalog';
+import { composeFromProposal } from '../genui/composer';
 
 /**
  * Deterministic fallback/routing layer. The model receives the capability
@@ -196,7 +197,7 @@ export function clarificationBlocks(task: RequirementTask, question: IntentQuest
 export function proposalBlocks(task: RequirementTask): ResponseBlock[] {
   return [
     { type: 'TEXT', text: '方案草案好了，你可以确认、修改或取消。确认方案不等于授权写入，发布时还会单独确认。', taskId: task.taskId, state: task.state },
-    { type: 'MODULE_PROPOSAL', proposal: task.proposal, taskId: task.taskId, state: task.state },
+    { type: 'MODULE_PROPOSAL', proposal: task.proposal, taskId: task.taskId, state: task.state, genui: task.proposal ? composeFromProposal(task.proposal).normalized : undefined },
   ];
 }
 

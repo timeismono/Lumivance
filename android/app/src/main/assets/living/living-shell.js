@@ -2729,6 +2729,7 @@
           ((pr.coreOps || []).length ? '<p class="q-sub">核心操作：' + esc(pr.coreOps.join(' · ')) + '</p>' : '') +
           ((pr.pages || []).length ? '<p class="q-sub">页面：' + esc(pr.pages.join(' · ')) + '</p>' : '') +
           ((pr.limitations || []).length ? '<p class="q-sub">限制：' + esc(pr.limitations.join('；')) + '</p>' : '') +
+          (b.genui && window.LumiGenUi ? window.LumiGenUi.render(b.genui) : '') +
           '<div style="display:flex;gap:8px;margin-top:12px"><button class="q-button" data-u02="intent-answer" data-answer="确认" style="flex:1;min-height:52px">确认方案</button>' +
           '<button class="q-button secondary" data-u02="intent-answer" data-answer="取消" style="min-height:52px">取消</button></div></div>';
       }

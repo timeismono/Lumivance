@@ -22,6 +22,7 @@ import { SecurityModule } from './security/security.module';
 import { StudioModule } from './studio/studio.module';
 import { SuggestModule } from './suggest/suggest.module';
 import { UiSchemaModule } from './ui-schema/ui-schema.module';
+import { GenUiModule } from './genui/genui.module';
 import { WorkflowModule } from './workflow/workflow.module';
 
 @Module({
@@ -32,6 +33,7 @@ import { WorkflowModule } from './workflow/workflow.module';
     AiModule,
     ChatModule,
     UiSchemaModule,
+    GenUiModule,
     LifeModule,
     HomeModule,
     SensitiveModule,
