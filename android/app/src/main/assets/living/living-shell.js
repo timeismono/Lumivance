@@ -713,7 +713,7 @@
       return (
         '<button class="q-tile" data-u02="module" data-module="' + esc(m.moduleId) + '" data-available="' + (avail ? "1" : "0") +
         '"><span class="q-ico">' + ic(icon) + "</span><h3>" + esc(m.title) + "</h3><p>" + esc(sub) +
-        (avail ? "" : " · 未实现") + '</p><span class="q-arrow">' + ic("arrow") + "</span></button>"
+        (avail ? "" : (m.unavailableReason ? "" : " · 未实现")) + '</p><span class="q-arrow">' + ic("arrow") + "</span></button>"
       );
     }).join("");
     if (cat === "私人" && !modules.some(function (m) { return m.ownerScope === "user_module" || (m.displayConfig && m.displayConfig.category === "私人"); })) {
@@ -1692,7 +1692,10 @@
           var mid = el.getAttribute("data-module");
           if (mid === "travel-atlas" && avail) { goTo("atlas"); return; }
           if (avail) { ll4.module = mid; loadModuleRecords(mid); if (typeof goTo === "function") goTo("module"); }
-          else toast("模块尚未实现：" + mid);
+          else {
+            var mm = ((proj.life && proj.life.modules) || []).filter(function (x) { return x.moduleId === mid; })[0];
+            toast((mm && mm.unavailableReason) || ("模块尚未实现：" + mid));
+          }
         } else if (act === "memory-tab") {
           memoryTab = el.getAttribute("data-tab") || "日记";
           safeRender(false);

@@ -22,6 +22,11 @@
     memoryRead: ['android', 'iphone-pwa'],
     modelCenterRead: ['android', 'iphone-pwa'],
     travelAtlas: ['android', 'iphone-pwa'],
+    homeModule: ['android'],
+    financeModule: ['android'],
+    healthModule: ['android'],
+    familyModule: ['android'],
+    travelInterestsModule: ['android'],
     voice: ['android'],
     album: ['android'],
     attachment: ['android'],
@@ -41,7 +46,12 @@
     phoneCall: '拨打电话仅在 Android 版可用',
     phoneControl: '手机操控仅在 Android 版可用',
     capabilityWrite: '该操作暂未接入 iPhone 版，请在生活页手动确认',
-    identityManagement: '当前使用这台 iPhone 专属的访客空间'
+    identityManagement: '当前使用这台 iPhone 专属的访客空间',
+    homeModule: '居家管理数据保存在 Android 本机，iPhone 版暂不能读取',
+    financeModule: '财务记录保存在 Android 本机，iPhone 版暂不能读取',
+    healthModule: '健康记录保存在 Android 本机，iPhone 版暂不能读取',
+    familyModule: '家庭生活数据保存在 Android 本机，iPhone 版暂不能读取',
+    travelInterestsModule: '旅行与兴趣数据保存在 Android 本机，iPhone 版暂不能读取'
   };
   // Host message types that require a native-only capability.
   var MESSAGE_CAPABILITY = {

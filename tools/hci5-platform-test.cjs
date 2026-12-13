@@ -21,7 +21,8 @@ function loadAdapter(setup) {
 const pwa = loadAdapter(w => { w.__LUMI_PLATFORM_KIND__ = 'iphone-pwa'; w.__LUMI_BROWSER_HOST__ = true; w.LumivanceHost = { postMessage() {} }; });
 assert.strictEqual(pwa.kind, 'iphone-pwa');
 for (const cap of ['chat', 'today', 'todo', 'modules', 'memoryRead']) assert.ok(pwa.can(cap), cap);
-for (const cap of ['voice', 'album', 'biometrics', 'modelKeyManagement', 'phoneCall', 'phoneControl'])
+for (const cap of ['voice', 'album', 'biometrics', 'modelKeyManagement', 'phoneCall', 'phoneControl',
+  'homeModule', 'financeModule', 'healthModule', 'familyModule', 'travelInterestsModule'])
   assert.ok(!pwa.can(cap) && pwa.reason(cap).length > 0, cap);
 assert.strictEqual(pwa.blockedCapabilityForMessage({ type: 'voiceSession' }), 'voice');
 assert.strictEqual(pwa.blockedCapabilityForMessage({ type: 'album' }), 'album');
@@ -72,4 +73,13 @@ assert.ok(bridge.includes('ATLAS_PHOTOS_ANDROID_ONLY'), 'photo add explains Andr
 const photos = read('android/app/src/main/assets/living/atlas/photos.js');
 assert.ok(photos.includes('emptyNote') && photos.includes('r.message'), 'atlas surfaces host note/message');
 
+
+// Built-in Life modules: same entries on iPhone, marked unavailable.
+for (const id of ['home', 'wallet', 'heart', 'family', 'travel'])
+  assert.ok(bridge.includes("'" + id + "'"), 'PWA life projection includes ' + id);
+for (const title of ['居家管理', '财务记录', '健康记录', '家庭生活', '旅行与兴趣'])
+  assert.ok(bridge.includes(title), 'PWA life entry ' + title);
+assert.ok(bridge.includes("availability:'unavailable'") && bridge.includes('unavailableReason')
+  && bridge.includes('iPhone 暂不可用'), 'builtins honestly unavailable on iPhone');
+assert.ok(shell.includes('unavailableReason'), 'shell surfaces unavailable reason on tap');
 console.log('hci5-platform-test: all assertions passed');

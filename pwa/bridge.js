@@ -49,6 +49,23 @@
           availability:'available',version:'local-1',permissions:[],
           ownerScope:'personal',route:'module:travel-atlas',
           displayConfig:{category:'兴趣',subtitle:'在私人地球上收藏旅行照片'}});
+        // Built-in Life modules are native-injected on Android
+        // (ShellProjections) with data in Android local storage; the
+        // server modules API never returns them. Show the same entries
+        // on iPhone, honestly marked unavailable with the reason.
+        const builtins=[
+          ['home','居家管理','家庭','居家管理数据保存在 Android 本机，iPhone 版暂不能读取'],
+          ['wallet','财务记录','财务','财务记录保存在 Android 本机，iPhone 版暂不能读取'],
+          ['heart','健康记录','健康','健康记录保存在 Android 本机，iPhone 版暂不能读取'],
+          ['family','家庭生活','家庭','家庭生活数据保存在 Android 本机，iPhone 版暂不能读取'],
+          ['travel','旅行与兴趣','兴趣','旅行与兴趣数据保存在 Android 本机，iPhone 版暂不能读取']];
+        for(const [moduleId,title,category,reason] of builtins){
+          if(!modules.some(m=>m.moduleId===moduleId))modules.push({
+            moduleId,title,icon:moduleId,availability:'unavailable',
+            version:'local-1',permissions:[],ownerScope:'personal',
+            route:'module:'+moduleId,unavailableReason:reason,
+            displayConfig:{category,subtitle:'iPhone 暂不可用 · 数据在 Android 本机'}});
+        }
         return {...result,modules};
       }
       case 'me':return {...result,kind:'guest',auth:'GUEST',displayName:'iPhone 访客'};
