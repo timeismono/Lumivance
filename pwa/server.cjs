@@ -12,7 +12,18 @@ const assets = path.resolve(__dirname, '../android/app/src/main/assets/living');
 const address = '192.168.31.6';
 const phone = process.argv[2];
 if (!/^192\.168\.31\.(?:[1-9]|[1-9]\d|1\d\d|2[0-4]\d|25[0-4])$/.test(phone)) throw Error('Invalid phone');
-const prefix = '/' + read('pair').toString().trim() + '/';
+const pairToken = read('pair').toString().trim();
+const prefix = '/' + pairToken + '/';
+const pairExpiresFile = path.join(dir, 'pair-expires');
+function pairExpired() {
+  try { return Date.now() > Number(fs.readFileSync(pairExpiresFile, 'utf8').trim()); }
+  catch { return false; }
+}
+function pairMatches(url) {
+  const segment = url.split('/')[1] || '';
+  const a = Buffer.from(segment), b = Buffer.from(pairToken);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
 const origin = 'https://' + address + ':8445';
 const sessionFile = path.join(dir, 'guest.bin');
 const key = crypto.createHmac('sha256', fs.readFileSync(path.join(home,'app-pw'))).update('iphone-guest').digest();
@@ -50,7 +61,24 @@ async function login() {
 }
 const reads = /^(life\/today|personal\/diaries|memory(?:\/settings)?|modules(?:\/[\w-]+\/records)?|experience\/prefs|ai\/center\/(?:providers|route)|chat\/sessions(?:\/[\w-]+)?)$/;
 const writes = /^(chat\/sessions(?:\/[\w-]+\/messages\/stream)?|chat\/requests\/[\w-]+\/cancel|life\/todos|personal\/diaries)$/;
+const hits = [];
+function rateLimited() {
+  const now = Date.now();
+  while (hits.length && hits[0] < now - 60000) hits.shift();
+  hits.push(now);
+  return hits.length > 240;
+}
 async function forward(req,res,route) {
+  if (rateLimited()) return res.writeHead(429).end();
+  const fetchSite = req.headers['sec-fetch-site'];
+  if (fetchSite && !['same-origin','none'].includes(fetchSite)) return res.writeHead(403).end();
+  if (route === 'session/clear' && req.method === 'POST') {
+    if (req.headers['x-lumi-client'] !== 'iphone' || req.headers.origin !== origin)
+      return res.writeHead(403).end();
+    guest = null;
+    try { fs.unlinkSync(sessionFile); } catch {}
+    return res.writeHead(200, {'Content-Type':'application/json'}).end('{"ok":true}');
+  }
   const allowed = req.method === 'GET' ? reads.test(route) :
     req.method === 'POST' ? writes.test(route) :
     req.method === 'PATCH' && /^life\/todos\/[\w-]+$/.test(route);
@@ -80,16 +108,18 @@ async function forward(req,res,route) {
   Readable.fromWeb(upstream.body).on('error',()=>res.destroy()).pipe(res);
 }
 const html=fs.readFileSync(path.join(assets,'index.html'),'utf8')
-  .replace(/<title>.*<\/title>/,'<title>Lumivance</title><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Lumivance"><link rel="apple-touch-icon" href="icon.png"><meta name="theme-color" content="#e9ede8">')
+  .replace(/<title>.*<\/title>/,'<title>Lumivance</title><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Lumivance"><link rel="apple-touch-icon" href="icon.png"><meta name="theme-color" content="#e9ede8"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">')
   .replace('</head>','<link rel="stylesheet" href="iphone.css"></head>')
-  .replace('<script src="ll4-boot.js">','<script src="bridge.js"></script><script src="ll4-boot.js">');
+  .replace('<script src="platform-adapter.js">','<script src="bridge.js"></script><script src="platform-adapter.js">');
 const types={'.css':'text/css','.js':'text/javascript','.png':'image/png','.webmanifest':'application/manifest+json','.woff2':'font/woff2','.svg':'image/svg+xml','.jpg':'image/jpeg','.json':'application/json'};
 async function serve(req,res){
   res.setHeader('Cache-Control','no-store');
   res.setHeader('Referrer-Policy','no-referrer');
   res.setHeader('X-Content-Type-Options','nosniff');
+  res.setHeader('X-Frame-Options','DENY');
+  res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
   res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'");
-  if(req.headers.host!==address+':8445'|| !req.url.startsWith(prefix)) return res.writeHead(404).end();
+  if(req.headers.host!==address+':8445'|| pairExpired() || !pairMatches(req.url)) return res.writeHead(404).end();
   const resource=req.url.slice(prefix.length).split('?')[0];
   if(resource.startsWith('api/'))return forward(req,res,resource.slice(4));
   if(req.method!=='GET')return res.writeHead(405).end();
@@ -98,7 +128,8 @@ async function serve(req,res){
   const type=types[path.extname(resource)];
   const local=['bridge.js','iphone.css','sw.js','manifest.webmanifest'].includes(resource);
   const file=resource==='icon.png'? path.join(assets,'../../res/mipmap-xxxhdpi/ic_launcher.png'):path.join(local?__dirname:assets,resource);
-  if(!type || !fs.existsSync(file))return res.writeHead(404).end();
+  const root = resource==='icon.png' ? path.resolve(assets,'../..') : (local ? __dirname : assets);
+  if(!type || !path.resolve(file).startsWith(root+path.sep) || !fs.existsSync(file))return res.writeHead(404).end();
   res.writeHead(200,{'Content-Type':type});
   fs.createReadStream(file).on('error',()=>res.destroy()).pipe(res);
 }

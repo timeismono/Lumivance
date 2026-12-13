@@ -1,7 +1,7 @@
-Lumivance 1.0.0-h01.3 (H01 internal candidate; PARTIAL)
+Lumivance 1.0.0-h01.4 (H01 internal candidate; PARTIAL)
 
-android.versionName=1.0.0-h01.3
-android.versionCode=71
+android.versionName=1.0.0-h01.4
+android.versionCode=72
 android.applicationId=com.lumivance.app
 android.minSdk=26
 android.targetSdk=35
@@ -17,5 +17,5 @@ paymentsEnabled=false
 publicRelease=NO_GO_PUBLIC
 clientServerPairing=owner LAN https://192.168.31.6:8443 / USB 127.0.0.1:3000 reverse to 3017 / server 1.0.0-rc.1 / API=/v1 / Bridge=u09-rc1
 
-android.debugApk=release/lumivance-1.0.0-h01.3/Lumivance-1.0.0-h01.3-ethernet.apk
+android.debugApk=release/lumivance-1.0.0-h01.4/Lumivance-1.0.0-h01.4-ethernet.apk
 android.debugApkSha256=3825717AE28DF5C6520C8C1E304370B7E1224F623437F65D07F22EA5120BFC0C

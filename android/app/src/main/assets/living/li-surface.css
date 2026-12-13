@@ -2,7 +2,7 @@
    No extra WebGL canvas or continuous RAF for navigation/card highlights. */
 .phone{--li-blur:12px;--li-opacity:.85;--li-radius:23px;--li-edge:rgba(255,255,255,.65);--li-light:rgba(181,223,199,.24)}
 .phone[data-theme="dark"],.phone[data-ll4-theme="night"]{--li-edge:rgba(211,235,218,.18);--li-light:rgba(181,223,199,.12)}
-.phone .nav{position:relative;background:var(--paper);background:color-mix(in srgb,var(--paper) calc(var(--li-opacity)*100%),transparent);backdrop-filter:blur(calc(var(--li-blur) + 10px)) saturate(1.5);border-top:1px solid var(--line);box-shadow:inset 0 1px var(--li-edge),0 -12px 30px #102c2808}
+.phone .nav{position:relative;background:var(--paper);background:color-mix(in srgb,var(--paper) calc(var(--li-opacity)*100%),transparent);-webkit-backdrop-filter:blur(calc(var(--li-blur) + 10px)) saturate(1.5);backdrop-filter:blur(calc(var(--li-blur) + 10px)) saturate(1.5);border-top:1px solid var(--line);box-shadow:inset 0 1px var(--li-edge),0 -12px 30px #102c2808}
 .phone .nav .li-nav-marker{position:absolute;left:0;top:9px;height:31px;width:50px;pointer-events:none;border-radius:18px;background:var(--soft);box-shadow:inset 0 1px var(--li-edge),0 2px 5px #102c2809}
 .phone .nav button{z-index:1}
 .phone .nav button.active .navico{background:transparent}
@@ -23,3 +23,8 @@
 @media(prefers-reduced-motion:reduce){.phone .q-tile{transition:none}.phone [data-li-pressed="1"]{transform:none!important}}
 .phone[data-motion="off"] .q-tile{transition:none}
 .phone[data-motion="off"] [data-li-pressed="1"]{transform:none!important}
+
+/* Safari/WebKit without backdrop-filter: opaque paper, never see-through text. */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+.phone .nav,.phone .modal{background:var(--paper)}
+}

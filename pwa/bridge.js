@@ -1,5 +1,7 @@
 (() => {
   'use strict';
+  window.__LUMI_PLATFORM_KIND__='iphone-pwa';
+  window.__LUMI_BROWSER_HOST__=true;
   const emit = event => window.__lumivanceOnHostEvent?.(event);
   const dirty = resource => emit({type:'projectionDirty',resource});
   let session, active;
@@ -118,6 +120,12 @@
       ['today','life','memory'].forEach(dirty);
     }else if(m.type==='openIdentity'){
       notice('当前使用这台 iPhone 专属的访客空间');
+    }else if(m.type==='logout' || m.type==='clearLocalData'){
+      session=null;
+      try{localStorage.clear();sessionStorage.clear();}catch{}
+      if(window.caches)caches.keys().then(keys=>keys.forEach(k=>caches.delete(k))).catch(()=>{});
+      await request('session/clear',{}).catch(()=>{});
+      notice('已清除这台 iPhone 的访客会话');
     }else if(m.type==='personalConfig' && m.action==='get'){
       return {ok:true,applied:null};
     }else{
@@ -173,9 +181,15 @@
   const viewport=window.visualViewport;
   function resize(){
     document.documentElement.style.setProperty('--visible-height',(viewport?.height||innerHeight)+'px');
+    document.documentElement.style.setProperty('--viewport-offset',(viewport?.offsetTop||0)+'px');
   }
   viewport?.addEventListener('resize',resize);
+  viewport?.addEventListener('scroll',resize);
   resize();
+  document.addEventListener('focusin',e=>{
+    if(e.target.matches?.('input,textarea,select'))
+      setTimeout(()=>e.target.scrollIntoView({block:'nearest'}),300);
+  });
   window.addEventListener('online',()=>['today','life','memory'].forEach(dirty));
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>notice('离线页未安装'));
 })();

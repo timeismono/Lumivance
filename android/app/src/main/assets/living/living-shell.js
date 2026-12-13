@@ -98,6 +98,12 @@
   var nextReply = 0;
 
   function post(payload, cb) {
+    var blocked = window.LumiPlatform && window.LumiPlatform.blockedCapabilityForMessage(payload);
+    if (blocked) {
+      toast(window.LumiPlatform.reason(blocked));
+      if (cb) cb({ ok: false, code: "NOT_IMPLEMENTED", capability: blocked });
+      return;
+    }
     var h = host();
     if (!h || typeof h.postMessage !== "function") {
       if (cb) cb({ type: "error", code: "host_unavailable" });

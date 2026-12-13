@@ -1,7 +1,11 @@
 html,body { overflow:hidden; overscroll-behavior:none; -webkit-text-size-adjust:100% }
-body .phone { height:var(--visible-height,100dvh); padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom) }
+body .phone { height:100vh; height:var(--visible-height,100dvh);
+  padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom);
+  padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right) }
 .phone input,.phone textarea,.phone .q-prompt textarea { font-size:16px }
 .iphone-notice {position:fixed;z-index:9999;bottom:calc(90px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);color:white;background:#173d35;border-radius:18px;padding:12px 18px;width:max-content;max-width:85vw}
+/* Platform Adapter truth: native-only entries are not offered on iPhone.
+   Kept as CSS belt-and-braces; platform-adapter.js also gates host messages. */
 .q-prompt [data-go="voice"],[data-u02="attach"],[data-u02="native-model-settings"],[data-u02="album-upload"],[data-go="phoneControl"],[data-go="voice"].q-navitem {display:none!important}
 .phone .q-composer {position:sticky;bottom:-22px;z-index:3}
 .phone .q-chatlog {overflow-wrap:anywhere}

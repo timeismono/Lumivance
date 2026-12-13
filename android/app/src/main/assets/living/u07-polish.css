@@ -64,6 +64,7 @@ body.u02-reduce,
 .phone .tile,
 .phone .prompt {
   border-radius: 20px;
+  -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
 }
 
