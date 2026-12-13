@@ -757,6 +757,7 @@
           (m.recovery ? '<button class="q-modelchip" data-u02="' + m.recovery + '">' + (m.recovery === 'connection-settings' ? '打开连接设置' : '检查模型服务') + '</button><small>诊断编号 ' + esc(m.diagnostic || '') + '</small>' : '') +
           (m.truncated && !m.streaming ? '<button class="q-modelchip" data-u02="continue-gen" style="margin-top:8px;min-height:48px">继续生成</button>' : '') +
           (m.studioProposal && m.studioProposal.ok && !m.studioProposal.done ? '<div class="q-card" style="margin-top:12px;padding:16px"><h3 style="margin:0 0 6px">创建私人模块「' + esc(m.studioProposal.displayName || "私人模块") + '」</h3><p class="q-sub" style="margin:0 0 12px">' + (m.studioProposal.checkinDays ? m.studioProposal.checkinDays + ' 天打卡计划 · 每日勾选 · 星星与连续天数自动统计。' : '确认后发布到生活页私人分类。') + '需要你确认后才会创建。</p><div style="display:flex;gap:8px"><button class="q-button" data-u02="studio-create-confirm" data-candidate="' + esc(m.studioProposal.candidateId) + '" data-module="' + esc(m.studioProposal.moduleId) + '" data-name="' + esc(m.studioProposal.displayName || "") + '" style="flex:1;min-height:52px">确认创建</button><button class="q-button secondary" data-u02="studio-create-reject" data-candidate="' + esc(m.studioProposal.candidateId) + '" style="min-height:52px">不用了</button></div></div>' : '') +
+          renderIntentBlocks(m) +
           (m.studioProposal && m.studioProposal.done ? '<p class="q-sub" style="margin-top:10px">私人模块已创建，到生活页「私人」分类打开。</p>' : '') +
           (m.uiPlan ? '<div class="uiplan-mount" data-uiplan-idx="' + idx + '"></div>' : "") + "</div>"
         );
@@ -1612,6 +1613,12 @@
             }
             toast("操作记录已清空");
           });
+        } else if (act === "intent-answer") {
+          if (el.disabled) return;
+          el.disabled = true;
+          var ans = el.getAttribute("data-answer") || "";
+          var ta2 = document.getElementById("chatbox");
+          if (ta2 && ans) { ta2.value = ans; sendChat(); }
         } else if (act === "studio-create-confirm") {
           post(
             {
@@ -2638,7 +2645,7 @@
     if (ta) ta.value = "";
     publishLumiTask("THINKING");
     safeRender(false);
-    post({ type: "assistantStream", text: text, requestId: requestId }, function (res) {
+    post({ type: "assistantStream", text: text, requestId: requestId, mode: (function(){try{return localStorage.getItem("lumiIntentMode")||"balanced"}catch(e){return "balanced"}})() }, function (res) {
       if (chatRequestId !== requestId) return;
       if (chatStreaming && res && (res.ok === false || res.type === "error")) {
         finishStreamError(res.message, res.code);
@@ -2694,7 +2701,37 @@
     if (typeof state === "undefined" || state.page === "assistant") safeRender(false);
   }
 
-  function finishStreamDone(reply, uiPlan, truncated, studioProposal) {
+  function renderIntentBlocks(m) {
+    var blocks = m.intent && m.intent.blocks;
+    if (!blocks || !blocks.length) return "";
+    return blocks.map(function (b) {
+      if (b.type === "CLARIFICATION" && b.question) {
+        var q = b.question;
+        return '<div class="q-card" style="margin-top:12px;padding:16px"><h3 style="margin:0 0 6px">' + esc(q.title) + '</h3>' +
+          (q.description ? '<p class="q-sub" style="margin:0 0 12px">' + esc(q.description) + '</p>' : '') +
+          (q.options || []).map(function (o) {
+            return '<button class="q-button secondary" data-u02="intent-answer" data-answer="' + esc(o.label) + '" style="display:block;width:100%;min-height:52px;margin-bottom:8px;text-align:left">' +
+              esc(o.label) + (o.recommended ? ' · 推荐' : '') + (o.description ? '<br><small>' + esc(o.description) + '</small>' : '') + '</button>';
+          }).join("") +
+          (q.allowSkip ? '<button class="q-button secondary" data-u02="intent-answer" data-answer="你来推荐" style="min-height:48px">跳过，你来推荐</button>' : '') + '</div>';
+      }
+      if (b.type === "MODULE_PROPOSAL" && b.proposal) {
+        var pr = b.proposal;
+        return '<div class="q-card" style="margin-top:12px;padding:16px"><h3 style="margin:0 0 6px">' + esc(pr.title) + '</h3>' +
+          '<p class="q-sub" style="margin:0 0 12px">' + esc(pr.positioning) + '</p>' +
+          (pr.features || []).map(function (f) {
+            return '<p style="margin:6px 0">' + (f.selected ? '✓ ' : '— ') + esc(f.label) +
+              (f.support === "unsupported" ? '（当前不支持）' : '') + '</p>';
+          }).join("") +
+          ((pr.limitations || []).length ? '<p class="q-sub">' + esc(pr.limitations.join('；')) + '</p>' : '') +
+          '<div style="display:flex;gap:8px;margin-top:12px"><button class="q-button" data-u02="intent-answer" data-answer="确认" style="flex:1;min-height:52px">确认方案</button>' +
+          '<button class="q-button secondary" data-u02="intent-answer" data-answer="取消" style="min-height:52px">取消</button></div></div>';
+      }
+      return "";
+    }).join("");
+  }
+
+  function finishStreamDone(reply, uiPlan, truncated, studioProposal, intent) {
     chatStreaming = false;
     chatPending = false;
     var msg = currentAssistantMsg();
@@ -2712,6 +2749,7 @@
       msg.truncated = !!truncated;
       if (truncated) msg.error = "回复已达长度上限或中途中断，已保留生成的内容。";
       if (studioProposal) msg.studioProposal = studioProposal;
+      if (intent) msg.intent = intent;
     }
     publishLumiTask("IDLE");
     if (typeof state === "undefined" || state.page === "assistant") safeRender(false);
@@ -2916,7 +2954,7 @@
         var mArt = currentAssistantMsg();
         if (mArt && hasRenderablePlan(evt.uiPlan)) mArt.uiPlan = evt.uiPlan;
       } else if (evt.phase === "done") {
-        finishStreamDone(evt.reply || null, evt.uiPlan || null, !!evt.truncated, evt.studioProposal || null);
+        finishStreamDone(evt.reply || null, evt.uiPlan || null, !!evt.truncated, evt.studioProposal || null, evt.intent || null);
       } else if (evt.phase === "cancelled") {
         chatStreaming = false;
         chatPending = false;

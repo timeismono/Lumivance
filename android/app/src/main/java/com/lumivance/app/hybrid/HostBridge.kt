@@ -1074,6 +1074,7 @@ class HostBridge(
                                     .put("reply", full)
                                     .put("truncated", data.optBoolean("truncated", false))
                                     .put("studioProposal", sanitizeStudioProposal(data.optJSONObject("studioProposal")))
+                                    .put("intent", data.optJSONObject("intent"))
                                     .put("uiPlan", plan),
                             )
                             onTerminal?.invoke(true, null)

@@ -36,6 +36,11 @@ class SendMessageDto {
   @IsString()
   @MaxLength(80)
   requestId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  mode?: string;
 }
 
 class RenameDto {
@@ -134,6 +139,7 @@ export class ChatController {
       spaceId: me.spaceId,
       content: body.content,
       model: body.model,
+      mode: body.mode as any,
     });
   }
 
@@ -170,6 +176,7 @@ export class ChatController {
         content: body.content,
         model: body.model,
         requestId: body.requestId,
+        mode: body.mode as any,
         signal: ac.signal,
       })) {
         const payload = {
@@ -184,7 +191,8 @@ export class ChatController {
       }
     } catch {
       res.write(`event: response.failed\ndata: ${JSON.stringify({
-        requestId: body.requestId, code: 'CHAT_PROCESSING_FAILED',
+        requestId: body.requestId,
+        mode: body.mode as any, code: 'CHAT_PROCESSING_FAILED',
         message: '本次对话未能完成，请检查历史记录后再重试。',
       })}\n\n`);
     } finally {

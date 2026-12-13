@@ -15,6 +15,10 @@ import { MemoryService } from '../memory/memory.service';
 import { StudioService } from '../studio/studio.service';
 import { detectStudioModuleIntent } from '../studio/studio.propose';
 import * as store from './chat.store';
+import { analyzeIntent, buildQuestion, clarificationBlocks, designSolution, proposalBlocks, wrapBlocks } from '../intent/intent-engine';
+import { capabilityPromptBlock } from '../intent/capability-catalog';
+import * as reqStore from '../intent/requirement.store';
+import type { ProactivityMode, ResponseBlock } from '../intent/intent.types';
 import { StreamSequencer } from './stream-events';
 
 const CONTEXT_MAX_MESSAGES = 64;
@@ -87,6 +91,7 @@ export class ChatService {
     spaceId: string;
     content: string;
     model?: string;
+    mode?: ProactivityMode;
   }) {
     const budget = usage.checkBudget(input.userId, input.spaceId);
     if (!budget.allowed) {
@@ -102,6 +107,15 @@ export class ChatService {
       content: input.content,
       source: 'user',
     });
+
+    const intentTurn = this.handleIntent(input);
+    if (intentTurn) {
+      const assistant = store.appendMessage(session.id, input.userId, input.spaceId, {
+        role: 'assistant', content: intentTurn.text, source: 'model',
+      });
+      return { sessionId: session.id, model: 'intent-engine', message: assistant,
+        studioProposal: intentTurn.studioProposal ?? null, intent: wrapBlocks(intentTurn.blocks) };
+    }
 
     const route = this.resolveModel(
       input.userId,
@@ -218,6 +232,7 @@ export class ChatService {
     model?: string;
     signal?: AbortSignal;
     requestId?: string;
+    mode?: ProactivityMode;
   }) {
     const requestId = input.requestId ?? randomUUID();
     const seq = new StreamSequencer(input.sessionId, requestId);
@@ -242,6 +257,20 @@ export class ChatService {
       source: 'user',
       requestId,
     });
+
+    const intentTurn = this.handleIntent(input);
+    if (intentTurn) {
+      yield seq.next('response.started', { model: 'intent-engine', source: 'h02' });
+      yield seq.next('response.text.delta', { text: intentTurn.text });
+      const assistant = store.appendMessage(session.id, input.userId, input.spaceId, {
+        role: 'assistant', content: intentTurn.text, source: 'model', requestId,
+      });
+      yield seq.next('response.completed', {
+        message: assistant, studioProposal: intentTurn.studioProposal ?? null,
+        intent: wrapBlocks(intentTurn.blocks), truncated: false,
+      });
+      return;
+    }
 
     const route = this.resolveModel(
       input.userId,
@@ -501,6 +530,53 @@ export class ChatService {
     }
   }
 
+  /** H02: clarification / proposal turns handled without a model call. */
+  private handleIntent(input: {sessionId:string;userId:string;spaceId:string;content:string;mode?:ProactivityMode}):
+    { text: string; blocks: ResponseBlock[]; studioProposal?: any } | null {
+    const mode = input.mode ?? 'balanced';
+    const text = input.content.trim();
+    const active = reqStore.activeTask(input.userId, input.spaceId, input.sessionId);
+    if (active) {
+      if (/^(取消|不用了|算了|停止)/.test(text)) {
+        active.state = 'CANCELLED'; reqStore.updateTask(active, 'cancelled');
+        return { text: '好，这个需求先取消了，随时可以重新开始。', blocks: [{type:'TEXT',text:'好，这个需求先取消了。',taskId:active.taskId,state:active.state}] };
+      }
+      const reject = text.match(/(?:不要|不需要|不用)([^，。；;]{2,12})/);
+      if (reject && active.proposal) {
+        active.rejected.push(reject[1]); active.state = 'REVISING';
+        active.proposal = designSolution(active); active.state = 'REVIEWING';
+        reqStore.updateTask(active, 'rejected_feature');
+        return { text: `好，去掉「${reject[1]}」，方案已更新。`, blocks: proposalBlocks(active) };
+      }
+      if (/^(确认|就这样|可以|好，就|采用)/.test(text) && active.proposal) {
+        active.state = 'CONFIRMED'; reqStore.updateTask(active, 'confirmed');
+        const studioProposal = this.maybeStudioProposal(input.spaceId,
+          `创建${active.proposal.title}模块 ${Object.values(active.answered).join(' ')} ${active.originalGoal}`);
+        active.state = 'HANDOFF'; reqStore.updateTask(active, 'studio_handoff');
+        return { text: '方案已确认，已交给 Studio 生成模块候选，发布前还会请你审批。',
+          blocks: [{type:'TEXT',text:'方案已确认，等待发布审批。',taskId:active.taskId,state:active.state}], studioProposal };
+      }
+      // Natural-language answer to the pending question.
+      const q = active.openQuestions.find((x) => x.status === 'pending');
+      if (q) { q.status = 'answered'; q.answer = text; active.answered[q.questionId] = text; }
+      active.confirmed.push(text); active.state = 'DESIGNING';
+      active.proposal = designSolution(active); active.state = 'REVIEWING';
+      reqStore.updateTask(active, 'answered');
+      return { text: '明白了，方案草案如下。', blocks: proposalBlocks(active) };
+    }
+    const analysis = analyzeIntent(text, mode);
+    if (!analysis.needsClarification) return null;
+    const task = reqStore.createTask({
+      userId: input.userId, spaceId: input.spaceId, conversationId: input.sessionId,
+      originalGoal: text, intents: analysis.intents, state: 'CLARIFYING',
+      explicit: analysis.explicit, inferred: analysis.inferred, suggestions: [],
+      confirmed: [], rejected: [], openQuestions: [], answered: {},
+    });
+    const question = buildQuestion(task, analysis.domain);
+    task.openQuestions.push(question); reqStore.updateTask(task, 'clarifying');
+    return { text: question.title, blocks: clarificationBlocks(task, question) };
+  }
+
   private resolveModel(
     userId: string,
     spaceId: string,
@@ -563,6 +639,7 @@ export class ChatService {
       content: m.content,
     }));
 
+    messages.unshift({ role: 'system', content: capabilityPromptBlock() });
     const mem = this.memoryService.context(spaceId);
     if (mem.enabled && mem.items.length > 0) {
       const block = mem.items

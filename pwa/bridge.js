@@ -82,7 +82,7 @@
     const timeout=setTimeout(()=>controller.abort(),240000);
     try {
       if(!session)session=(await request('chat/sessions',{title:text.slice(0,38)},signal)).id;
-      const response=await request('chat/sessions/'+session+'/messages/stream',{content:text,requestId},signal);
+      const response=await request('chat/sessions/'+session+'/messages/stream',{content:text,requestId,mode:m.mode},signal);
       const reader=response.body.getReader();
       const decoder=new TextDecoder();
       let buffer='',last=0;
@@ -101,7 +101,7 @@
           last=data.sequence||last;
           if(event==='response.text.delta')push({phase:'delta',delta:data.text});
           if(event==='response.completed'){
-            push({phase:'done',reply:data.message?.content,uiPlan:data.uiPlan,truncated:data.truncated});
+            push({phase:'done',reply:data.message?.content,uiPlan:data.uiPlan,truncated:data.truncated,studioProposal:data.studioProposal,intent:data.intent});
             return;
           }
           if(event==='response.failed'){push({phase:'error',code:data.code,message:data.code});return;}
