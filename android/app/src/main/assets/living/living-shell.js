@@ -709,7 +709,7 @@
     }).map(function (m) {
       var avail = m.availability === "available";
       var sub = (m.displayConfig && m.displayConfig.subtitle) || "";
-      var icon = { home: "home", wallet: "wallet", heart: "heart", family: "family", travel: "mountain" }[m.moduleId] || "grid";
+      var icon = { home: "home", wallet: "wallet", heart: "heart", family: "family", travel: "mountain", "travel-atlas": "mountain" }[m.moduleId] || "grid";
       return (
         '<button class="q-tile" data-u02="module" data-module="' + esc(m.moduleId) + '" data-available="' + (avail ? "1" : "0") +
         '"><span class="q-ico">' + ic(icon) + "</span><h3>" + esc(m.title) + "</h3><p>" + esc(sub) +

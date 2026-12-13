@@ -38,9 +38,18 @@
       }
       case 'life': case 'studio': {
         const {items}=await request('modules');
-        return {...result,modules:items.map(m=>({...m,moduleId:m.moduleId||m.id,
+        const modules=items.map(m=>({...m,moduleId:m.moduleId||m.id,
           title:m.manifest?.displayName||m.title||m.id,ownerScope:'user_module',
-          availability:m.status==='disabled'?'disabled':'available'}))};
+          availability:m.status==='disabled'?'disabled':'available'}));
+        // Travel Atlas is injected by the Android native projection
+        // (ShellProjections), never by the server modules API, so the PWA
+        // projection must add the same entry or the Life tile disappears.
+        if(!modules.some(m=>m.moduleId==='travel-atlas'))modules.push({
+          moduleId:'travel-atlas',title:'旅迹星球',icon:'travel-atlas',
+          availability:'available',version:'local-1',permissions:[],
+          ownerScope:'personal',route:'module:travel-atlas',
+          displayConfig:{category:'兴趣',subtitle:'在私人地球上收藏旅行照片'}});
+        return {...result,modules};
       }
       case 'me':return {...result,kind:'guest',auth:'GUEST',displayName:'iPhone 访客'};
       case 'experience':return {...result,...await request('experience/prefs')};
@@ -111,6 +120,21 @@
         return {ok:true,messages:data.messages.filter(x=>['user','assistant'].includes(x.role))
           .map(x=>({role:x.role,text:x.content,uiPlan:x.uiPlan,ok:true}))};
       }
+    }else if(m.type==='travelAtlas'){
+      // Atlas photos live only in Android local storage (no server atlas
+      // API); the globe itself is shared web code and opens here, with an
+      // honest empty state instead of pretending photos synced.
+      const store={get(k,d){try{return localStorage.getItem('lumi-atlas-'+k)??d}catch{return d}},
+        set(k,v){try{localStorage.setItem('lumi-atlas-'+k,v)}catch{}}};
+      if(m.action==='list')return {ok:true,rows:[],drafts:[],
+        pinned:store.get('pinned','0')==='1',quality:store.get('quality','Balanced'),
+        emptyNote:'旅行照片保存在 Android 本机，iPhone 版暂不能读取。请在 Android 版添加照片；这里可以查看地球。'};
+      if(m.action==='quality'){store.set('quality',String(m.value||'Balanced'));return {ok:true};}
+      if(m.action==='pin'){store.set('pinned',m.value?'1':'0');return {ok:true};}
+      if(m.action==='pick'||m.action==='pickFile')return {ok:false,code:'ATLAS_PHOTOS_ANDROID_ONLY',
+        message:'iPhone 版暂不能添加旅行照片，请在 Android 版添加。'};
+      return {ok:false,code:'ATLAS_READ_ONLY_IPHONE',
+        message:'iPhone 版旅迹星球为只读查看，照片管理请在 Android 版进行。'};
     }else if(m.type==='modules' && m.action==='records'){
       return {ok:true,...await request('modules/'+encodeURIComponent(m.moduleId)+'/records')};
     }else if(m.type==='modelCenter' && ['listProviders','route'].includes(m.action)){

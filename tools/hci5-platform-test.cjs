@@ -62,4 +62,14 @@ assert.ok(iphoneCss.includes('safe-area-inset-left') && iphoneCss.includes('100v
 const ps1 = read('pwa/iphone.ps1');
 assert.ok(ps1.includes("'revoke'") && /^[\x00-\x7f]*$/.test(ps1), 'revoke action, pure ASCII');
 
+// Travel Atlas must appear on iPhone Life: entry is native-injected on
+// Android, so the PWA bridge projection adds it and answers travelAtlas.
+assert.ok(bridge.includes("moduleId:'travel-atlas'") && bridge.includes('旅迹星球'),
+  'PWA life projection includes travel-atlas entry');
+assert.ok(bridge.includes("m.type==='travelAtlas'") && bridge.includes('emptyNote'),
+  'PWA bridge handles travelAtlas with honest empty state');
+assert.ok(bridge.includes('ATLAS_PHOTOS_ANDROID_ONLY'), 'photo add explains Android-only');
+const photos = read('android/app/src/main/assets/living/atlas/photos.js');
+assert.ok(photos.includes('emptyNote') && photos.includes('r.message'), 'atlas surfaces host note/message');
+
 console.log('hci5-platform-test: all assertions passed');

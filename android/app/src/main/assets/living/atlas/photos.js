@@ -17,9 +17,10 @@
     const res=await atlasRequest('list');
     if(!this.isConnected)return;
     if(!res?.ok){this.notice('无法读取当前空间的足迹。');return;}
-    this.rows=res.rows; this.drafts=res.drafts; this.pinned=res.pinned;
+    this.rows=res.rows; this.drafts=res.drafts; this.pinned=res.pinned; this.emptyNote=res.emptyNote||'';
     this.applyQuality(res.quality);
     this.update();
+    if(this.emptyNote && !this.rows.length)this.notice(this.emptyNote);
   };
   atlas.notice=function(msg){this.el('status').textContent=msg;};
   atlas.sheet=function(title,body=''){
@@ -34,11 +35,11 @@
       const d=this.sheet('添加旅行照片','<p>仅在本机读取所选照片的拍摄位置。确认后才会点亮地区。</p>');
       d.append(button('选择照片',async()=>{
         d.close();this.notice('等待系统选图并解析照片…');
-        if(!(await atlasRequest('pick')).ok)this.notice('未获得照片访问权限，请重试。');
+        const r=await atlasRequest('pick');if(!r.ok)this.notice(r.message||'未获得照片访问权限，请重试。');
       }));
       d.append(button('从文件选择原图',async()=>{
         d.close();this.notice('等待读取所选原图…');
-        if(!(await atlasRequest('pickFile')).ok)this.notice('未获得文件访问权限。');
+        const r=await atlasRequest('pickFile');if(!r.ok)this.notice(r.message||'未获得文件访问权限。');
       }));
     };
     this.el('settings').onclick=()=>this.settings();
