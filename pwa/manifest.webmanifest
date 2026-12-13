@@ -1,0 +1,11 @@
+{
+  "name":"Lumivance",
+  "short_name":"Lumivance",
+  "lang":"zh-CN",
+  "start_url":"./",
+  "scope":"./",
+  "display":"standalone",
+  "theme_color":"#e9ede8",
+  "background_color":"#e9ede8",
+  "icons":[{"src":"icon.png","sizes":"192x192","type":"image/png"}]
+}

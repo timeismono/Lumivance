@@ -1,0 +1,181 @@
+(() => {
+  'use strict';
+  const emit = event => window.__lumivanceOnHostEvent?.(event);
+  const dirty = resource => emit({type:'projectionDirty',resource});
+  let session, active;
+  function notice(message) {
+    const box = document.createElement('div');
+    box.className='iphone-notice';
+    box.setAttribute('role','status');
+    box.textContent=message;
+    document.body.append(box);
+    setTimeout(()=>box.remove(),3500);
+  }
+  async function request(route,body,signal,method=body?'POST':'GET'){
+    const res=await fetch('api/'+route,{method,signal,cache:'no-store',
+      headers:{'X-Lumi-Client':'iphone','Content-Type':'application/json'},
+      body:body?JSON.stringify(body):undefined});
+    if(!res.ok)throw Error(res.status===401?'session_expired':'connection_failed');
+    return route.endsWith('/stream')?res:res.json();
+  }
+  async function project(resource) {
+    const result={type:'projection',resource,ok:true};
+    switch(resource){
+      case 'today': {
+        const today=await request('life/today');
+        const now=new Date();
+        const hour=now.getHours();
+        return {...result,...today,authKind:'guest',displayName:'访客',
+          greeting:hour<6?'夜深了':hour<12?'早上好':hour<18?'下午好':'晚上好',
+          dateLabel:now.toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'})};
+      }
+      case 'memory': {
+        const [diary,settings]=await Promise.all([request('personal/diaries'),request('memory/settings')]);
+        const memory=settings.enabled?await request('memory'):null;
+        return {...result,diaries:diary.items,longTermEnabled:!!settings.enabled,longTerm:memory?.items||[]};
+      }
+      case 'life': case 'studio': {
+        const {items}=await request('modules');
+        return {...result,modules:items.map(m=>({...m,moduleId:m.moduleId||m.id,
+          title:m.manifest?.displayName||m.title||m.id,ownerScope:'user_module',
+          availability:m.status==='disabled'?'disabled':'available'}))};
+      }
+      case 'me':return {...result,kind:'guest',auth:'GUEST',displayName:'iPhone 访客'};
+      case 'experience':return {...result,...await request('experience/prefs')};
+      default:return {ok:false,code:'NOT_IMPLEMENTED'};
+    }
+  }
+  async function stream(message) {
+    const {requestId,text}=message;
+    const controller=new AbortController();
+    const {signal}=controller;
+    active={requestId,controller};
+    const push=payload=>emit({type:'assistantStream',requestId,...payload});
+    const timeout=setTimeout(()=>controller.abort(),240000);
+    try {
+      if(!session)session=(await request('chat/sessions',{title:text.slice(0,38)},signal)).id;
+      const response=await request('chat/sessions/'+session+'/messages/stream',{content:text,requestId},signal);
+      const reader=response.body.getReader();
+      const decoder=new TextDecoder();
+      let buffer='',last=0;
+      while(true){
+        const {value,done}=await reader.read();
+        buffer+=decoder.decode(value,{stream:!done});
+        const blocks=buffer.split(/\r?\n\r?\n/);
+        buffer=done?'':blocks.pop();
+        for(const block of blocks){
+          const event=block.match(/^event: *(.+)$/m)?.[1];
+          const raw=block.match(/^data: *(.+)$/m)?.[1];
+          if(!raw||!event)continue;
+          const data=JSON.parse(raw);
+          if(data.requestId!==requestId || (data.conversationId && data.conversationId!==session))continue;
+          if(data.sequence && data.sequence<=last)continue;
+          last=data.sequence||last;
+          if(event==='response.text.delta')push({phase:'delta',delta:data.text});
+          if(event==='response.completed'){
+            push({phase:'done',reply:data.message?.content,uiPlan:data.uiPlan,truncated:data.truncated});
+            return;
+          }
+          if(event==='response.failed'){push({phase:'error',code:data.code,message:data.code});return;}
+          if(event==='response.cancelled'){push({phase:'cancelled'});return;}
+        }
+        if(done)throw Error('STREAM_INTERRUPTED');
+      }
+    }catch(error){
+      if(signal.aborted && controller.stopped)push({phase:'cancelled'});
+      else push({phase:'error',code:signal.aborted?'MODEL_TIMEOUT':error.message==='STREAM_INTERRUPTED'?'STREAM_INTERRUPTED':'connection_failed'});
+    }finally{
+      clearTimeout(timeout);
+      if(active?.requestId===requestId)active=null;
+    }
+  }
+  async function handle(m){
+    if(m.type==='queryProjection')return project(m.resource);
+    if(m.type==='assistantStream'){
+      if(m.action==='cancel'){
+        if(active?.requestId===m.requestId){
+          active.controller.stopped=true;
+          active.controller.abort();
+          request('chat/requests/'+m.requestId+'/cancel',{}).catch(()=>{});
+        }
+      }else if(!active)void stream(m);
+      else return {ok:false,code:'REQUEST_IN_PROGRESS'};
+    }else if(m.type==='chatHistory'){
+      if(m.action==='list')return {ok:true,...await request('chat/sessions')};
+      if(m.action==='new')session=null;
+      if(m.action==='open'){
+        const data=await request('chat/sessions/'+m.id);
+        session=data.id;
+        return {ok:true,messages:data.messages.filter(x=>['user','assistant'].includes(x.role))
+          .map(x=>({role:x.role,text:x.content,uiPlan:x.uiPlan,ok:true}))};
+      }
+    }else if(m.type==='modules' && m.action==='records'){
+      return {ok:true,...await request('modules/'+encodeURIComponent(m.moduleId)+'/records')};
+    }else if(m.type==='modelCenter' && ['listProviders','route'].includes(m.action)){
+      return {ok:true,data:await request('ai/center/'+(m.action==='route'?'route':'providers'))};
+    }else if(m.type==='openConnectionSettings'){
+      await request('life/today');notice('已连接 · 私人访客空间');
+      ['today','life','memory'].forEach(dirty);
+    }else if(m.type==='openIdentity'){
+      notice('当前使用这台 iPhone 专属的访客空间');
+    }else if(m.type==='personalConfig' && m.action==='get'){
+      return {ok:true,applied:null};
+    }else{
+      if(!['page','pageChanged','navigation','ready','uiReady','phoneCallSettings','phoneControl','audioDiag'].includes(m.type)
+        && ['capabilityIntent','openModelSettings','pickAttachment','voiceSession','album','modules','studio','personalConfig'].includes(m.type))
+        notice('该操作暂未接入 iPhone 版');
+      return {ok:false,code:'NOT_IMPLEMENTED'};
+    }
+    return {ok:true};
+  }
+  window.LumivanceHost={
+    async postMessage(raw){
+      const m=JSON.parse(raw);
+      let result;
+      try{result=await handle(m);}catch{
+        result={ok:false,code:'connection_failed'};
+        if(m.type!=='queryProjection')notice('连接失败，请检查 Wi-Fi 和电脑服务');
+      }
+      if(m.replyId)this.onmessage?.({data:JSON.stringify({...result,replyId:m.replyId})});
+    }
+  };
+  // User-entered records only. AI suggestions never invoke these routes.
+  document.addEventListener('click',async e=>{
+    const button=e.target.closest('button');
+    if(!button)return;
+    const action=button.dataset.u02;
+    if(button.dataset.go==='voice'){
+      e.stopImmediatePropagation();
+      window.goTo('assistant');
+      return;
+    }
+    if(!['todo-add','todo-toggle','diary-new','uiplan-action'].includes(action))return;
+    e.stopImmediatePropagation();
+    if(action==='uiplan-action'){notice('此版本仅展示建议，请在生活页手动确认添加');return;}
+    button.disabled=true;
+    try{
+      if(action==='todo-add'){
+        const title=prompt('新待办标题')?.trim();
+        if(!title)return;
+        await request('life/todos',{title});
+      }else if(action==='diary-new'){
+        const body=prompt('今天想记下什么？')?.trim();
+        if(!body)return;
+        await request('personal/diaries',{title:body.slice(0,24),body});
+      }else{
+        const id=button.closest('[data-todo-id]').dataset.todoId;
+        await request('life/todos/'+id,{done:!button.classList.contains('on')},undefined,'PATCH');
+      }
+      dirty('today');dirty('memory');notice('已保存');
+    }catch{notice('保存结果未确认，请刷新后检查');}
+    finally{button.disabled=false;}
+  },true);
+  const viewport=window.visualViewport;
+  function resize(){
+    document.documentElement.style.setProperty('--visible-height',(viewport?.height||innerHeight)+'px');
+  }
+  viewport?.addEventListener('resize',resize);
+  resize();
+  window.addEventListener('online',()=>['today','life','memory'].forEach(dirty));
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>notice('离线页未安装'));
+})();
