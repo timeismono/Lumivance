@@ -20,3 +20,5 @@ h01.1 配对使用同台 MuMu 的新访客空间，20/20 条非空，早期与�
 h01.2 对应 63d534a。服务端等待响应头和正文分片均有超时限制。客户端保留已有正文和合法卡片，拒绝未知组件充当有效回复。Android Debug 构建及单测通过，[设备 APK 摘要](evidence/h012-installed.sha256)与交付包一致。[服务端全量结果](evidence/h012-jest.txt)为 37 套 125 项通过，使用 --forceExit，异步句柄问题仍待定位。
 
 临时 MuMu 用户 12 的三轮真实请求均得到非空正文，家庭活动回答含卡片，第三轮正确复述暗号。[逐轮结果](evidence/h012-verification.json) · [截图](evidence/h012-family.png)。此前的 20 轮及录屏属于 h01.1 阶段。复测后已恢复用户 0，移除测试映射并停止临时服务。
+
+[H01-FINAL 同包独立回归与最新门禁](final/REPORT.md)

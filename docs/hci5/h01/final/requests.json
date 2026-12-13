@@ -1,0 +1,292 @@
+[
+  {
+    "id": "25304464-3690-4b26-954a-a27b7205fe26",
+    "mode": "live",
+    "terminal": "response.completed",
+    "code": null,
+    "chars": 882,
+    "partial": false,
+    "firstDeltaMs": 5403,
+    "elapsedMs": 9431
+  },
+  {
+    "id": "7fc477a1-c725-4447-b830-2acb9f93ff02",
+    "mode": "live",
+    "terminal": "response.completed",
+    "code": null,
+    "chars": 2,
+    "partial": false,
+    "firstDeltaMs": 1125,
+    "elapsedMs": 1329
+  },
+  {
+    "id": "d4893804-d7f7-48f0-87f9-1e21b44bee4a",
+    "mode": "live",
+    "terminal": "response.completed",
+    "code": null,
+    "chars": 29,
+    "partial": false,
+    "firstDeltaMs": 1078,
+    "elapsedMs": 1293
+  },
+  {
+    "id": "31fb2aff-c7c6-44fc-bd9b-8d1b2db10007",
+    "mode": "live",
+    "terminal": "response.completed",
+    "code": null,
+    "chars": 1751,
+    "partial": false,
+    "firstDeltaMs": 6657,
+    "elapsedMs": 14092
+  },
+  {
+    "id": "5e3ee4ac-862b-45c4-a656-ac0d6ac8b9cb",
+    "mode": "live",
+    "terminal": "response.completed",
+    "code": null,
+    "chars": 1288,
+    "partial": false,
+    "firstDeltaMs": 2537,
+    "elapsedMs": 4943
+  },
+  {
+    "id": "02046c33-d26f-47af-b060-a2dd4b0709ef",
+    "mode": "live",
+    "terminal": "response.completed",
+    "code": null,
+    "chars": 454,
+    "partial": false,
+    "firstDeltaMs": 4116,
+    "elapsedMs": 4715
+  },
+  {
+    "id": "ca4db374-a8f2-4d33-acd9-209fe3c289eb",
+    "mode": "live",
+    "terminal": "response.completed",
+    "code": null,
+    "chars": 439,
+    "partial": false,
+    "firstDeltaMs": 4207,
+    "elapsedMs": 6717
+  },
+  {
+    "id": "212298f2-53bf-4c85-9a19-bd01ecbcace0",
+    "mode": "live",
+    "terminal": "response.completed",
+    "code": null,
+    "chars": 66,
+    "partial": false,
+    "firstDeltaMs": 1230,
+    "elapsedMs": 1408
+  },
+  {
+    "id": "4cc8ecde-153b-41a4-978e-1d02a61441e1",
+    "mode": "live",
+    "terminal": "response.completed",
+    "code": null,
+    "chars": 121,
+    "partial": false,
+    "firstDeltaMs": 2130,
+    "elapsedMs": 2325
+  },
+  {
+    "id": "d7ddaba4-566b-4bf2-b979-7e0b553f946a",
+    "mode": "live",
+    "terminal": "response.completed",
+    "code": null,
+    "chars": 73,
+    "partial": false,
+    "firstDeltaMs": 1484,
+    "elapsedMs": 1682
+  },
+  {
+    "id": "82a8313a-799f-4e89-87c5-806e82694b58",
+    "mode": "live",
+    "terminal": "response.completed",
+    "code": null,
+    "chars": 67,
+    "partial": false,
+    "firstDeltaMs": 1126,
+    "elapsedMs": 1327
+  },
+  {
+    "id": "394c8281-947a-4522-9774-f3f36eabff6d",
+    "mode": "live",
+    "terminal": "response.completed",
+    "code": null,
+    "chars": 1635,
+    "partial": false,
+    "firstDeltaMs": 6744,
+    "elapsedMs": 14162
+  },
+  {
+    "id": "b8ba547a-0ec8-491c-845d-c8e236ffcf20",
+    "mode": "live",
+    "terminal": "response.completed",
+    "code": null,
+    "chars": 193,
+    "partial": false,
+    "firstDeltaMs": 2799,
+    "elapsedMs": 3100
+  },
+  {
+    "id": "b85ec7d3-3340-4e7f-a14e-60ad0df14010",
+    "mode": "live",
+    "terminal": "response.completed",
+    "code": null,
+    "chars": 541,
+    "partial": false,
+    "firstDeltaMs": 4210,
+    "elapsedMs": 5308
+  },
+  {
+    "id": "7a8376a9-22cb-45d7-86b2-81f2b2dc609f",
+    "mode": "live",
+    "terminal": "response.completed",
+    "code": null,
+    "chars": 353,
+    "partial": false,
+    "firstDeltaMs": 5413,
+    "elapsedMs": 6522
+  },
+  {
+    "id": "70159017-1ae6-4f1f-b6bf-ad9458b89936",
+    "mode": "live",
+    "terminal": "response.completed",
+    "code": null,
+    "chars": 484,
+    "partial": false,
+    "firstDeltaMs": 2052,
+    "elapsedMs": 3165
+  },
+  {
+    "id": "f5ff63b5-e7b9-4eb8-a0db-2d94a885c941",
+    "mode": "live",
+    "terminal": "response.completed",
+    "code": null,
+    "chars": 369,
+    "partial": false,
+    "firstDeltaMs": 2512,
+    "elapsedMs": 3797
+  },
+  {
+    "id": "d62aa2f3-ede7-44b9-bb1a-03f788bbd1ee",
+    "mode": "live",
+    "terminal": "response.completed",
+    "code": null,
+    "chars": 171,
+    "partial": false,
+    "firstDeltaMs": 1921,
+    "elapsedMs": 2124
+  },
+  {
+    "id": "64d9271c-0d2c-453c-ba2f-cf7671f0f6aa",
+    "mode": "live",
+    "terminal": "response.completed",
+    "code": null,
+    "chars": 26,
+    "partial": false,
+    "firstDeltaMs": 1631,
+    "elapsedMs": 1807
+  },
+  {
+    "id": "264a81c2-3b74-46fb-8811-82429d77ce22",
+    "mode": "live",
+    "terminal": "response.completed",
+    "code": null,
+    "chars": 29,
+    "partial": false,
+    "firstDeltaMs": 1121,
+    "elapsedMs": 1316
+  },
+  {
+    "id": "0d38020f-fdb5-484d-be3f-f01c525de418",
+    "mode": "timeout",
+    "terminal": "response.failed",
+    "code": "MODEL_TIMEOUT",
+    "chars": null,
+    "partial": null,
+    "firstDeltaMs": null,
+    "elapsedMs": 9
+  },
+  {
+    "id": "d2c909f0-9eec-4e8d-ab45-893e7c26c4ac",
+    "mode": "401",
+    "terminal": "response.failed",
+    "code": "MODEL_AUTH_FAILED",
+    "chars": null,
+    "partial": null,
+    "firstDeltaMs": null,
+    "elapsedMs": 11
+  },
+  {
+    "id": "602eb54d-ca27-47e0-aa97-baa889448ad5",
+    "mode": "402",
+    "terminal": "response.failed",
+    "code": "MODEL_QUOTA_EXCEEDED",
+    "chars": null,
+    "partial": null,
+    "firstDeltaMs": null,
+    "elapsedMs": 9
+  },
+  {
+    "id": "9e063e0e-4fb7-4fd6-b5f9-3e425dbce51f",
+    "mode": "break",
+    "terminal": "response.completed",
+    "code": null,
+    "chars": 10,
+    "partial": true,
+    "firstDeltaMs": 9,
+    "elapsedMs": 13
+  },
+  {
+    "id": "0af92fce-711f-46ee-9a68-2b746e534ccf",
+    "mode": "live",
+    "terminal": "response.completed",
+    "code": null,
+    "chars": 2,
+    "partial": false,
+    "firstDeltaMs": 1018,
+    "elapsedMs": 1230
+  },
+  {
+    "id": "e7d197eb-2856-4d1e-bf0c-5558e84dda9e",
+    "mode": "live",
+    "terminal": "response.completed",
+    "code": null,
+    "chars": 1861,
+    "partial": false,
+    "firstDeltaMs": 8471,
+    "elapsedMs": 15617
+  },
+  {
+    "id": "1256a619-fa12-45a1-a20e-638072fce908",
+    "mode": "live",
+    "terminal": "response.cancelled",
+    "code": null,
+    "chars": null,
+    "partial": null,
+    "firstDeltaMs": null,
+    "elapsedMs": 1301
+  },
+  {
+    "id": "9aee768d-2b90-4f5d-b4a6-39b8b876bdb3",
+    "mode": "live",
+    "terminal": "response.completed",
+    "code": null,
+    "chars": 1788,
+    "partial": false,
+    "firstDeltaMs": 4841,
+    "elapsedMs": 9095
+  },
+  {
+    "id": "a2c52349-afdf-4a0f-bff2-893feeb7f429",
+    "mode": "live",
+    "terminal": "response.completed",
+    "code": null,
+    "chars": 2,
+    "partial": false,
+    "firstDeltaMs": 1084,
+    "elapsedMs": 1265
+  }
+]

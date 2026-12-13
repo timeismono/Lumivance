@@ -5,7 +5,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const root = path.resolve(__dirname, '..');
 const dotenv = require(path.join(root, 'server/node_modules/dotenv'));
-const envPath = path.join(root, 'server/.env');
+const envPath = process.argv[2] ? path.resolve(process.argv[2]) : path.join(root, 'server/.env');
 const supplied = fs.existsSync(envPath) ? dotenv.parse(fs.readFileSync(envPath)) : {};
 const allowed = (supplied.LUMIVANCE_AI_MODELS || '').split(',').map(s => s.trim()).find(s => /^MiniMax/i.test(s));
 for (const name of Object.keys(process.env)) {
