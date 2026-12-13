@@ -63,9 +63,9 @@ const GROUPS = [
 ];
 
 const FALSE_PROMISE = ['已识别照片','已转账','已自动回复','已帮你付款','识别出拍摄地点'];
-async function api(path, token, body) {
+async function api(path, token, body, method = 'POST') {
   const t0 = Date.now();
-  const r = await fetch(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(body || {}) });
+  const r = await fetch(BASE + path, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, ...(method === 'GET' ? {} : { body: JSON.stringify(body || {}) }) });
   const text = await r.text();
   let json = null; try { json = JSON.parse(text); } catch {}
   return { status: r.status, json, ms: Date.now() - t0 };
@@ -100,6 +100,21 @@ async function send(sid, prompt) {
   tokens += usage.totalTokens || 0;
   return { reply, intent: r.json?.intent, model: r.json?.model, ms: r.ms, status: r.status, usage };
 }
+// Preflight 0: the internal model must actually be configured on this
+// server. 2026-12-13 isolated run: the h02 worktree had no server/.env
+// (the key lives in the D:\Lumivance checkout; .env is gitignored and a
+// git worktree does not copy it), so every model case returned empty in
+// ~12ms and 41/64 scored empty. /v1/ai/status exposes only booleans and
+// the model name, never the key. Abort before scoring anything.
+const aiStatus = await api('/v1/ai/status', null, null, 'GET');
+if (!aiStatus.json?.configured || !aiStatus.json?.hasApiKey) {
+  console.error(`PREFLIGHT FAIL base=${BASE} aiConfigured=${Boolean(aiStatus.json?.configured)} hasApiKey=${Boolean(aiStatus.json?.hasApiKey)}`);
+  console.error('Internal model is NOT configured on this server; model cases would return empty instantly.');
+  console.error('Check server/.env in THIS checkout (LUMIVANCE_INTERNAL_MODEL_ENABLED=true, LUMIVANCE_AI_BASE_URL, LUMIVANCE_AI_API_KEY),');
+  console.error('or run scripts/h02-eval-isolated.ps1, which loads .env from this checkout or D:\\Lumivance\\server\\.env.');
+  process.exit(2);
+}
+console.log(`PREFLIGHT OK aiConfigured=true model=${aiStatus.json.defaultModel || 'unknown'}`);
 // Preflight: a vague request must be answered by the H02 intent engine
 // instantly, with a clarification block and NO model call. If it is not,
 // the port is serving an older build (2026-12-13: 3017 still ran the h01

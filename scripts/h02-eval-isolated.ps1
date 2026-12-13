@@ -5,12 +5,74 @@
 # its own port (default 3018) with its own data dir under server/.local,
 # runs the eval (which preflights that the intent engine answers), then
 # stops only the process it started. 3017 is never touched.
-# The AI key stays in server/.env; this script never reads or prints it.
-param([int]$Port = 3018)
+# The AI key stays in a server/.env file; this script loads it into the
+# child process environment only and never prints or copies values.
+param([int]$Port = 3018, [string]$EnvFile = "")
 $ErrorActionPreference = "Stop"
 $Root = Split-Path $PSScriptRoot -Parent
 $Server = Join-Path $Root "server"
 Set-Location $Root
+
+# Model config must be loaded explicitly. main.ts reads ../.env relative
+# to dist, i.e. THIS checkout's server/.env -- but .env is gitignored, so
+# a git worktree (owner: .codex\worktrees\h01) does not have one; the key
+# lives in the D:\Lumivance checkout. 2026-12-13 isolated run therefore
+# started unconfigured and 41/64 cases returned empty in ~12ms. Load the
+# first complete .env (this checkout, then D:\Lumivance) into the process
+# environment; dotenv does not override existing vars, so these win.
+# Values are never printed; only key names appear in messages.
+function Get-EnvMap([string]$Path) {
+  $map = @{}
+  if (-not (Test-Path $Path)) { return $map }
+  foreach ($line in Get-Content $Path) {
+    $t = $line.Trim()
+    if (-not $t -or $t.StartsWith("#")) { continue }
+    $i = $t.IndexOf("=")
+    if ($i -lt 1) { continue }
+    $k = $t.Substring(0, $i).Trim()
+    $v = $t.Substring($i + 1).Trim().Trim('"').Trim("'")
+    if ($k) { $map[$k] = $v }
+  }
+  return $map
+}
+$RequiredKeys = @("LUMIVANCE_INTERNAL_MODEL_ENABLED", "LUMIVANCE_AI_BASE_URL", "LUMIVANCE_AI_API_KEY")
+function Get-MissingKeys($Map) {
+  $missing = @()
+  foreach ($k in $RequiredKeys) {
+    if (-not $Map.ContainsKey($k) -or -not $Map[$k]) { $missing += $k }
+  }
+  if ($Map["LUMIVANCE_INTERNAL_MODEL_ENABLED"] -ne "true") {
+    if ($missing -notcontains "LUMIVANCE_INTERNAL_MODEL_ENABLED") {
+      $missing += "LUMIVANCE_INTERNAL_MODEL_ENABLED (must be true)"
+    }
+  }
+  return $missing
+}
+$EnvCandidates = @()
+if ($EnvFile) { $EnvCandidates += $EnvFile }
+$EnvCandidates += "server\.env"
+$EnvCandidates += "D:\Lumivance\server\.env"
+$EnvMap = $null; $EnvSource = $null; $BestMissing = $null
+foreach ($cand in $EnvCandidates) {
+  $map = Get-EnvMap $cand
+  if ($map.Count -eq 0) { continue }
+  $missing = Get-MissingKeys $map
+  if ($missing.Count -eq 0) { $EnvMap = $map; $EnvSource = $cand; break }
+  if ($null -eq $BestMissing) { $BestMissing = $missing; $EnvSource = $cand }
+}
+if ($null -eq $EnvMap) {
+  Write-Host "PREFLIGHT FAIL: no complete model config found. Checked: $($EnvCandidates -join ', ')"
+  if ($BestMissing) { Write-Host "Closest file $EnvSource is missing: $($BestMissing -join ', ')" }
+  Write-Host "Fix: run scripts\set-ai-key.ps1 in this checkout, or pass -EnvFile <path to a complete server\.env>."
+  Write-Host "Not starting the server; an unconfigured run only produces empty replies."
+  exit 1
+}
+Write-Host "Model config loaded from $EnvSource (values not printed)."
+$SavedEnv = @{}
+foreach ($k in $EnvMap.Keys) {
+  $SavedEnv[$k] = [Environment]::GetEnvironmentVariable($k, "Process")
+  [Environment]::SetEnvironmentVariable($k, $EnvMap[$k], "Process")
+}
 
 $busy = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
 if ($busy) {
@@ -73,9 +135,10 @@ $env:LUMIVANCE_DATA_DIR = "data"
 $proc = $null
 try {
   # WorkingDirectory is the isolated run dir, so file stores land in
-  # .local\h02-eval-run\data, not in the live server\data. server\.env is
-  # still found: main.ts loads it relative to dist, not the cwd. The PORT
-  # set above wins over .env because dotenv does not override the process.
+  # .local\h02-eval-run\data, not in the live server\data. Model config
+  # comes from the .env loaded into the process environment above (this
+  # checkout may have no server\.env at all); PORT set above also wins
+  # because dotenv does not override existing process variables.
   $proc = Start-Process -FilePath "node" -ArgumentList "..\..\dist\main.js" `
     -WorkingDirectory $RunDir -PassThru -WindowStyle Hidden `
     -RedirectStandardOutput $OutLog -RedirectStandardError $ErrLog
@@ -109,4 +172,7 @@ try {
   }
   $env:PORT = $oldPort
   $env:LUMIVANCE_DATA_DIR = $oldData
+  foreach ($k in $SavedEnv.Keys) {
+    [Environment]::SetEnvironmentVariable($k, $SavedEnv[$k], "Process")
+  }
 }
