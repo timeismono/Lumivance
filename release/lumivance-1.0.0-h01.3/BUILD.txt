@@ -1,0 +1,11 @@
+Source d76c7f75499be0cec92c70a67ede65ca6bfb9bcb
+Debug 1.0.0-h01.3 / 71 / com.lumivance.app
+JDK 17 / Gradle 8.11.1 / compileSdk 35
+Server 1.0.0-rc.1 / API v1 / Bridge u09-rc1
+ethernet = https://192.168.31.6:8443 (owner phone 192.168.31.153)
+wifi = https://192.168.150.222:8443 (alternate subnet only)
+usb = http://127.0.0.1:3000 (ADB reverse tcp:3000 tcp:3017)
+LAN builds use -PlumivanceApiBase=<origin> and -PownerTrustResources=<local owner res directory>.
+TLS certificate expires 2027-03-13T05:22:36Z. No signing or TLS private keys in delivery directory.
+paymentsEnabled=false
+PUBLIC_RELEASE_GATE=NO_GO_PUBLIC

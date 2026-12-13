@@ -1,0 +1,4 @@
+PASS invalid card and whitespace completion retain visible delta
+PASS stale completion ignored and unknown-only card rejected
+PASS sticky stop across landscape, compressed viewport, large type and late cancellation
+PASS earlier valid card survives invalid final plan

@@ -1,0 +1,12 @@
+[Nest] 16536  - 2026/12/13 13:27:11     LOG [ChatService] provider_attempt requestId=3a7c838f-74d6-4b54-8265-5de126b81ff3 attemptId=ed61749c-1f70-47cb-bcfb-7de360f6cc76 ordinal=1 kind=stream
+[Nest] 16536  - 2026/12/13 13:27:11     LOG [ChatService] provider_attempt requestId=9175ca37-67b4-4187-8e87-a0c9b5976e78 attemptId=29cc0399-9059-4cdb-8795-f4f3084e3f38 ordinal=1 kind=stream
+[Nest] 16536  - 2026/12/13 13:27:11     LOG [ChatService] provider_attempt requestId=2959d8e8-09ed-4394-86ef-0ad99e8e4f19 attemptId=2739c328-c5d3-483c-85b8-af2990acacad ordinal=1 kind=stream
+PASS simultaneous streams, ownership checks, immediate cancellation and resend
+[Nest] 16536  - 2026/12/13 13:27:11     LOG [ChatService] provider_attempt requestId=543ce4ed-66f4-4e36-9b6e-e740caec8bc4 attemptId=1dc75a90-a812-47da-8199-76953f98f4c8 ordinal=1 kind=stream
+[Nest] 16536  - 2026/12/13 13:27:11    WARN [ChatService] empty_reply category=no_text_frames model=mock retry=non_stream
+[Nest] 16536  - 2026/12/13 13:27:11     LOG [ChatService] provider_attempt requestId=543ce4ed-66f4-4e36-9b6e-e740caec8bc4 attemptId=d9754a62-4b00-49c3-895c-73db15d7660d ordinal=2 kind=non_stream_recovery
+[Nest] 16536  - 2026/12/13 13:27:11     LOG [ChatService] provider_attempt requestId=186185cc-b617-4c20-bb49-20fc82bef99f attemptId=f3c54e99-9e9b-43cb-84f6-fa6e1e0e5a27 ordinal=1 kind=stream
+[Nest] 16536  - 2026/12/13 13:27:11    WARN [ChatService] truncated_reply category=length_continue model=mock chars=8
+[Nest] 16536  - 2026/12/13 13:27:11     LOG [ChatService] provider_attempt requestId=186185cc-b617-4c20-bb49-20fc82bef99f attemptId=25147a06-90b7-4ee1-9a50-27003e4ed4ac ordinal=2 kind=continue
+PASS fallback and continuation
+PASS dropped HTTP response after schedule write, approved retry reused result, one record

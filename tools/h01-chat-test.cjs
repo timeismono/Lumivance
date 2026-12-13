@@ -11,9 +11,13 @@ const { pathToFileURL } = require('node:url');
     page.on('pageerror', error => errors.push(error.message));
     await page.addInitScript(() => {
       window.sent = [];
+      window.cancelled = [];
       window.LumivanceHost = { postMessage(raw) {
         const message = JSON.parse(raw);
-        if (message.type === 'assistantStream') window.sent.push(message.requestId);
+        if (message.type === 'assistantStream') {
+          if (message.action === 'cancel') window.cancelled.push(message.requestId);
+          else window.sent.push(message.requestId);
+        }
         const reply = { ok: true, replyId: message.replyId };
         if (message.type === 'queryProjection') {
           Object.assign(reply, { type: 'projection', resource: message.resource, todos: [], schedules: [], suggestions: [] });
@@ -68,6 +72,7 @@ const { pathToFileURL } = require('node:url');
       assert.ok(visible, 'stop reachable at ' + width + 'x' + height);
     }
     await page.locator('.q-stream-stop').click();
+    assert.deepEqual(await page.evaluate(() => window.cancelled), [active]);
     await emit({ phase: 'cancelled', requestId: active });
     await emit({ phase: 'delta', requestId: active, delta: 'LATE_CANCEL' });
     assert.doesNotMatch(await log.innerText(), /LATE_CANCEL/);
