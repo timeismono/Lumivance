@@ -1615,7 +1615,9 @@
           });
         } else if (act === "intent-answer") {
           if (el.disabled) return;
-          el.disabled = true;
+          var card = el.closest ? el.closest(".q-card") : null;
+          if (card) card.querySelectorAll('[data-u02="intent-answer"]').forEach(function (b) { b.disabled = true; b.style.opacity = b === el ? "1" : ".45"; });
+          el.disabled = true; el.textContent = "✓ " + el.textContent;
           var ans = el.getAttribute("data-answer") || "";
           var ta2 = document.getElementById("chatbox");
           if (ta2 && ans) { ta2.value = ans; sendChat(); }
@@ -2723,7 +2725,10 @@
             return '<p style="margin:6px 0">' + (f.selected ? '✓ ' : '— ') + esc(f.label) +
               (f.support === "unsupported" ? '（当前不支持）' : '') + '</p>';
           }).join("") +
-          ((pr.limitations || []).length ? '<p class="q-sub">' + esc(pr.limitations.join('；')) + '</p>' : '') +
+          (pr.purpose ? '<p style="margin:8px 0">' + esc(pr.purpose) + '</p>' : '') +
+          ((pr.coreOps || []).length ? '<p class="q-sub">核心操作：' + esc(pr.coreOps.join(' · ')) + '</p>' : '') +
+          ((pr.pages || []).length ? '<p class="q-sub">页面：' + esc(pr.pages.join(' · ')) + '</p>' : '') +
+          ((pr.limitations || []).length ? '<p class="q-sub">限制：' + esc(pr.limitations.join('；')) + '</p>' : '') +
           '<div style="display:flex;gap:8px;margin-top:12px"><button class="q-button" data-u02="intent-answer" data-answer="确认" style="flex:1;min-height:52px">确认方案</button>' +
           '<button class="q-button secondary" data-u02="intent-answer" data-answer="取消" style="min-height:52px">取消</button></div></div>';
       }

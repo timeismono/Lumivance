@@ -53,8 +53,8 @@ describe('H02 intent engine behavior eval (automated, no real model)', () => {
     expect(a.needsClarification).toBe(false);
   });
   it('capability catalog honest: image unavailable, payment unavailable', () => {
-    expect(PLATFORM_CAPABILITIES.find((c) => c.id === 'image.understand')?.status).toBe('unavailable');
-    expect(capabilityPromptBlock()).toContain('禁止承诺 unavailable');
+    expect(PLATFORM_CAPABILITIES.find((c) => c.id === 'image.understand')?.status).toBe('BLOCKED');
+    expect(capabilityPromptBlock()).toContain('禁止承诺 UNSUPPORTED/BLOCKED');
   });
   it('question protocol fields', () => {
     const task: any = { taskId: 't1', conversationId: 'c1', originalGoal: '健身模块', answered: {}, rejected: [] };
@@ -67,6 +67,18 @@ describe('H02 intent engine behavior eval (automated, no real model)', () => {
     const p = designSolution(task);
     expect(p.features.find((f) => f.id === 'ai-photo')?.support).toBe('unsupported');
     expect(p.features.find((f) => f.id === 'budget')?.selected).toBe(false);
+  });
+  it('stranger vague module requests clarify generically, no dedicated template', () => {
+    for (const t of ['帮我做一个茶叶管理模块','帮我做一个冰箱库存模块','帮我做一个收藏品模块','帮我做一个租房记录模块'])
+      expect(analyzeIntent(t).needsClarification).toBe(true);
+  });
+  it('explicit stranger request does not over-ask', () => {
+    expect(analyzeIntent('创建一个茶叶品鉴日志模块，每天记录一次').needsClarification).toBe(false);
+  });
+  it('proposal carries purpose/ops/data/logic/limitations', () => {
+    const p = designSolution({ originalGoal: '旅游足迹模块', answered: { q: '地球足迹' }, rejected: [] } as any);
+    expect(p.purpose).toBeTruthy(); expect(p.coreOps?.length).toBeGreaterThan(0);
+    expect(p.dataModel?.length).toBeGreaterThan(0); expect(p.limitations.length).toBeGreaterThan(0);
   });
   it('parse failure keeps text', () => {
     expect(parseBlocks('not json', '正文')[0].text).toBe('正文');

@@ -143,6 +143,11 @@ export function designSolution(task: RequirementTask): SolutionProposal {
     features,
     pages: ['模块首页', '记录列表', '统计'],
     flow: ['打开模块', '完成核心操作', '查看统计'],
+    purpose: answer ? `解决「${answer}」的日常记录与查看` : '把模糊目标变成可执行的日常工具',
+    coreOps: ['新增一条记录', '勾选/完成当日项', '按时间查看与统计'],
+    dataModel: ['记录：标题/日期/状态/备注', '统计：完成数/连续天数'],
+    logic: ['拒绝的功能不加入', '确认方案不等于授权写入，发布单独审批'],
+    visual: 'Liquid Interaction 玻璃卡片，选中态明确',
     permissions: ['写入需你确认后发布'],
     limitations: features.filter((f) => f.support === 'unsupported').map((f) => `${f.label}：${f.note ?? '当前不支持'}`),
   };

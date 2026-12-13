@@ -15,3 +15,8 @@
 
 ## 门禁
 ENGINEERING=PARTIAL AI_BEHAVIOR=PARTIAL(自动化) MUMU=PARTIAL PWA=PARTIAL REAL_DEVICE=BLOCKED OWNER_EXPERIENCE=BLOCKED PUBLIC=NO_GO_PUBLIC
+
+## H02.2（1.0.0-h02.2/vc76）
+评测分类审计、陌生需求 A-J+5 随机用例设计、多轮共创脚本、卡片选中/防重复精修、
+方案预览补用途/核心操作/数据/逻辑/限制、能力目录五态审查、真实评测预算方案（待授权）。
+H01 回归故障用例沿用 chat-empty/truncated spec（jest 未运行）。真实模型未调用，门禁不虚升。

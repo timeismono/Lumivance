@@ -31,6 +31,7 @@ export interface SolutionProposal {
   title: string; positioning: string; scenarios: string[];
   features: { id: string; label: string; support: 'supported' | 'composable' | 'future' | 'unsupported'; selected: boolean; note?: string }[];
   pages: string[]; flow: string[]; permissions: string[]; limitations: string[];
+  purpose?: string; coreOps?: string[]; dataModel?: string[]; logic?: string[]; visual?: string;
 }
 export type ResponseBlockType =
   | 'TEXT' | 'CLARIFICATION' | 'OPTIONS' | 'RECOMMENDATION' | 'PLAN'
