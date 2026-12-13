@@ -38,22 +38,26 @@ if ($needBuild) {
   } finally { Pop-Location }
 }
 
-$RunDir = Join-Path $Server ".local\h02-eval-run"
+# Relative paths only from here on: PS 5.1 Start-Process mangles non-ASCII
+# absolute paths (owner checkout lives under a Chinese user directory), so
+# node must never receive one. PS location is $Root (Set-Location above).
+$RunDir = "server\.local\h02-eval-run"
 New-Item -ItemType Directory -Force -Path $RunDir | Out-Null
-$OutLog = Join-Path $RunDir "server-out.log"
-$ErrLog = Join-Path $RunDir "server-err.log"
+$OutLog = "$RunDir\server-out.log"
+$ErrLog = "$RunDir\server-err.log"
+if (-not (Test-Path "server\dist\main.js")) { throw "server/dist/main.js missing after build" }
 
 $oldPort = $env:PORT
 $oldData = $env:LUMIVANCE_DATA_DIR
 $env:PORT = "$Port"
-$env:LUMIVANCE_DATA_DIR = Join-Path $RunDir "data"
+$env:LUMIVANCE_DATA_DIR = "data"
 $proc = $null
 try {
   # WorkingDirectory is the isolated run dir, so file stores land in
   # .local\h02-eval-run\data, not in the live server\data. server\.env is
   # still found: main.ts loads it relative to dist, not the cwd. The PORT
   # set above wins over .env because dotenv does not override the process.
-  $proc = Start-Process -FilePath "node" -ArgumentList "`"$distMain`"" `
+  $proc = Start-Process -FilePath "node" -ArgumentList "..\..\dist\main.js" `
     -WorkingDirectory $RunDir -PassThru -WindowStyle Hidden `
     -RedirectStandardOutput $OutLog -RedirectStandardError $ErrLog
   Write-Host "Started isolated h02 server PID $($proc.Id) on port $Port, waiting for /health..."
@@ -72,7 +76,7 @@ try {
     exit 1
   }
   Write-Host "Healthy. Running eval against http://127.0.0.1:$Port ..."
-  node (Join-Path $Root "scripts\h02-eval.mjs") --base "http://127.0.0.1:$Port"
+  node "scripts\h02-eval.mjs" --base "http://127.0.0.1:$Port"
   $code = $LASTEXITCODE
   if ($code -ne 0) {
     Write-Host "Eval exited with code $code. Server log tail:"
