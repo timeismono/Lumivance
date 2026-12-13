@@ -1008,7 +1008,7 @@
       qHead("PERSONAL MODULE / 01", esc(m.title), (m.displayConfig && m.displayConfig.subtitle) || "自己的兴趣，自己的记录。") +
       '<div class="q-card" style="margin-top:18px"><div style="display:flex;align-items:center;justify-content:space-between"><span class="q-micro">记录总数</span><span class="q-badge">' + esc(m.version || "") + "</span></div>" +
       '<div style="display:flex;align-items:baseline;gap:8px;margin-top:8px"><span class="q-bignum">' + records.length + '</span><span class="q-sub">条</span></div></div>' +
-      sections +
+      (features.length ? '<div class="q-section">' + qSec("模块功能 · " + features.map(function(f){return esc(f.label||"");}).join(" / ")) + '</div>' : '') + sections +
       '<div class="q-section">' + qSec("我的记录") +
       (records.length
         ? '<div class="q-card q-list">' + sorted.map(recLine).join("") + "</div>"
@@ -1392,7 +1392,7 @@
     if (typeof render === "function") {
       try {
         render(!!scrollTop);
-      } catch (e) {}
+      } catch (e) { try{var el=document.getElementById('app')||document.body; el.innerHTML='<div style="padding:24px"><h3>页面渲染出错</h3><p>'+String(e&&e.message||e)+'</p><p>请截图发给开发者，不要继续操作旧页面。</p></div>';}catch(_){} }
     }
     restoreScroll();
     wireDom();
