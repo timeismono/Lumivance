@@ -33,6 +33,14 @@ if ($needBuild) {
   Push-Location $Server
   try {
     if (-not (Test-Path "node_modules")) { npm ci }
+    # Clean first: nest deleteOutDir removes dist, and with incremental
+    # tsc a surviving *.tsbuildinfo makes the compiler emit nothing at
+    # all (build "succeeds", dist/main.js missing). Removing dist and
+    # every tsbuildinfo forces a full emit. Real entry is dist/main.js:
+    # tsconfig.build.json rootDir=./src, outDir=./dist, sourceRoot=src.
+    if (Test-Path "dist") { Remove-Item "dist" -Recurse -Force }
+    Get-ChildItem -Filter "*.tsbuildinfo" -ErrorAction SilentlyContinue |
+      Remove-Item -Force
     npm run build
     if ($LASTEXITCODE -ne 0) { throw "Server build failed" }
   } finally { Pop-Location }
@@ -45,7 +53,18 @@ $RunDir = "server\.local\h02-eval-run"
 New-Item -ItemType Directory -Force -Path $RunDir | Out-Null
 $OutLog = "$RunDir\server-out.log"
 $ErrLog = "$RunDir\server-err.log"
-if (-not (Test-Path "server\dist\main.js")) { throw "server/dist/main.js missing after build" }
+if (-not (Test-Path "server\dist\main.js")) {
+  Write-Host "server/dist/main.js missing after build. dist contents:"
+  if (Test-Path "server\dist") {
+    Get-ChildItem "server\dist" | Select-Object -First 20 Name |
+      ForEach-Object { Write-Host "  $($_.Name)" }
+    Get-ChildItem "server\dist" -Recurse -Filter "main.js" |
+      ForEach-Object { Write-Host "  found main.js: $($_.FullName)" }
+  } else {
+    Write-Host "  (no dist directory at all)"
+  }
+  throw "server/dist/main.js missing after build"
+}
 
 $oldPort = $env:PORT
 $oldData = $env:LUMIVANCE_DATA_DIR
