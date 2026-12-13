@@ -36,3 +36,10 @@ AI_BEHAVIOR_GATE=CONDITIONAL_PASS：真实模型已执行且指标达标，但�
 2) 评测报告人工评分样本入仓复核；3) Kotlin 编译与 jest 在 owner 电脑跑绿。
 满足后 H03 方向建议（待 owner 定范围）：在意图引擎之上做可运行私人模块的
 最小纵向切片，复用现有能力目录与审批，不引入任意代码执行；具体范围由 owner 批准后另行立项。
+
+## H02 封存（2026-12-13）
+最终封存报告见 FINAL-REPORT.md（64 项明细、证据区分、逐项能力、最终门禁、
+回滚标签 h02.2-final、H03 Generative UI 2.0 准入申请）。AI_BEHAVIOR_GATE
+申请 PASS 待 owner 最终验收；ENGINEERING/MUMU/PWA=PARTIAL，
+REAL_DEVICE/OWNER_EXPERIENCE=BLOCKED，PUBLIC=NO_GO_PUBLIC，支付关。
+H02 范围冻结，不再扩大；H03 未实施。
