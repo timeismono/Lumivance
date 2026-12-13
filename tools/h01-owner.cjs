@@ -41,7 +41,7 @@ async function start() {
     const addr = phone.startsWith('192.168.150.') ? '192.168.150.222' : '192.168.31.6';
     if (!/^192\.168\.(150|31)\.\d{1,3}$/.test(phone) || Number(phone.split('.')[3]) > 254) throw Error('Invalid LAN address');
     const server = https.createServer({ key: read('server.key'), cert: read('res/raw/owner_tls.pem'), minVersion: 'TLSv1.2' }, (req, res) => {
-      if (req.socket.remoteAddress !== phone || !req.url.startsWith('/v1/')) {
+      if (req.socket.remoteAddress !== phone || (req.url !== '/health' && !req.url.startsWith('/v1/'))) {
         res.writeHead(403).end();
         return;
       }

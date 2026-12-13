@@ -38,4 +38,4 @@ if ($Action -eq 'start') {
 pg_isready -h 127.0.0.1 -p 55474 -U lumiowner -d postgres
 if($LASTEXITCODE){throw 'PostgreSQL unavailable'}
 Select-String -Path "$owner/owner.log" -Pattern 'Owner service ready|Owner TLS ready' | ForEach-Object {$_.Line}
-curl.exe --noproxy "*" --max-time 5 -s -o NUL -w "Identity API HTTP %{http_code} (401 expected without session)" http://127.0.0.1:3017/v1/identity/me
+curl.exe --noproxy "*" --max-time 5 -s -o NUL -w "Health HTTP %{http_code} (200 expected)" http://127.0.0.1:3017/health
