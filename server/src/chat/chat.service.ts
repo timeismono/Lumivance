@@ -551,7 +551,7 @@ export class ChatService {
       if (/^(确认|就这样|可以|好，就|采用)/.test(text) && active.proposal) {
         active.state = 'CONFIRMED'; reqStore.updateTask(active, 'confirmed');
         const studioProposal = this.maybeStudioProposal(input.spaceId,
-          `创建${active.proposal.title}模块 ${Object.values(active.answered).join(' ')} ${active.originalGoal}`);
+          `创建${active.proposal.title}模块 ${Object.values(active.answered).join(' ')} ${active.originalGoal}`, active.proposal);
         active.state = 'HANDOFF'; reqStore.updateTask(active, 'studio_handoff');
         return { text: '方案已确认，已交给 Studio 生成模块候选，发布前还会请你审批。',
           blocks: [{type:'TEXT',text:'方案已确认，等待发布审批。',taskId:active.taskId,state:active.state}], studioProposal };
@@ -852,10 +852,10 @@ export class ChatService {
     return null;
   }
 
-  private maybeStudioProposal(spaceId: string, userText: string) {
+  private maybeStudioProposal(spaceId: string, userText: string, solution?: any) {
     if (!detectStudioModuleIntent(userText)) return null;
     try {
-      const proposal = this.studioService.propose(spaceId, userText);
+      const proposal = this.studioService.propose(spaceId, userText, solution);
       const plan = (proposal.candidate?.views ?? []).find(
         (v: any) => v?.type === 'checkin_plan',
       ) as { days?: unknown[] } | undefined;

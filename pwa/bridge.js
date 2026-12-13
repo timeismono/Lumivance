@@ -154,6 +154,13 @@
         message:'iPhone 版旅迹星球为只读查看，照片管理请在 Android 版进行。'};
     }else if(m.type==='modules' && m.action==='records'){
       return {ok:true,...await request('modules/'+encodeURIComponent(m.moduleId)+'/records')};
+    }else if(m.type==='modules' && m.action==='uninstall'){
+      const r=await request('modules/'+encodeURIComponent(m.moduleId)+'?deleteData='+(m.deleteData?'1':'0'),null,null,'DELETE');
+      dirty('life');return {ok:true,...r};
+    }else if(m.type==='modules' && m.action==='createRecord'){
+      return {ok:true,...await request('modules/'+encodeURIComponent(m.moduleId)+'/records',{values:m.values||{}})};
+    }else if(m.type==='modules' && m.action==='updateRecord'){
+      return {ok:true,...await request('modules/'+encodeURIComponent(m.moduleId)+'/records/'+encodeURIComponent(m.recordId),{values:m.values||{}},null,'PATCH')};
     }else if(m.type==='modelCenter' && ['listProviders','route'].includes(m.action)){
       return {ok:true,data:await request('ai/center/'+(m.action==='route'?'route':'providers'))};
     }else if(m.type==='openConnectionSettings'){

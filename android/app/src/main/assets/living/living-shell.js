@@ -958,27 +958,85 @@
           var v = r.values || {};
           return '<div class="q-listitem"><span class="q-liico">' + (v.done ? "⭐" : ic("grid")) + '</span><span style="flex:1"><b>Day ' + esc(v.day) + '</b><small>' + esc(v.task || "") + (v.done && v.date ? ' · ' + esc(v.date) + ' 已打卡' : "") + '</small></span>' +
             '<button class="q-check' + (v.done ? " on" : "") + '" data-u02="checkin-toggle" data-module="' + esc(m.moduleId) + '" data-record="' + esc(r.id) + '" data-done="' + (v.done ? "1" : "0") + '" aria-label="打卡 Day ' + esc(v.day) + '" style="min-width:48px;min-height:48px">' + (v.done ? "✓" : "") + '</button></div>';
-        }).join("") + "</div></div>"
+        }).join("") + "</div></div>" + moduleDeleteHtml(m)
       );
     }
-    var bars = [35, 55, 40, 70, 45, 90, 60].map(function (v, i) {
-      return '<div class="' + (i === 5 ? "on" : "") + '" style="--bar:' + (records.length ? v : 12) + '%"></div>';
+    var features = moduleFeatures(m);
+    var sorted = records.slice().sort(function (a, b) {
+      return String((b.values && b.values.date) || b.createdAt || "").localeCompare(String((a.values && a.values.date) || a.createdAt || ""));
+    });
+    var totalAmount = records.reduce(function (sum, r) { return sum + (Number(r.values && r.values.amount) || 0); }, 0);
+    function recLine(r) {
+      var v = r.values || {};
+      var bits = [v.place, v.date, v.amount != null && v.amount !== "" ? "¥" + v.amount : "", v.note].filter(Boolean).join(" · ");
+      return '<div class="q-listitem"><span class="q-liico">' + ic("grid") + '</span><span style="flex:1"><b>' +
+        esc(v.title || v.task || v.place || "记录") + "</b><small>" + esc(bits || String(r.createdAt || "").slice(0, 10)) + "</small></span></div>";
+    }
+    var sections = features.map(function (f) {
+      var label = f.label || "";
+      var body = "";
+      if (/地球|足迹|地图/.test(label)) {
+        body = '<p class="q-sub" style="margin:0 0 12px">在动态地球上查看城市足迹，照片保存在本机相册。</p>' +
+          '<button class="q-button q-full" data-go="atlas">打开旅迹星球 · 动态地球</button>';
+      } else if (/预算|花费|开支|账单/.test(label)) {
+        body = '<div style="display:flex;align-items:baseline;gap:8px"><span class="q-bignum">¥' + totalAmount + '</span><span class="q-sub">累计花费 · ' + records.length + ' 条记录</span></div>' +
+          (records.length ? "" : '<p class="q-micro" style="margin-top:8px">新增带金额的记录后这里自动汇总。</p>');
+      } else if (/相册|照片|时间轴|历程|收藏/.test(label)) {
+        body = sorted.length
+          ? '<div class="q-card q-list" style="box-shadow:none">' + sorted.map(recLine).join("") + "</div>"
+          : '<p class="q-sub" style="margin:0">还没有记录。新增一条带日期和地点的记录，这里会按时间排成时间轴；照片在记忆相册中管理。</p>';
+      } else if (/清单|任务|待办|采购|分工/.test(label)) {
+        body = sorted.length
+          ? '<div class="q-card q-list" style="box-shadow:none">' + sorted.map(function (r) {
+              var v = r.values || {};
+              return '<div class="q-listitem"><span style="flex:1"><b>' + esc(v.title || v.task || "条目") + '</b></span>' +
+                '<button class="q-check' + (v.done ? " on" : "") + '" data-u02="checkin-toggle" data-module="' + esc(m.moduleId) + '" data-record="' + esc(r.id) + '" data-done="' + (v.done ? "1" : "0") + '" aria-label="完成条目" style="min-width:48px;min-height:48px">' + (v.done ? "✓" : "") + "</button></div>";
+            }).join("") + "</div>"
+          : '<p class="q-sub" style="margin:0">清单还是空的，新增第一条吧。</p>';
+      } else if (/统计|趋势|图表|进度/.test(label)) {
+        var vals = records.map(function (r) { return Number(r.values && (r.values.value != null ? r.values.value : r.values.amount)) || 0; });
+        var max = Math.max.apply(null, vals.concat([1]));
+        body = records.length
+          ? '<div class="q-chart" aria-hidden="true">' + vals.slice(-7).map(function (v) { return '<div style="--bar:' + Math.max(8, Math.round(v / max * 100)) + '%"></div>'; }).join("") + "</div>"
+          : '<p class="q-sub" style="margin:0">暂无真实数据，新增记录后生成统计。</p>';
+      } else {
+        body = '<p class="q-sub" style="margin:0">' + esc(f.note || "已包含在下方记录中，新增记录即可使用。") + "</p>";
+      }
+      return '<div class="q-section">' + qSec(esc(label)) + '<div class="q-card">' + body + "</div></div>";
     }).join("");
     return (
       qHead("PERSONAL MODULE / 01", esc(m.title), (m.displayConfig && m.displayConfig.subtitle) || "自己的兴趣，自己的记录。") +
       '<div class="q-card" style="margin-top:18px"><div style="display:flex;align-items:center;justify-content:space-between"><span class="q-micro">记录总数</span><span class="q-badge">' + esc(m.version || "") + "</span></div>" +
-      '<div style="display:flex;align-items:baseline;gap:8px;margin-top:8px"><span class="q-bignum">' + records.length + '</span><span class="q-sub">条</span></div>' +
-      '<div class="q-chart" aria-hidden="true">' + bars + '</div><div class="q-chartlabels"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>' +
-      (records.length ? "" : '<p class="q-micro" style="margin-top:8px">暂无真实记录，图表不代表统计。</p>') + "</div>" +
-      '<div class="q-section">' + qSec("我的记录", "＋ 新增", "studio") +
+      '<div style="display:flex;align-items:baseline;gap:8px;margin-top:8px"><span class="q-bignum">' + records.length + '</span><span class="q-sub">条</span></div></div>' +
+      sections +
+      '<div class="q-section">' + qSec("我的记录") +
       (records.length
-        ? '<div class="q-card q-list">' + records.map(function (r) {
-            var v = r.values || {};
-            return '<div class="q-listitem"><span class="q-liico">' + ic("grid") + "</span><span><b>" + esc(v.title || v.task || r.title || "记录") + "</b><small>" + esc(v.note || r.createdAt || "") + "</small></span></div>";
-          }).join("") + "</div>"
-        : '<div class="q-empty"><h3>还没有记录</h3><p>在创造页打开模块后新增真实记录。</p></div>') +
-      '</div><div class="q-section"><button class="q-button q-full" data-go="studio">新建记录</button></div>'
+        ? '<div class="q-card q-list">' + sorted.map(recLine).join("") + "</div>"
+        : '<div class="q-empty"><h3>还没有记录</h3><p>点下方新建第一条真实记录。</p></div>') +
+      '</div><div class="q-section"><button class="q-button q-full" data-u02="module-record-add" data-module="' + esc(m.moduleId) + '">新建记录</button></div>' +
+      moduleDeleteHtml(m)
     );
+  }
+  function moduleFeatures(m) {
+    var views = (m.manifest && m.manifest.views) || m.views || [];
+    for (var i = 0; i < views.length; i++) {
+      if (views[i] && views[i].type === "genui_features" && views[i].features && views[i].features.length) return views[i].features;
+    }
+    // Modules created before features were stored: infer from the title so
+    // the detail page still matches what the module claims to be.
+    var t = String(m.title || "");
+    var out = [];
+    if (/地球|足迹|旅行|旅游/.test(t)) out.push({ label: "动态地球足迹" }, { label: "旅行相册时间轴" }, { label: "旅行预算" });
+    else if (/家庭/.test(t)) out.push({ label: "家庭日程" }, { label: "采购清单与库存" }, { label: "家庭账单" });
+    else if (/健身|运动/.test(t)) out.push({ label: "训练计划打卡" }, { label: "进度统计" });
+    else if (/财务|记账|预算/.test(t)) out.push({ label: "消费统计" }, { label: "预算与花费" });
+    else if (/学习|课程/.test(t)) out.push({ label: "学习任务清单" }, { label: "进度统计" });
+    return out;
+  }
+  function moduleDeleteHtml(m) {
+    if (!/^personal\./.test(String(m.moduleId || ""))) return "";
+    return '<div class="q-section"><button class="q-button outline q-full" data-u02="module-delete" data-module="' + esc(m.moduleId) +
+      '" data-name="' + esc(m.title || "") + '" style="color:#b3261e;min-height:52px">删除这个模块</button></div>';
   }
   function qAppearance() {
     var themes = [
@@ -1657,6 +1715,40 @@
               safeRender(false);
             },
           );
+        } else if (act === "module-delete") {
+          var delId = el.getAttribute("data-module") || "";
+          var delName = el.getAttribute("data-name") || "这个模块";
+          var wrap2 = sheetWrap("u02moduleDelete", "删除「" + delName + "」？",
+            '<p class="sheet-note">模块和它的全部记录都会被删除，无法恢复。其他模块和数据不受影响。</p>');
+          var okBtn2 = wrap2.querySelector('[data-u02-prompt="ok"]');
+          if (okBtn2) okBtn2.textContent = "确认删除";
+          var doneDel = false;
+          wrap2.addEventListener("click", function (ev3) {
+            var t3 = ev3.target.getAttribute("data-u02-prompt");
+            if (doneDel) return;
+            if (t3 === "ok") {
+              doneDel = true; wrap2.remove();
+              post({ type: "modules", action: "uninstall", moduleId: delId, deleteData: true }, function (res) {
+                if (res && res.ok === false) { toast("删除失败，请重试"); return; }
+                if (proj.life && proj.life.modules) proj.life.modules = proj.life.modules.filter(function (x) { return x.moduleId !== delId; });
+                if (studioUi.records) delete studioUi.records[delId];
+                toast("模块已删除");
+                requestProjection("life");
+                if (typeof goTo === "function") goTo("life"); else safeRender(false);
+              });
+            } else if (t3 === "cancel" || ev3.target === wrap2) { doneDel = true; wrap2.remove(); }
+          });
+        } else if (act === "module-record-add") {
+          var addId = el.getAttribute("data-module") || "";
+          promptSheet("新建记录", "例如：杭州 · 西湖", function (title) {
+            if (!title) return;
+            var values = { title: title, date: new Date().toISOString().slice(0, 10) };
+            post({ type: "modules", action: "createRecord", moduleId: addId, values: values }, function (res) {
+              if (res && res.ok === false) { toast(res.message || "新增失败，请重试"); return; }
+              toast("记录已新增");
+              loadModuleRecords(addId);
+            });
+          });
         } else if (act === "todo-toggle") {
           var row = el.closest("[data-todo-id]");
           if (!row) return;

@@ -31,6 +31,24 @@ describe('proposeFromRequirement', () => {
     expect(result.candidate?.fields.some((f) => f.id === 'done')).toBe(true);
   });
 
+  it('keeps confirmed proposal features in the manifest views and fields', () => {
+    const result = proposeFromRequirement('创建地球足迹模块方案模块 地球足迹 帮我管理旅游足迹', {
+      title: '地球足迹模块方案',
+      features: [
+        { id: 'globe', label: '动态地球足迹', support: 'composable', selected: true },
+        { id: 'album', label: '旅行相册时间轴', support: 'composable', selected: true },
+        { id: 'budget', label: '旅行预算', support: 'composable', selected: true },
+        { id: 'ai-photo', label: 'AI 自动识别照片地点', support: 'unsupported', selected: false },
+      ],
+    });
+    expect(result.ok).toBe(true);
+    expect(result.candidate?.displayName).toBe('地球足迹');
+    const view = (result.candidate?.views ?? []).find((v: any) => v?.type === 'genui_features') as any;
+    expect(view.features.map((f: any) => f.label)).toEqual(['动态地球足迹', '旅行相册时间轴', '旅行预算']);
+    expect(result.candidate?.fields.some((f) => f.id === 'place')).toBe(true);
+    expect(result.candidate?.fields.some((f) => f.id === 'amount')).toBe(true);
+  });
+
   it('rejects code/shell style requests', () => {
     const result = proposeFromRequirement('做一个能执行任意代码和 shell 的模块');
     expect(result.ok).toBe(false);

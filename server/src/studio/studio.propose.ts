@@ -22,6 +22,45 @@ export function detectStudioModuleIntent(text: string): boolean {
     || /私人功能|Personal Studio/i.test(t);
 }
 
+export type ProposalFeature = { id: string; label: string; support?: string; note?: string; selected?: boolean };
+
+/** Feature semantics mentioned in free text -> proposal features (generic). */
+export function inferFeatures(text: string): ProposalFeature[] {
+  const rules: [RegExp, string, string][] = [
+    [/地球|足迹|地图/, 'globe', '动态地球足迹'],
+    [/相册|照片|图片/, 'album', '相册时间轴'],
+    [/时间轴|历程/, 'timeline', '时间轴'],
+    [/预算|花费|开支|记账|账单/, 'budget', '预算与花费'],
+    [/日程|日历|安排/, 'schedule', '日程安排'],
+    [/清单|采购|待办|任务/, 'tasks', '清单与任务'],
+    [/库存/, 'inventory', '库存管理'],
+    [/统计|趋势|图表|分析/, 'stats', '统计与趋势'],
+    [/打卡|习惯/, 'checkin', '每日打卡'],
+    [/收藏/, 'collection', '收藏整理'],
+  ];
+  return rules.filter(([re]) => re.test(text)).map(([, id, label]) => ({ id, label, support: 'composable', selected: true }));
+}
+
+function fieldsForFeatures(features: ProposalFeature[]) {
+  const fields: ModuleManifest['fields'] = [];
+  const push = (id: string, type: string, required = false, unit?: string) => {
+    if (!fields.some((f) => f.id === id)) fields.push({ id, type, required, unit });
+  };
+  push('title', 'string', true);
+  push('date', 'date', false);
+  for (const f of features) {
+    const label = f.label || '';
+    if (/地球|足迹|地图|地点|城市/.test(label)) push('place', 'string', false);
+    if (/相册|照片|图片|收藏/.test(label)) push('photo', 'attachment', false);
+    if (/预算|花费|开支|账单|价格|金额/.test(label)) push('amount', 'money', false, 'CNY');
+    if (/清单|任务|待办|打卡|分工/.test(label)) push('done', 'boolean', false);
+    if (/库存|数量/.test(label)) push('quantity', 'number', false);
+    if (/统计|趋势|体重|油耗/.test(label)) push('value', 'number', false);
+  }
+  push('note', 'string', false);
+  return fields;
+}
+
 export type CheckinDay = { day: number; title: string; task: string };
 
 export function checkinPlanFor(text: string): CheckinDay[] | null {
@@ -116,7 +155,7 @@ export type ProposalResult = {
 };
 
 /** Deterministic NL → candidate manifest. No executable code emitted. */
-export function proposeFromRequirement(requirement: string): ProposalResult {
+export function proposeFromRequirement(requirement: string, proposal?: { title?: string; features?: ProposalFeature[] } | null): ProposalResult {
   const text = requirement.trim();
   const disclaimer =
     'Personal Studio：候选须经 Test → 审批发布；拒绝发布不影响官方核心与正式数据';
@@ -158,7 +197,9 @@ export function proposeFromRequirement(requirement: string): ProposalResult {
     };
   }
 
-  const displayName = inferName(text);
+  const selectedFeatures = (proposal?.features ?? []).filter((f) => f.selected !== false && f.support !== 'unsupported');
+  const features = selectedFeatures.length ? selectedFeatures : inferFeatures(text);
+  const displayName = (proposal?.title || '').replace(/模块方案$/, '').trim() || inferName(text);
   const slug = (() => {
     if (/英语|english/i.test(text) && /打卡|学习/.test(text)) return 'english_checkin';
     if (/钓鱼|fish/i.test(text) || displayName.includes('钓鱼')) return 'fishing_log';
@@ -172,10 +213,11 @@ export function proposeFromRequirement(requirement: string): ProposalResult {
     version: '0.0.1',
     displayName,
     coreCompat: '>=0.7.0',
-    fields: inferFields(text, displayName),
-    views: checkinPlanFor(text)
-      ? [{ type: 'checkin_plan', days: checkinPlanFor(text) }]
-      : [],
+    fields: features.length && !checkinPlanFor(text) ? fieldsForFeatures(features) : inferFields(text, displayName),
+    views: [
+      ...(features.length ? [{ type: 'genui_features', features }] : []),
+      ...(checkinPlanFor(text) ? [{ type: 'checkin_plan', days: checkinPlanFor(text) }] : []),
+    ],
     actions: ['record.create', 'record.list', 'record.delete', 'record.update'],
     permissions: [],
     storageNamespace: `personal.${slug}`,

@@ -40,9 +40,9 @@ export class StudioService {
     };
   }
 
-  propose(spaceId: string, requirement: string) {
+  propose(spaceId: string, requirement: string, proposal?: any) {
     // Sync path: deterministic template (explicitly labeled). Prefer proposeAi.
-    const result = proposeFromRequirement(requirement);
+    const result = proposeFromRequirement(requirement, proposal);
     if (!result.ok || !result.candidate) {
       throw new BadRequestException({
         code: 'PROPOSAL_REJECTED',

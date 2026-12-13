@@ -455,7 +455,8 @@ class HostBridge(
                                 .put("category", "私人")
                                 .put("subtitle", if (m.optString("status") == "active") "私人模块 · 已发布" else "私人模块 · ${m.optString("status")}"),
                         )
-                        .put("route", "module:${manifest.optString("id")}"),
+                        .put("route", "module:${manifest.optString("id")}")
+                        .put("manifest", manifest),
                 )
             }
             base.put("serverModulesMerged", true)
