@@ -758,15 +758,16 @@
     }
     var busy = chatPending || chatStreaming;
     return (
-      '<div class="q-assistantpage"><div class="q-pills" style="margin:2px 0 6px">' +
+      '<div class="q-assistantpage"><div class="q-pills' + (chatStreaming ? " q-stream-controls" : "") + '" style="margin:2px 0 6px">' +
       '<button class="q-pill" data-u02="history">对话历史</button>' +
-      '<button class="q-pill" data-u02="new-chat">新对话</button></div>' +
+      '<button class="q-pill" data-u02="new-chat">新对话</button>' +
+      (chatStreaming ? '<button class="q-pill q-stream-stop" data-u02="stream-stop" aria-label="停止生成">停止</button>' : "") +
+      '</div>' +
       '<div class="q-chatlog">' + log + '</div><div class="q-composer"><div class="q-prompt">' +
       '<textarea id="chatbox" rows="1" placeholder="想聊些什么？" aria-label="助手输入"></textarea><div class="q-row">' +
       '<button class="iconbtn" data-u02="attach" aria-label="添加附件">' + ic("paperclip") + "</button>" +
       '<button class="iconbtn" data-go="voice" aria-label="语音入口">' + ic("mic") + "</button>" +
       '<button class="q-modelchip" data-go="modelCenter">Lumi ' + ic("arrow") + "</button>" +
-      (chatStreaming ? '<button class="q-modelchip" data-u02="stream-stop">停止</button>' : "") +
       '<button class="q-send" data-u02="send" aria-label="发送"' + (busy ? " disabled" : "") + ">" + ic("send") + "</button>" +
       "</div></div></div></div>"
     );
@@ -2896,7 +2897,7 @@
       }
     }
     if (evt.type === "assistantStream") {
-      if (evt.requestId && chatRequestId && evt.requestId !== chatRequestId) return;
+      if (evt.requestId && (evt.requestId !== chatRequestId || !chatStreaming)) return;
       if (evt.phase === "started") {
         chatStreaming = true;
         publishLumiTask("THINKING");

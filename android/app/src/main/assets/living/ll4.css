@@ -372,3 +372,22 @@ body.u02-large .q-display{font-size:34px}
 .phone .q-controlstep.done span{background:var(--accent);color:#fff}
 .phone .q-controlsample{margin:0 0 10px;padding:12px 14px;border-radius:16px;background:var(--soft);color:var(--ink);font-size:15px}
 .phone .q-controlstop{background:#9c3b2e!important;color:#fff!important}
+
+/* Keep cancellation in the visible assistant header while the conversation scrolls. */
+.q-assistantpage .q-stream-controls {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  flex: none;
+  align-items: center;
+  background: var(--bg);
+  padding: 2px 0;
+}
+.q-stream-controls .q-stream-stop {
+  margin-left: auto;
+  flex: none;
+  min-width: 56px;
+  min-height: 44px;
+  color: var(--paper);
+  background: var(--ink);
+}

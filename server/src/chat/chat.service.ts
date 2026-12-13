@@ -78,7 +78,6 @@ export class ChatService {
     const ac = this.activeRequests.get(key);
     if (!ac) return { ok: false, code: 'REQUEST_NOT_FOUND' };
     ac.abort();
-    this.activeRequests.delete(key);
     return { ok: true, requestId };
   }
 
@@ -222,6 +221,11 @@ export class ChatService {
   }) {
     const requestId = input.requestId ?? randomUUID();
     const seq = new StreamSequencer(input.sessionId, requestId);
+    const key = `${input.userId}:${requestId}`;
+    if (this.activeRequests.has(key)) {
+      yield seq.next('response.failed', { code: 'REQUEST_IN_PROGRESS' });
+      return;
+    }
     const budget = usage.checkBudget(input.userId, input.spaceId);
     if (!budget.allowed) {
       yield seq.next('response.failed', {
@@ -252,17 +256,6 @@ export class ChatService {
       return;
     }
 
-    yield seq.next('response.started', {
-      model: route.selectedModel,
-      source: route.source,
-    });
-    yield seq.next('response.route', {
-      model: route.selectedModel,
-      reason: route.reason,
-      source: route.source,
-      providerId: route.providerId,
-    });
-
     const providerMessages = this.toProviderMessages(
       session.id,
       input.userId,
@@ -270,13 +263,32 @@ export class ChatService {
     );
 
     const ac = new AbortController();
-    const key = `${input.userId}:${requestId}`;
     this.activeRequests.set(key, ac);
     const onAbort = () => ac.abort();
     input.signal?.addEventListener('abort', onAbort);
 
     try {
+      yield seq.next('response.started', {
+        model: route.selectedModel,
+        source: route.source,
+      });
+      yield seq.next('response.route', {
+        model: route.selectedModel,
+        reason: route.reason,
+        source: route.source,
+        providerId: route.providerId,
+      });
+
       if (input.signal?.aborted) ac.abort();
+      if (ac.signal.aborted) {
+        yield seq.next('response.cancelled', { partial: false });
+        return;
+      }
+      let attempt = 0;
+      const traceAttempt = (kind: string) => {
+        const id = /^[a-zA-Z0-9_-]{1,100}$/.test(requestId) ? requestId : 'redacted';
+        this.logger.log(`provider_attempt requestId=${id} attemptId=${randomUUID()} ordinal=${++attempt} kind=${kind}`);
+      };
       let full = '';
       let sawReasoningOnly = false;
       let finishReason: string | undefined;
@@ -311,6 +323,11 @@ export class ChatService {
                   },
                 ];
           finishReason = undefined;
+          if (ac.signal.aborted) {
+            yield seq.next('response.cancelled', { partial: full.length > 0 });
+            return;
+          }
+          traceAttempt(leg === 0 ? 'stream' : 'continue');
           for await (const chunk of makeStream(messages)) {
             if (ac.signal.aborted) {
               yield seq.next('response.cancelled', { partial: full.length > 0 });
@@ -373,6 +390,7 @@ export class ChatService {
         const category = sawReasoningOnly ? 'reasoning_only' : finishReason ? `finish_${finishReason}` : 'no_text_frames';
         this.logger.warn(`empty_reply category=${category} model=${model} retry=non_stream`);
         try {
+          traceAttempt('non_stream_recovery');
           const retry = this.modelCenter && route.providerId
             ? await this.modelCenter.buildAdapterForRoute(input.userId, input.spaceId, route.providerId)
                 .chat({ messages: providerMessages, model: route.selectedModel, maxTokens: 4096 })

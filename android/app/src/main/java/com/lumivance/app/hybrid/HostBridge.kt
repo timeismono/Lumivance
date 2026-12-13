@@ -63,6 +63,7 @@ class HostBridge(
     private val io = Executors.newSingleThreadExecutor()
     @Volatile private var chatSessionId: String? = null
     @Volatile private var pendingAttachment: JSONObject? = null
+    private val queuedStreams = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private val streamCancel = AtomicBoolean(false)
     private val streamConn = AtomicReference<HttpURLConnection?>(null)
     @Volatile private var activeRequestId: String? = null
@@ -231,7 +232,15 @@ class HostBridge(
             "assistantStream" -> {
                 val action = json.optString("action").ifBlank { "send" }
                 if (action == "cancel") {
-                    cancelActiveStream()
+                    val target = json.optString("requestId")
+                    if (target.isNotBlank() && queuedStreams.remove(target)) {
+                        emitStream(JSONObject().put("phase", "cancelled").put("requestId", target))
+                    } else if (target.isBlank() || target == activeRequestId) {
+                        cancelActiveStream()
+                    } else {
+                        reply(error("request_not_active"))
+                        return
+                    }
                     pushAiState("IDLE", "cancelled")
                     audit("ok", type, "cancel")
                     reply(
@@ -244,8 +253,16 @@ class HostBridge(
                     )
                 } else {
                     val text = json.getString("text").trim()
+                    val id = json.optString("requestId").takeIf {
+                        runCatching { UUID.fromString(it).toString() == it }.getOrDefault(false)
+                    } ?: UUID.randomUUID().toString()
+                    queuedStreams.add(id)
                     io.execute {
-                        reply(runAssistantStream(text, requestId = json.optString("requestId").takeIf { runCatching { UUID.fromString(it).toString() == it }.getOrDefault(false) } ?: UUID.randomUUID().toString()))
+                        try {
+                            reply(runAssistantStream(text, requestId = id, queued = true))
+                        } finally {
+                            queuedStreams.remove(id)
+                        }
                     }
                 }
             }
@@ -917,6 +934,7 @@ class HostBridge(
     private fun runAssistantStream(
         text: String,
         requestId: String = UUID.randomUUID().toString(),
+        queued: Boolean = false,
         collect: ((String) -> Unit)? = null,
         onTerminal: ((ok: Boolean, err: String?) -> Unit)? = null,
     ): String {
@@ -953,8 +971,12 @@ class HostBridge(
         streamCancel.set(false)
         activeRequestId = requestId
         return try {
+            if (queued && !queuedStreams.remove(requestId)) {
+                return JSONObject().put("type", "assistantStreamAck").put("cancelled", true).toString()
+            }
             val api = pair.first
             val sid = ensureChatSession(api)
+            if (streamCancel.get()) throw java.util.concurrent.CancellationException()
             val attachment = consumeAttachmentForPrompt()
             val outbound =
                 if (attachment != null) {

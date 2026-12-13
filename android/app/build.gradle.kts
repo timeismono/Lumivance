@@ -24,12 +24,16 @@ android {
         applicationId = "com.lumivance.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 70
-        versionName = "1.0.0-h01.2"
+        versionCode = 71
+        versionName = "1.0.0-h01.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "DESIGN_GALLERY_ENABLED", "false")
         // Debug/emulator loopback; physical devices override via debug extras if needed.
         buildConfigField("String", "IDENTITY_API_BASE", "\"$internalApiBase\"")
+    }
+
+    providers.gradleProperty("ownerTrustResources").orNull?.let { directory ->
+        sourceSets.getByName("debug").res.srcDir(directory)
     }
 
     buildTypes {

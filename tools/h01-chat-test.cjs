@@ -51,6 +51,27 @@ const { pathToFileURL } = require('node:url');
     await emit({ phase: 'artifact', uiPlan: { components: [{ type: 'TextBlock', props: { text: '有效卡片' } }] } });
     await emit({ phase: 'done', uiPlan: invalid });
     await page.getByText('有效卡片', { exact: true }).waitFor({ timeout: 4000 });
+    const active = await send('test sticky stop');
+    await emit({ phase: 'delta', delta: 'Long paragraph '.repeat(900) });
+    for (const [width, height] of [[844, 390], [390, 320], [320, 260]]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => {
+        document.body.classList.add('u02-large');
+        document.getElementById('chatbox').focus();
+        const screen = document.getElementById('screen');
+        screen.scrollTop = screen.scrollHeight / 2;
+      });
+      const visible = await page.locator('.q-stream-stop').evaluate(button => {
+        const r = button.getBoundingClientRect();
+        return r.height >= 44 && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === button;
+      });
+      assert.ok(visible, 'stop reachable at ' + width + 'x' + height);
+    }
+    await page.locator('.q-stream-stop').click();
+    await emit({ phase: 'cancelled', requestId: active });
+    await emit({ phase: 'delta', requestId: active, delta: 'LATE_CANCEL' });
+    assert.doesNotMatch(await log.innerText(), /LATE_CANCEL/);
+    console.log('PASS sticky stop across landscape, compressed viewport, large type and late cancellation');
     assert.deepEqual(errors, []);
     console.log('PASS earlier valid card survives invalid final plan');
   } finally {
