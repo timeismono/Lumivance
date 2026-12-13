@@ -64,6 +64,12 @@ export function analyzeIntent(text: string, mode: ProactivityMode = 'balanced'):
     if (m) explicit.push(`明确拒绝:${m[1]}`);
   }
 
+  // Simple chat (greeting / emotion / small talk) never clarifies: answer
+  // directly instead of turning it into a requirements interview.
+  const simpleChat = (/^(你好|hi|hello|早上好|晚上好|谢谢|再见)/i.test(t)
+    || /(有点累|好累|难过|开心|心烦|焦虑|无聊)/.test(t))
+    && !/(模块|管理|整理|记录|安排|规划|计划|创建|做个|做一个)/.test(t);
+
   const domain = detectDomain(t);
   const vagueGoal = /帮我(管理|安排|搞定)(生活|家庭|日常)?$|我想(管理)$|帮我管理|管理生活|管理家庭|管理日常/.test(t)
     || (moduleCreate && t.replace(/帮我|创建|做成|生成|新建|一个|模块/g, '').trim().length <= 6 && !explicit.length);
@@ -72,15 +78,41 @@ export function analyzeIntent(text: string, mode: ProactivityMode = 'balanced'):
   if (complex && domain !== 'general' && !/打卡|笔记|日志|清单|记录|照片/.test(t)) missing.push('核心目标方向');
   if (moduleCreate && !/打卡|记录|日志|清单|统计|提醒|笔记|照片|相册/.test(t)) missing.push('模块核心操作');
 
-  const needsClarification = mode !== 'concise' && complex && missing.length > 0
-    && !intents.includes('TROUBLESHOOTING');
+  // Generic vague-request shapes (structural, not tied to specific topics):
+  // the direction chosen would change the whole solution, and the user gave
+  // no goal, parameters, or core operation yet. Explicit details already
+  // given (duration/frequency/specific operation) suppress clarification.
+  const specificOps = /打卡|笔记|日志|清单|统计|提醒|照片|相册|保质期|库存|体重|疫苗|价格|分类|时间轴|到期/.test(t);
+  // "I want to start <generic activity>" with no direction or schedule.
+  const vagueAspiration = /(想|打算|准备|希望).{0,6}(锻炼|健身|运动|学习|读书|阅读)/.test(t)
+    && !explicit.length && !/(增肌|减脂|减肥|四级|六级|考研|考试|备考)/.test(t);
+  // "Arrange/plan <domain activity> for me" with no goal or time budget.
+  const vaguePlanning = /(安排|规划)/.test(t) && domain !== 'general' && !explicit.length
+    && !/(四级|六级|考研|考试|备考|增肌|减脂)/.test(t);
+  // Vague complaint with no concrete symptom to troubleshoot.
+  const vagueComplaint = /(不好用|不顺手|很难用|体验不好|用着别扭)/.test(t)
+    && !/(报错|打不开|闪退|卡顿|登录|同步|支付|崩溃|没反应)/.test(t);
+  // Long-term record-keeping / organising a collection, core operation unstated.
+  const vagueRecordKeeping = (/(想|帮我|我要).{0,4}(记录|整理|管一下|管起来|管理)/.test(t)
+    || /(想整理|整理一下|整理整理|管一下|管起来)/.test(t))
+    && !specificOps && !explicit.length && !/\d/.test(t)
+    && !/(提醒|待办|今天|明天|后天)/.test(t);
+  if (vagueAspiration || vaguePlanning) missing.push('核心目标方向');
+  if (vagueComplaint) missing.push('具体不好用的方面');
+  if (vagueRecordKeeping) missing.push('核心管理方式');
+
+  const needsClarification = mode !== 'concise' && !simpleChat
+    && ((complex && missing.length > 0) || vagueAspiration || vaguePlanning
+      || vagueComplaint || vagueRecordKeeping)
+    && (!intents.includes('TROUBLESHOOTING') || vagueComplaint);
   if (needsClarification) inferred.push(`领域:${domain}（推测，待确认）`);
   return {
     intents,
     complexity: needsClarification ? 'complex' : explicit.length || intents.length === 1 ? 'explicit' : 'simple',
     needsClarification,
     reason: needsClarification ? '目标模糊且不同方向会显著改变方案' : '目标足够明确，直接处理',
-    explicit, inferred, missing, domain,
+    explicit, inferred, missing,
+    domain: vagueComplaint ? 'feedback' : domain,
   };
 }
 
@@ -92,7 +124,8 @@ const QUESTIONS: Record<string, { title: string; options: [string, string][] }> 
   finance: { title: '财务管理主要记什么？', options: [['日常开支', '分类记账'], ['预算控制', '月预算+超支提醒'], ['家庭账单', '共享开支']] },
   health: { title: '健康记录主要关注什么？', options: [['睡眠', '时长与规律'], ['体重饮食', '趋势记录'], ['运动健康', '与锻炼联动']] },
   life: { title: '你想先管理生活的哪一部分？', options: [['日程待办', '安排与提醒'], ['习惯打卡', '坚持一件事'], ['记录生活', '日记与记忆']] },
-  general: { title: '这个模块主要帮你完成什么？', options: [['记录', '随手记+查找'], ['打卡', '每日完成+统计'], ['清单', '待办式管理']] },
+  feedback: { title: '主要是哪方面不好用？', options: [['操作太绕', '步骤多、找不到入口'], ['功能不对', '想要的做不到'], ['速度或报错', '慢、卡、打不开']] },
+  general: { title: '你最想先实现哪种管理方式？', options: [['记录与查找', '随手记+按条件找'], ['提醒与到期', '到期/定期提醒'], ['清单与统计', '条目管理+数量统计']] },
 };
 
 export function buildQuestion(task: RequirementTask, domain: string): IntentQuestion {
