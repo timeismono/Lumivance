@@ -1,3 +1,7 @@
+## H03 Android 今日安排 · 1.0.0-h03.4 / 82
+
+feature/h03-android-daily-flow，源码 4e6e9a9，PARTIAL。[报告与截图](../reports/H03-ANDROID-DAILY-REPORT.md)。MuMu 隔离包验证本机待办审批和计划草稿，在线模型与真机待验。paymentsEnabled=false，PUBLIC_RELEASE_GATE=NO_GO_PUBLIC。下文保留历史记录。
+
 ## Travel Atlas 内部候选 · 2026-12-12
 
 feature/travel-atlas / 1.0.0-ta.1 / 64，总体 PARTIAL。已知 GPS 模拟器导入、点亮、重启恢复与删除闭环通过。真机与性能验收待完成，详见 docs/travel-atlas/REPORT.md。paymentsEnabled=false，PUBLIC_RELEASE_GATE=NO_GO_PUBLIC。
