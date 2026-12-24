@@ -1,3 +1,7 @@
+## H03.6 安卓私人工具 · 84 · PARTIAL
+
+[进度及复测说明](../reports/H03-PRIVATE-TOOLS-REPORT.md)。源码 62f501e 已推送。真实模型网关连接受阻，安卓完整流程待验。paymentsEnabled=false，PUBLIC_RELEASE_GATE=NO_GO_PUBLIC。
+
 ## H03.5 Android 行动清单 · 83 · PARTIAL
 
 [功能和证据](../reports/H03-FOCUS-REPORT.md)。MuMu 本地快照重开通过，模型仅模拟。paymentsEnabled=false，PUBLIC_RELEASE_GATE=NO_GO_PUBLIC。
