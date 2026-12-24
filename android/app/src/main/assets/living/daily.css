@@ -1,0 +1,55 @@
+/* Today and the action path share the active Living Light palette. */
+.phone .day-sky{
+  margin:8px 0 0;min-height:0;padding:21px 20px;border-radius:25px;
+  background:linear-gradient(92deg,var(--hero2),transparent 95%),var(--hero);
+  box-shadow:0 9px 26px #143c3419;
+}
+.day-sky.q-hero:before{
+  opacity:1;background:linear-gradient(90deg,var(--hero2) 1%,rgba(14,45,41,.79) 31%,transparent 69%),url("dawn.svg") center/cover;
+}
+.day-date{color:#e3eee3;font-size:12px;letter-spacing:1.2px}
+.day-sky h1{font:500 30px/1.3 "Noto Serif CJK SC",serif;margin:12px 0 3px}
+.day-summary{font-size:14px;line-height:1.6;color:#fffde9;max-width:66%;text-shadow:0 1px 4px #143c34}
+.day-sky .q-heroaction{margin-top:17px;font-size:13px;padding:9px 15px;gap:7px}
+.day-actions,.day-extract{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
+.phone :is(.day-actions,.day-extract) button{
+  flex:1 1 auto;background:var(--paper);border:1px solid var(--line);border-radius:16px;
+  font-size:13px;color:var(--accent);min-height:50px;display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.day-actions button:first-child{background:var(--soft);border-color:transparent}
+.phone .day-extract button{flex:0 1 auto;padding:0 13px;min-height:48px}
+.phone :is(.day-actions,.day-extract,.day-sky,.day-agenda,.day-empty) svg{height:17px;width:17px}
+.day-agenda .q-sectionhead{margin-bottom:4px}
+.day-agenda .q-sectionhead button{display:flex;align-items:center;margin-left:auto}
+.day-progress{display:flex;gap:7px;align-items:center;color:var(--muted);font-size:12px}
+.day-progress progress{width:44px;height:6px;border:0;background:var(--line);border-radius:6px;overflow:hidden}
+.day-progress progress::-webkit-progress-bar{background:var(--line)}
+.day-progress progress::-webkit-progress-value{background:var(--accent);border-radius:6px}
+.day-empty{display:flex;align-items:center;gap:10px;background:var(--paper);border:1px solid var(--line);padding:22px 15px;border-radius:19px;font-size:13px;color:var(--muted)}
+.day-filters{margin:16px 0}
+.q-agenda .q-task{padding:5px 0;gap:9px}
+.q-agenda .q-tasktime{width:36px;font-size:12px}
+.q-agenda .q-taskbar{height:21px;align-self:center}
+.q-agenda .q-taskmain{color:var(--ink);background:none;padding:0;min-height:48px;border:0;text-align:left;display:flex;justify-content:center;flex-direction:column;overflow-wrap:anywhere}
+.q-agenda .q-taskmain b,.q-suggest{font-size:14px;font-weight:500;line-height:1.65}
+.q-agenda .q-check{margin-right:-7px}
+.q-agenda .q-check span{width:23px;height:23px}
+.day-options{max-height:32vh;overflow:auto;overscroll-behavior:contain}
+.day-options label,.day-options button{display:flex;align-items:center;gap:12px;text-align:left;font-size:15px;width:100%;min-height:52px;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);padding:9px 5px;overflow-wrap:anywhere}
+.phone .day-options input{width:21px;height:21px;flex:none;accent-color:var(--accent)}
+.phone .sheet button:disabled{opacity:.5}
+.phone :is(.q-userbubble,.q-answer,.q-prompt textarea){font-size:15px;overflow-wrap:anywhere}
+.phone .q-userbubble{white-space:pre-wrap}
+.phone .q-composer{position:sticky;bottom:-22px;z-index:3}
+.phone .q-prompt textarea{max-height:20vh}
+.phone[data-large="true"] :is(.q-taskmain b,.day-summary,.day-actions button,.q-suggest,.q-userbubble,.q-answer,.q-prompt textarea){font-size:18px}
+@media(max-width:359px){
+ .phone .day-sky{padding:17px 14px}
+ .phone .day-actions button{font-size:12px;gap:4px}
+ .day-progress progress{display:none}
+}
+@media(max-height:520px){
+ .phone .q-assistantintro .q-orbwrap{width:70px;height:70px}
+ .phone .q-composer{position:static}
+ .phone .day-options{max-height:26vh}
+}

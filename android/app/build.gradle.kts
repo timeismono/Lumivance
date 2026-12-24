@@ -24,8 +24,8 @@ android {
         applicationId = "com.lumivance.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 81
-        versionName = "1.0.0-h03.3"
+        versionCode = 82
+        versionName = "1.0.0-h03.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "DESIGN_GALLERY_ENABLED", "false")
         // Debug/emulator loopback; physical devices override via debug extras if needed.
@@ -38,6 +38,10 @@ android {
 
     buildTypes {
         debug {
+            // Side-by-side QA installation keeps the owner database and account untouched.
+            if (providers.gradleProperty("lumivanceIsolated").orNull == "true") {
+                applicationIdSuffix = ".dailyqa"
+            }
             buildConfigField("boolean", "DESIGN_GALLERY_ENABLED", "true")
             buildConfigField("String", "IDENTITY_API_BASE", "\"$internalApiBase\"")
         }

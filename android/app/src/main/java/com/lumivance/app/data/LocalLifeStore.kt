@@ -3,6 +3,8 @@ package com.lumivance.app.data
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.Instant
+import java.time.ZoneId
 import java.util.UUID
 
 /**
@@ -127,7 +129,7 @@ class LocalLifeStore(context: Context) {
         return true
     }
 
-    fun todayTodos(dayKey: String = nowIso().take(10)): List<Todo> =
+    fun todayTodos(dayKey: String = LocalLifeDates.today()): List<Todo> =
         listTodos().filter { t ->
             when {
                 t.dueDate == null -> !t.done
@@ -137,8 +139,8 @@ class LocalLifeStore(context: Context) {
             }
         }
 
-    fun todaySchedules(dayKey: String = nowIso().take(10)): List<Schedule> =
-        listSchedules().filter { it.startAt.take(10) == dayKey }
+    fun todaySchedules(dayKey: String = LocalLifeDates.today()): List<Schedule> =
+        listSchedules().filter { LocalLifeDates.scheduleDay(it.startAt) == dayKey }
 
     fun isModuleHidden(moduleId: String): Boolean =
         prefs.getStringSet(KEY_HIDDEN_MODULES, emptySet())?.contains(moduleId) == true
@@ -189,4 +191,16 @@ class LocalLifeStore(context: Context) {
         private const val KEY_SCHEDULES = "schedules"
         private const val KEY_HIDDEN_MODULES = "hiddenModules"
     }
+}
+
+/** Calendar dates follow the device time zone. Todo due dates are stored as
+ * calendar dates, while schedule start times are instants. */
+internal object LocalLifeDates {
+    fun today(now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): String =
+        now.atZone(zone).toLocalDate().toString()
+
+    fun scheduleDay(startAt: String, zone: ZoneId = ZoneId.systemDefault()): String =
+        runCatching { Instant.parse(startAt).atZone(zone).toLocalDate().toString() }
+            // Preserve visibility of older date-like records that lack a zone.
+            .getOrElse { startAt.take(10) }
 }

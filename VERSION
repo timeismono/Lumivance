@@ -1,7 +1,7 @@
-Lumivance 1.0.0-h03.3 (H01 internal candidate; PARTIAL)
+Lumivance 1.0.0-h03.4 (H03 Android internal candidate; PARTIAL)
 
-android.versionName=1.0.0-h03.3
-android.versionCode=81
+android.versionName=1.0.0-h03.4
+android.versionCode=82
 android.applicationId=com.lumivance.app
 android.minSdk=26
 android.targetSdk=35
@@ -15,7 +15,10 @@ personalConfig.schemaVersion=1.0.0
 nativeBridge.version=u09-rc1
 paymentsEnabled=false
 publicRelease=NO_GO_PUBLIC
-clientServerPairing=owner LAN https://192.168.31.6:8443 / USB 127.0.0.1:3000 reverse to 3017 / server 1.0.0-rc.1 / API=/v1 / Bridge=u09-rc1
+clientServerPairing=debug http://127.0.0.1:3000 via adb reverse to local NestJS /v1 / Bridge=u09-rc1
 
-android.debugApk=release/lumivance-1.0.0-h01.4/Lumivance-1.0.0-h01.4-ethernet.apk
-android.debugApkSha256=3825717AE28DF5C6520C8C1E304370B7E1224F623437F65D07F22EA5120BFC0C
+android.debugApk=release/lumivance-1.0.0-h03.4/Lumivance-1.0.0-h03.4-debug.apk
+android.debugApkSha256=D5E1D1AE953DAC2225F3A14A850B2E7744A91C3EBA3B2604A48AC66BA67ABA27
+android.qaApplicationId=com.lumivance.app.dailyqa
+android.qaApk=release/lumivance-1.0.0-h03.4/Lumivance-1.0.0-h03.4-dailyqa.apk
+android.qaApkSha256=AB7C17D076FC8FA65FB2365C98D38EAEED3F8809CE477F86806344157A139A7F

@@ -32,8 +32,9 @@
     return r.sequence;
   }
   function settle(id, result, sequence) {
-    var r = row(id); clearTimeout(r.timer);
+    var r = row(id);
     if (sequence != null && sequence !== r.sequence) return false;
+    clearTimeout(r.timer);
     if (result && result.type === 'projection' && result.ok !== false) {
       var collections = { today: ['todos','schedules'], life: ['modules'], memory: ['diaries','album','longTerm'], agent: ['runs'], studio: ['modules'] }[id];
       var empty = collections && collections.every(function (key) { return Array.isArray(result[key]) && result[key].length === 0; });
@@ -77,7 +78,7 @@
       var r = row(id);
       if (!r.cached && (r.state === 'INITIAL' || r.state === 'LOADING')) return skeleton(id);
       if (!r.cached && errors[r.state]) return error(id, r.state);
-      if (r.state === 'EMPTY') return '<section class="li-boundary li-empty" role="status">' +
+      if (r.state === 'EMPTY' && id !== 'today') return '<section class="li-boundary li-empty" role="status">' +
         '<span class="li-state-orbit" aria-hidden="true">✧</span><h2>这里还空着</h2>' +
         '<p>' + (labels[id] || '内容') + '还没有记录，创建第一条后会显示在这里。</p></section>' + render();
       var status = r.state === 'REFRESHING' ? '正在更新，先看已有内容' : r.state === 'STALE' ? '暂未取得最新内容，当前显示上次读取的记录' : r.state === 'PARTIAL' ? '部分内容暂未取得' : '';

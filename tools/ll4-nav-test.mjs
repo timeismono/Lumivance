@@ -123,9 +123,16 @@ check("life tile -> studio", await cur(), "studio");
 await topBack();
 check("studio top-back -> life", await cur(), "life");
 
-// 3) Owner loop: life -> module -> studio (新建记录) -> back -> module -> back -> life -> back stays
+// 3) Owner loop: life -> module -> record sheet -> module -> studio (programmatic) -> back -> module -> back -> life -> back stays
 await click('[data-module="heart"]');
-await click('[data-go="studio"]'); // 新建记录 on module page
+// H03 opens an inline editor now. Exercise the live button before the stack regression.
+await click('[data-u02="module-record-add"]');
+check("new record editor visible", await page.locator('#u02promptInput').isVisible(), true);
+check("system back closes editor", await sysBack(), true);
+await page.waitForSelector('.modal', { state: 'detached' });
+check("editor back -> module", await cur(), "module");
+await page.evaluate(() => goTo("studio"));
+await page.waitForTimeout(250);
 check("module -> studio", await cur(), "studio");
 check("stack module>studio", await stack(), ["life", "module"]);
 await topBack();

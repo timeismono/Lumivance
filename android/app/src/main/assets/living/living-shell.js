@@ -348,7 +348,7 @@
      Validation semantics unchanged: empty title or empty body never submits;
      the sheet now stays open with the empty field marked instead of silently
      aborting after the first step. */
-  function diarySheet(cb) {
+  function diarySheet(cb, initial) {
     var wrap = sheetWrap(
       "u02prompt",
       "写日记",
@@ -359,6 +359,12 @@
     );
     var titleInput = document.getElementById("u02diaryTitle");
     var bodyInput = document.getElementById("u02diaryBody");
+    titleInput.maxLength = 120;
+    bodyInput.maxLength = 4000;
+    if (initial) {
+      titleInput.value = initial.title;
+      bodyInput.value = initial.body;
+    }
     var done = false;
     var finish = function (val) {
       if (done) return;
@@ -369,6 +375,7 @@
     var submit = function () {
       var t = String((titleInput && titleInput.value) || "").trim();
       var b = String((bodyInput && bodyInput.value) || "").trim();
+      if (b.length > 4000) { toast("请将日记精简至 4000 字以内"); return; }
       if (!t || !b) {
         if (titleInput) titleInput.classList.toggle("invalid", !t);
         if (bodyInput) bodyInput.classList.toggle("invalid", !b);
@@ -454,6 +461,8 @@
     if (
       typeof state !== "undefined" &&
       (state.page === mapPage(res.resource) ||
+        (res.resource === "today" && ["schedule","life"].includes(state.page)) ||
+        (res.resource === "memory" && ["today","life"].includes(state.page)) ||
         (res.resource === "agent" && state.page === "agent") ||
         (res.resource === "studio" && state.page === "studio") ||
         (res.resource === "approvals" && state.page === "agent"))
@@ -470,7 +479,7 @@
       if (res && res.type === "projection" && res.ok !== false) ingestProjection(res);
       else {
         if (window.LiquidAsync && !LiquidAsync.get(r).cached) proj[r] = null;
-        if (typeof state !== "undefined" && state.page === mapPage(r)) safeRender(false);
+        if (typeof state !== "undefined" && (state.page === mapPage(r) || (r === "today" && state.page === "schedule"))) safeRender(false);
       }
     });
   }
@@ -594,58 +603,66 @@
     var months = ["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"];
     return days[d.getDay()] + " · " + d.getDate() + " " + months[d.getMonth()];
   }
-  function qTaskRows() {
+  var agendaFilter = "全部";
+  var assistantDraft = "";
+  var planningDraft = false;
+  function editableLife() {
+    return window.LumiPlatform && LumiPlatform.can("capabilityWrite");
+  }
+  function todayItems() {
     var t = proj.today || {};
-    var todos = t.todos || [];
-    var schedules = t.schedules || [];
-    if (!todos.length && !schedules.length) {
-      return '<div class="q-card q-agenda"><p class="q-sub" style="margin:10px 0">今天暂无安排。新建待办后会出现在这里。</p></div>';
-    }
-    var html = '<div class="q-card q-agenda">';
-    schedules.forEach(function (s, i) {
-      html +=
-        '<div class="q-task"><span class="q-tasktime">' + esc(s.time || "") + '</span><span class="q-taskbar' +
-        (i % 2 ? " gold" : "") + '"></span><span class="q-taskmain"><b>' + esc(s.title) + "</b>" +
-        (s.note ? "<small>" + esc(s.note) + "</small>" : "") + "</span></div>";
+    return (t.schedules || []).map(function (s) {
+      return { title: s.title, time: s.time || "日程", note: s.note, schedule: true };
+    }).concat((t.todos || []).slice().sort(function (a,b) { return Number(a.done) - Number(b.done); }));
+  }
+  function qTaskRows(full) {
+    var rows = todayItems().filter(function (x) {
+      return !full || agendaFilter === "全部" || (agendaFilter === "已完成" ? x.done : !x.done);
     });
-    todos.forEach(function (x, i) {
-      html +=
-        '<div class="q-task' + (x.done ? " done" : "") + '" data-todo-id="' + esc(x.id) +
-        '"><span class="q-tasktime">' + esc(x.time || "") + '</span><span class="q-taskbar' +
-        ((i + schedules.length) % 2 ? " gold" : "") + '"></span><span class="q-taskmain"><b>' + esc(x.title) +
-        "</b>" + (x.note ? "<small>" + esc(x.note) + "</small>" : "") +
-        '</span><button class="q-check" data-u02="todo-toggle" aria-label="完成待办：' + esc(x.title) +
-        '" aria-pressed="' + (x.done ? "true" : "false") + '"><span>' + (x.done ? "✓" : "") + "</span></button></div>";
-    });
-    return html + "</div>";
+    if (!rows.length) return '<div class="day-empty">' + ic("leaf2") +
+      (full && agendaFilter !== "全部" ? (agendaFilter === "已完成" ? "还没有完成的待办" : "没有待办或日程了") :
+        '今天还没有安排，记下第一件小事吧。') + '</div>';
+    var html = rows.slice(0, full ? rows.length : 3).map(function (x) {
+      var overdue = !x.done && x.dueDate && String(x.dueDate).slice(0,10) < (proj.today.dayKey || "");
+      var meta = x.schedule ? x.time : overdue ? "逾期" : x.done ? "完成" : "待办";
+      var edit = !x.schedule && editableLife();
+      return '<div class="q-task' + (x.done ? ' done' : '') + '"' +
+        (x.schedule ? "" : ' data-todo-id="' + esc(x.id) + '"') +
+        '><span class="q-tasktime">' + esc(meta) + '</span><span class="q-taskbar' +
+        (overdue || x.schedule ? " gold" : "") + '"></span>' +
+        (edit ? '<button class="q-taskmain" data-u02="todo-edit" aria-label="编辑待办 ' + esc(x.title) + '">' : '<span class="q-taskmain">') +
+        '<b>' + esc(x.title) + '</b>' + (x.note ? '<small>' + esc(x.note) + '</small>' : '') +
+        (edit ? '</button>' : '</span>') +
+        (x.schedule ? '' : '<button class="q-check' + (x.done ? ' on' : '') +
+        '" data-u02="todo-toggle" aria-label="' + (x.done ? '撤销完成' : '完成待办') + '：' + esc(x.title) +
+        '" aria-pressed="' + !!x.done + '"><span>' + (x.done ? "✓" : "") + '</span></button>') + '</div>';
+    }).join("");
+    return '<div class="q-card q-agenda">' + html + '</div>' +
+      (!full && rows.length > 3 ? '<button class="q-textbtn" data-go="schedule">再看 ' + (rows.length - 3) + ' 项 ›</button>' : '');
+  }
+  function agendaActions() {
+    return '<div class="day-actions"><button data-u02="todo-add">' + ic("plus") + '记待办</button>' +
+      '<button data-u02="diary-new">' + ic("book") + '写日记</button>' +
+      '<button data-go="voice">' + ic("mic") + '语音</button></div>';
   }
   function renderToday() {
-    var t = proj.today || {};
-    var todos = t.todos || [];
-    var open = todos.filter(function (x) { return !x.done; }).length;
-    var now = new Date();
-    var greet = t.greeting || "你好";
-    var title = greet + "，<br>" + (greet === "早上好" ? "把今天过好。" : "按自己的节奏来。");
-    var monday = new Date(now);
-    monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-    var week = ["一", "二", "三", "四", "五", "六", "日"].map(function (w, i) {
-      var d = new Date(monday);
-      d.setDate(monday.getDate() + i);
-      var sel = d.toDateString() === now.toDateString();
-      return '<div class="q-day' + (sel ? " sel" : "") + '" aria-label="' + (d.getMonth() + 1) + "月" + d.getDate() + '日">' + w + "<b>" + d.getDate() + "</b></div>";
-    }).join("");
-    var diaries = (proj.memory && proj.memory.diaries) || [];
-    var latest = diaries[0];
-    var hero =
-      '<div class="q-hero"><div class="q-tag"><span class="q-dot"></span>LUMI / 与你同在</div>' +
-      "<h2>今天，<br>想聊些什么？</h2><p>从一个想法开始，<br>让生活慢慢变好。</p>" +
-      '<div class="q-orbwrap">' + qOrb() + "</div>" +
-      '<button class="q-heroaction" data-go="voice">' + ic("mic") + "开始交流 " + ic("arrow") + "</button>" +
-      '<span class="q-index">01 / LUMI</span></div>';
-    var agenda =
-      '<div class="q-section">' + qSec("今日安排", "查看全部", "schedule") +
-      '<div class="q-dateband">' + week + "</div>" + qTaskRows() +
-      '<button class="q-textbtn" data-u02="todo-add">＋ 新建待办</button></div>';
+    var t = proj.today || {}, todos = t.todos || [];
+    var done = todos.filter(function (x) { return x.done; }).length;
+    var count = todos.length - done, events = (t.schedules || []).length;
+    var date = new Date();
+    var label = t.dateLabel || (date.getMonth()+1) + "月" + date.getDate() + "日 · 周" + "日一二三四五六"[date.getDay()];
+    var latest = (proj.memory && proj.memory.diaries || [])[0];
+    var summary = [events ? events + " 项日程" : "", count ? count + " 件待办" : ""].filter(Boolean).join(" · ");
+    var hero = '<section class="q-hero day-sky"><div class="day-date">' + esc(label) + '</div>' +
+      '<h1>' + esc(t.greeting || "你好") + '</h1><div class="day-summary">' +
+      (summary || (done ? "今天的待办都完成了" : "留一点时间给自己")) + '</div>' +
+      '<button class="q-heroaction" data-u02="plan-day">' + ic("spark") +
+      (summary ? "和 Lumi 排计划" : "和 Lumi 聊聊") + ic("arrow") + '</button></section>';
+    var agenda = agendaActions() + '<section class="day-agenda">' +
+      '<div class="q-sectionhead"><h2>今日安排</h2>' +
+      (todos.length ? '<span class="day-progress">完成 ' + done + '/' + todos.length +
+       '<progress value="' + done + '" max="' + todos.length + '" aria-label="待办完成进度"></progress></span>' : '') +
+      '<button data-go="schedule">全部 ' + ic("arrow") + '</button></div>' + qTaskRows(false) + '</section>';
     var memoryStrip =
       '<div class="q-section">' + qSec("留下一点记忆", "查看全部", "memory") +
       (latest
@@ -665,8 +682,8 @@
         var key = /hero|orb|lumi/i.test(id) ? "hero" : /agenda|schedule|todo/i.test(id) ? "agenda" : /memory|diary|journal/i.test(id) ? "memory" : null;
         return key && !c.hidden ? key : null;
       }).filter(Boolean);
-      if (mapped.length) {
-        order = mapped.concat(order.filter(function (k) { return mapped.indexOf(k) < 0; }));
+      if (layout.components.length) {
+        order = Array.from(new Set(mapped)).concat(order.filter(function (k) { return mapped.indexOf(k) < 0; }));
         var hidden = layout.components.filter(function (c) { return c.hidden; }).map(function (c) { return String(c.id || ""); });
         order = order.filter(function (k) {
           return !hidden.some(function (id) {
@@ -676,8 +693,6 @@
       }
     }
     return (
-      '<div class="q-overline">' + esc(qDateOverline(now)) + '</div><h1 class="q-display">' + title + "</h1>" +
-      '<p class="q-sub">' + (open > 0 ? "今天有 " + open + " 件待办，按自己的节奏来。" : "今天暂无待办，按自己的节奏来。") + "</p>" +
       (t.atlasPinned ? '<button class="q-listitem q-card" data-go="atlas">旅迹星球 · 我的旅行照片</button>' : '') +
       order.map(function (k) { return blocks[k]; }).join("")
     );
@@ -725,15 +740,20 @@
         "</span><h3>创造一个新功能</h3><p>告诉 Lumi 你想要什么。</p><span class=\"q-arrow\">" + ic("arrow") + "</span></button>";
     }
     return (
-      qHead("YOUR SPACE / 01", "生活，由你定义。", "常用的、重要的，都在自己的空间里。") +
-      '<div class="q-pills" role="tablist" aria-label="生活分类">' + pills + '</div><div class="q-bento">' + tiles + "</div>" +
-      '<div class="q-section">' + qSec("为生活留一点空间") +
-      '<div class="q-card"><p class="q-sub" style="margin:0">' + esc((L.overview && L.overview.note) || "模块可用性来自可信业务层，不会把设计卡片伪装成已实现。") + "</p></div></div>"
+      qHead("LIFE", "生活空间", "") +
+      '<div class="q-pills" role="tablist" aria-label="生活分类">' + pills + '</div><div class="q-bento">' + tiles + "</div>"
     );
   }
   function renderAssistant() {
     var log = "";
-    if (!chat.length) {
+    if (!chat.length && planningDraft) {
+      log = '<section class="day-brief"><div class="q-overline">TODAY · 今日计划</div>' +
+        '<h1 class="q-display small">还有什么要考虑？</h1>' +
+        '<p class="q-sub">点一下补充条件，也可以直接改下方草稿。</p>' +
+        '<div class="day-extract">' + ["我只有 30 分钟", "先做最重要的事", "留出休息时间"].map(function (detail) {
+          return '<button data-u02="plan-detail">' + detail + '</button>';
+        }).join("") + '</div></section>';
+    } else if (!chat.length) {
       log =
         '<div class="q-assistantintro"><div class="q-orbwrap">' + qOrb() + "</div>" +
         '<div class="q-overline">LUMI · INTELLIGENCE</div><h1>今天，我能帮你做什么？</h1>' +
@@ -743,9 +763,9 @@
           .map(function (x) {
             return '<button class="q-suggest" data-u02="suggest"><span class="q-liico">' + ic(x[0]) + "</span>" + esc(x[1]) + '<span class="q-tail">' + ic("arrow") + "</span></button>";
           }).join("") +
-        '</div><p class="q-micro" style="text-align:center;margin-top:14px">真实对话需已配置模型服务；未配置时不会伪造回答。</p>';
+        '</div><p class="q-micro" style="text-align:center;margin-top:14px">点选建议后可以先修改，再发送。</p>';
     } else {
-      log = '<div class="q-overline">TODAY</div>' + chat.map(function (m, idx) {
+      log = '<div class="q-overline">对话</div>' + chat.map(function (m, idx) {
         if (m.role === "user") return '<div class="q-userbubble">' + esc(m.text) + "</div>";
         return (
           '<div class="q-answer" data-chat-idx="' + idx + '"><div class="q-label">' + ic("chat") + "Lumi" +
@@ -757,6 +777,9 @@
           (m.recovery ? '<button class="q-modelchip" data-u02="' + m.recovery + '">' + (m.recovery === 'connection-settings' ? '打开连接设置' : '检查模型服务') + '</button><small>诊断编号 ' + esc(m.diagnostic || '') + '</small>' : '') +
           (m.truncated && !m.streaming ? '<button class="q-modelchip" data-u02="continue-gen" style="margin-top:8px;min-height:48px">继续生成</button>' : '') +
           (m.studioProposal && m.studioProposal.ok && !m.studioProposal.done ? '<div class="q-card" style="margin-top:12px;padding:16px"><h3 style="margin:0 0 6px">创建私人模块「' + esc(m.studioProposal.displayName || "私人模块") + '」</h3><p class="q-sub" style="margin:0 0 12px">' + (m.studioProposal.checkinDays ? m.studioProposal.checkinDays + ' 天打卡计划 · 每日勾选 · 星星与连续天数自动统计。' : '确认后发布到生活页私人分类。') + '需要你确认后才会创建。</p><div style="display:flex;gap:8px"><button class="q-button" data-u02="studio-create-confirm" data-candidate="' + esc(m.studioProposal.candidateId) + '" data-module="' + esc(m.studioProposal.moduleId) + '" data-name="' + esc(m.studioProposal.displayName || "") + '" style="flex:1;min-height:52px">确认创建</button><button class="q-button secondary" data-u02="studio-create-reject" data-candidate="' + esc(m.studioProposal.candidateId) + '" style="min-height:52px">不用了</button></div></div>' : '') +
+          (editableLife() && m.text && m.ok !== false && !m.pending && !m.streaming && m.text !== "（已停止）" ?
+            '<div class="day-extract"><button data-u02="reply-task">' + ic("plus") + '提取待办</button>' +
+            '<button data-u02="reply-diary">' + ic("book") + '存为日记</button></div>' : '') +
           renderIntentBlocks(m) +
           (m.studioProposal && m.studioProposal.done ? '<p class="q-sub" style="margin-top:10px">私人模块已创建，到生活页「私人」分类打开。</p>' : '') +
           (m.uiPlan ? '<div class="uiplan-mount" data-uiplan-idx="' + idx + '"></div>' : "") + "</div>"
@@ -899,12 +922,11 @@
     );
   }
   function qSchedule() {
-    return (
-      qHead("DAY BY DAY", "日程与待办", "为重要的事留出一点时间。") +
-      '<div class="q-section">' + qTaskRows() + "</div>" +
-      '<div class="q-section"><button class="q-button q-full" data-u02="todo-add">' + ic("plus") + "新建待办</button>" +
-      '<p class="q-micro" style="margin-top:10px">创建与修改经审批网关执行，不会静默写入。</p></div>'
-    );
+    return qHead("TODAY", "今日安排", editableLife() ? "点标题修改待办，点圆圈标记完成或撤销。" : "") +
+      '<div class="q-pills day-filters">' + ["全部","待办与日程","已完成"].map(function (f) {
+        return '<button class="q-pill' + (f === agendaFilter ? " active" : "") + '" data-u02="agenda-filter" aria-pressed="' +
+          (f === agendaFilter) + '">' + f + '</button>';
+      }).join("") + '</div>' + qTaskRows(true) + agendaActions();
   }
   function qJournal() {
     var diaries = (proj.memory && proj.memory.diaries) || [];
@@ -1388,14 +1410,36 @@
   }
 
   function safeRender(scrollTop) {
+    // The assistant input may contain the next message while a stream finishes.
+    // A render replaces the screen DOM, so carry the unsent text across it.
+    var oldChatbox = document.getElementById("chatbox");
+    var draft = oldChatbox ? {
+      value: oldChatbox.value,
+      start: oldChatbox.selectionStart,
+      end: oldChatbox.selectionEnd,
+      direction: oldChatbox.selectionDirection,
+      focused: document.activeElement === oldChatbox,
+      scrollTop: oldChatbox.scrollTop,
+    } : null;
     saveScroll();
     if (typeof render === "function") {
       try {
         render(!!scrollTop);
-      } catch (e) { try{var el=document.getElementById('app')||document.body; el.innerHTML='<div style="padding:24px"><h3>页面渲染出错</h3><p>'+String(e&&e.message||e)+'</p><p>请截图发给开发者，不要继续操作旧页面。</p></div>';}catch(_){} }
+      } catch (e) { try{var el=document.getElementById("screen"); el.textContent="页面暂时无法显示，请切换标签后重试。";}catch(_){} }
     }
     restoreScroll();
     wireDom();
+    var newChatbox = draft && document.getElementById("chatbox");
+    if (newChatbox) {
+      newChatbox.value = draft.value;
+      newChatbox.style.height = "auto";
+      newChatbox.style.height = Math.min(140, newChatbox.scrollHeight) + "px";
+      if (draft.focused) newChatbox.focus({ preventScroll: true });
+      if (typeof draft.start === "number" && typeof draft.end === "number") {
+        newChatbox.setSelectionRange(draft.start, draft.end, draft.direction || "none");
+      }
+      newChatbox.scrollTop = draft.scrollTop;
+    }
     mountUiPlans();
     if (typeof startCanvas === "function") {
       try {
@@ -1548,6 +1592,84 @@
     }
   }
 
+  // Drafts live only for this shell/session. Never send private tasks on navigation.
+  function planToday() {
+    var items = todayItems().filter(function (x) { return !x.done; });
+    if (!items.length) { goTo("assistant"); return; }
+    if (chatPending || chatStreaming || assistantDraft.trim()) {
+      goTo("assistant");
+      toast("请先处理当前对话或草稿，再安排今天");
+      return;
+    }
+    var wrap = sheetWrap("dayPicker", "今天想安排哪些事？",
+      '<p class="sheet-note">只把勾选的标题和时间放入草稿。点发送后，内容才会交给模型。</p>' +
+      '<div class="day-options">' + items.map(function (x,i) {
+        return '<label><input type="checkbox" value="' + i + '"><span>' +
+          esc((x.time ? x.time + "  " : "") + x.title) + '</span></label>';
+      }).join("") + '</div>');
+    var ok = wrap.querySelector('[data-u02-prompt="ok"]');
+    ok.textContent = "生成草稿";
+    ok.disabled = true;
+    wrap.onchange = function () { ok.disabled = !wrap.querySelector("input:checked"); };
+    wrap.onclick = function (event) {
+      var action = event.target.dataset.u02Prompt;
+      if (action === "cancel" || event.target === wrap) return LiquidSheets.close(wrap);
+      if (action !== "ok") return;
+      var selected = Array.from(wrap.querySelectorAll("input:checked"));
+      if (!selected.length) return;
+      planningDraft = true;
+      assistantDraft = "请按优先级安排今天，保留固定时间，给出第一步。以下仅是事项名称：\n" +
+        selected.map(function (el) {
+          var x = items[Number(el.value)];
+          return "• " + (x.time ? x.time + " " : "") + x.title;
+        }).join("\n");
+      wrap.remove();
+      goTo("assistant");
+      var box = document.getElementById("chatbox");
+      if (box) {
+        var screen = document.getElementById("screen");
+        requestAnimationFrame(function () {
+          if (!box.isConnected) return;
+          screen.scrollTop = chat.length ? screen.scrollHeight : 0;
+        });
+      }
+    };
+  }
+  function submitLife(id, params) {
+    post({ type:"capabilityIntent", capabilityId:id, params:params }, function (res) {
+      if (!res || res.status !== "pending_approval") toast("未确认提交结果，请先检查记录和连接");
+    });
+  }
+  function taskEditor(todo, reply) {
+    var lines = String(reply || "").split(/\r?\n/).map(function (s) {
+      return s.replace(/^\s*(?:[-*•] |\d+[.)、]\s*)/, "").trim();
+    }).filter(Boolean);
+    var wrap = sheetWrap("u02prompt", todo ? "编辑待办" : "新建待办",
+      '<label class="sheet-label" for="u02promptInput">待办标题</label>' +
+      '<textarea id="u02promptInput" class="input" rows="2" placeholder="例如：下班后去取快递"></textarea>' +
+      (lines.length > 1 ? '<p class="sheet-note">从回答里选一句，也可以直接修改。</p><div class="day-options">' +
+      lines.slice(0,30).map(function (line,i) {
+        return '<button data-line="' + i + '">' + esc(line) + '</button>';
+      }).join("") + '</div>' : ''));
+    var input = wrap.querySelector("textarea");
+    input.defaultValue = input.value = todo ? todo.title : lines[0] || "";
+    wrap.querySelector('[data-u02-prompt="ok"]').textContent = "提交确认";
+    var sent = false;
+    wrap.onclick = function (e) {
+      if (sent) return;
+      var act = e.target.dataset.u02Prompt;
+      if (e.target.dataset.line != null) input.value = lines[Number(e.target.dataset.line)];
+      if (act === "cancel" || e.target === wrap) return LiquidSheets.close(wrap);
+      if (act !== "ok") return;
+      var title = input.value.trim();
+      if (!title || title.length > 200) { toast("标题请填写 1 到 200 个字"); input.focus(); return; }
+      sent = true;
+      LiquidSheets.close(wrap);
+      if (todo && title === todo.title) return;
+      submitLife(todo ? "todo.update" : "todo.create", todo ? {id:todo.id,title:title} : {title:title});
+    };
+    if (!reply) input.focus();
+  }
   function wireDom() {
     document.querySelectorAll("[data-u02]").forEach(function (el) {
       if (el.__u02) return;
@@ -1559,7 +1681,13 @@
           var history = el.dataset.u02 === "history";
           post({ type: "chatHistory", action: history ? "list" : "new" }, function (res) {
             if (!res || !res.ok) { toast("请先连接服务端访客空间"); return; }
-            if (!history) { chat.length = 0; safeRender(false); return; }
+            if (!history) {
+              chat.length = 0; planningDraft = false; assistantDraft = ""; pendingPhoneTarget = false;
+              var newChatbox = document.getElementById("chatbox");
+              if (newChatbox) newChatbox.value = "";
+              safeRender(false);
+              return;
+            }
             var items = res.items || [];
             if (!items.length) { toast("还没有对话历史"); return; }
             var modal = document.createElement("div");
@@ -1583,8 +1711,10 @@
               button.onclick = function () {
                 post({ type: "chatHistory", action: "open", id: item.id }, function (result) {
                   if (!result || !result.ok) { toast("无法打开对话"); return; }
-                  chat.length = 0;
+                  chat.length = 0; planningDraft = false; assistantDraft = ""; pendingPhoneTarget = false;
                   (result.messages || []).forEach(function (message) { chat.push(message); });
+                  var openedChatbox = document.getElementById("chatbox");
+                  if (openedChatbox) openedChatbox.value = "";
                   modal.remove();
                   safeRender(false);
                 });
@@ -1672,6 +1802,8 @@
             toast("操作记录已清空");
           });
         } else if (act === "intent-answer") {
+          var draftBox = document.getElementById("chatbox");
+          if (draftBox && draftBox.value.trim()) { toast("请先处理输入框中的草稿"); return; }
           if (el.disabled) return;
           var card = el.closest ? el.closest(".q-card") : null;
           if (card) card.querySelectorAll('[data-u02="intent-answer"]').forEach(function (b) { b.disabled = true; b.style.opacity = b === el ? "1" : ".45"; });
@@ -1749,19 +1881,31 @@
               loadModuleRecords(addId);
             });
           });
-        } else if (act === "todo-toggle") {
+        } else if (act === "plan-detail") {
+          var planBox = document.getElementById("chatbox");
+          if (planBox && !planBox.value.includes(el.textContent)) {
+            planBox.value += "\n" + el.textContent + "。";
+            planBox.dispatchEvent(new Event("input"));
+            planBox.scrollTop = planBox.scrollHeight;
+          }
+        } else if (act === "plan-day") {
+          planToday();
+        } else if (act === "agenda-filter") {
+          agendaFilter = el.textContent;
+          safeRender(false);
+        } else if (act === "reply-task" || act === "reply-diary") {
+          var index = Number(el.closest("[data-chat-idx]").dataset.chatIdx);
+          var text = chat[index].text;
+          if (act === "reply-task") taskEditor(null, text);
+          else diarySheet(function (entry) {
+            if (entry) submitLife("diary.create", entry);
+          }, { title: String(chat[index-1] && chat[index-1].text || "与 Lumi 的对话").slice(0,60), body:text });
+        } else if (act === "todo-toggle" || act === "todo-edit") {
           var row = el.closest("[data-todo-id]");
-          if (!row) return;
-          post(
-            {
-              type: "capabilityIntent",
-              capabilityId: "todo.update",
-              params: { id: row.getAttribute("data-todo-id"), done: !el.classList.contains("on") },
-            },
-            function () {
-              toast("已提交审批：更新待办");
-            },
-          );
+          var todo = row && (proj.today.todos || []).find(function (x) { return String(x.id) === row.dataset.todoId; });
+          if (!todo) return;
+          if (act === "todo-edit") taskEditor(todo);
+          else submitLife("todo.update", {id:todo.id, done:!todo.done});
         } else if (act === "todo-del") {
           var row2 = el.closest("[data-todo-id]");
           if (!row2) return;
@@ -1776,15 +1920,7 @@
             },
           );
         } else if (act === "todo-add") {
-          promptSheet("新待办标题", "例如：整理书桌", function (title) {
-            if (!title) return;
-            post(
-              { type: "capabilityIntent", capabilityId: "todo.create", params: { title: title } },
-              function () {
-                toast("已提交审批：创建待办");
-              },
-            );
-          });
+          taskEditor(null);
         } else if (act === "life-filter") {
           lifeFilter = el.getAttribute("data-filter") || "全部";
           safeRender(false);
@@ -1812,26 +1948,18 @@
           }
           if (photo) albumPreview(photo);
         } else if (act === "diary-new") {
-          diarySheet(function (entry) {
-            if (!entry) return;
-            post(
-              {
-                type: "capabilityIntent",
-                capabilityId: "diary.create",
-                params: { title: entry.title, body: entry.body },
-              },
-              function () {
-                toast("已提交审批：写日记");
-              },
-            );
-          });
+          diarySheet(function (entry) { if (entry) submitLife("diary.create", entry); });
         } else if (act === "open-identity") {
           post({ type: "openIdentity" });
         } else if (act === "open-identity-devices") {
           post({ type: "openIdentity" });
         } else if (act === "suggest") {
           var box = document.getElementById("chatbox");
-          if (box) box.value = el.textContent || "";
+          if (box && !box.value.trim()) {
+            box.value = el.textContent || "";
+            box.dispatchEvent(new Event("input"));
+            box.focus();
+          } else toast("已保留当前草稿");
         } else if (act === "attach") {
           toast("选择附件前请确认：文件将进入你配置的模型服务商处理范围");
           post({ type: "pickAttachment", mime: "image/*" }, function (res) {
@@ -1845,6 +1973,7 @@
           stopStream();
         } else if (act === "continue-gen") {
           var cbox = document.getElementById("chatbox");
+          if (cbox && cbox.value.trim()) { toast("请先处理输入框中的草稿"); return; }
           if (cbox) { cbox.value = "请从刚才中断处继续，不要重复已写内容"; sendChat(); }
         } else if (act === "voice-start") {
           toast("将请求麦克风权限：仅用于本会话听写，不保存原始音频");
@@ -2006,7 +2135,13 @@
     var ta = document.getElementById("chatbox");
     if (ta && !ta.__u02) {
       ta.__u02 = true;
+      if (assistantDraft) {
+        ta.value = assistantDraft;
+        assistantDraft = "";
+        ta.style.height = Math.min(140, ta.scrollHeight) + "px";
+      }
       ta.addEventListener("input", function () {
+        if (!ta.value.trim()) planningDraft = false;
         ta.style.height = "auto";
         ta.style.height = Math.min(140, ta.scrollHeight) + "px";
       });
@@ -2687,7 +2822,12 @@
     var text = ta ? String(ta.value || "").trim() : "";
     if (!text || chatPending || chatStreaming) return;
     chat.push({ role: "user", text: text });
-    var controlIntent = parseControlIntent(text);
+    // A task title can itself contain commands. A planning prompt never
+    // doubles as an instruction to call a contact or control the device.
+    var planning = planningDraft;
+    planningDraft = false;
+    if (planning) pendingPhoneTarget = false;
+    var controlIntent = planning ? null : parseControlIntent(text);
     if (controlIntent && controlIntent.stop) {
       if (ta) ta.value = "";
       post({ type: "phoneControl", action: "stop" }, function () {});
@@ -2710,14 +2850,14 @@
         return;
       }
     }
-    if (isBareCallRequest(text)) {
+    if (!planning && isBareCallRequest(text)) {
       pendingPhoneTarget = true;
       if (ta) ta.value = "";
       chat.push({ role: "assistant", text: "好，打给谁？告诉我联系人名字或号码，我确认后帮你拨。" });
       safeRender(false);
       return;
     }
-    var phoneIntent = parsePhoneIntent(text);
+    var phoneIntent = planning ? null : parsePhoneIntent(text);
     if (phoneIntent) {
       if (ta) ta.value = "";
       proposePhoneCall(
@@ -2739,6 +2879,10 @@
     if (ta) ta.value = "";
     publishLumiTask("THINKING");
     safeRender(false);
+    requestAnimationFrame(function () {
+      var view = document.getElementById("screen");
+      if (state.page === "assistant" && view && chatRequestId === requestId) view.scrollTop = view.scrollHeight;
+    });
     post({ type: "assistantStream", text: text, requestId: requestId, mode: (function(){try{return localStorage.getItem("lumiIntentMode")||"balanced"}catch(e){return "balanced"}})() }, function (res) {
       if (chatRequestId !== requestId) return;
       if (chatStreaming && res && (res.ok === false || res.type === "error")) {
@@ -2913,9 +3057,13 @@
     if (evt.type === "projectionDirty" && evt.resource) {
       requestProjection(evt.resource);
     }
+    if (evt.type === "capabilityResult" && !evt.executed && /^(todo|diary)\./.test(evt.capabilityId)) {
+      toast(evt.status === "denied" ? "已取消，记录未修改" : "未能保存，请检查记录后再试");
+    }
     if (evt.type === "capabilityResult" && evt.executed) {
       requestAll();
-      toast(evt.message || "已更新");
+      var labels = {"todo.create":"待办已添加", "todo.update":"待办已更新", "diary.create":"日记已保存"};
+      toast(labels[evt.capabilityId] || evt.message || "已更新");
       if (evt.capabilityId === "module.publish") {
         chat.forEach(function (m) { if (m.studioProposal) m.studioProposal.done = true; });
         if (evt.message) chat.push({ role: "assistant", text: String(evt.message) });
@@ -3094,6 +3242,9 @@
     };
     window.goTo = function (page) {
       if (!renderers[page] || page === state.page) return;
+      var box = document.getElementById("chatbox");
+      if (box) assistantDraft = box.value;
+      if (page === "schedule") agendaFilter = "全部";
       saveScroll();
       var change = function () { return origGoTo(page); };
       if (window.LiquidMotion ? LiquidMotion.navigate(change, false) : change()) {
@@ -3767,7 +3918,7 @@
     }
     installVisualLab();
     if (window.LiquidAsync) {
-      [['today','today'],['life','life'],['memory','memory'],['profile','me'],['agent','agent'],['studio','studio']].forEach(function (pair) {
+      [['today','today'],['schedule','today'],['life','life'],['memory','memory'],['profile','me'],['agent','agent'],['studio','studio']].forEach(function (pair) {
         renderers[pair[0]] = LiquidAsync.decorate(pair[1], renderers[pair[0]]);
       });
       document.addEventListener('li:async-timeout', function () { safeRender(false); });
