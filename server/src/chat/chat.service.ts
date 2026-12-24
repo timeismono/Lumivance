@@ -535,6 +535,7 @@ export class ChatService {
     { text: string; blocks: ResponseBlock[]; studioProposal?: any } | null {
     const mode = input.mode ?? 'balanced';
     const text = input.content.trim();
+    if (text.startsWith("【行动规划】目标：")) return null;
     const active = reqStore.activeTask(input.userId, input.spaceId, input.sessionId);
     if (active) {
       if (/^(取消|不用了|算了|停止)/.test(text)) {
@@ -656,6 +657,7 @@ export class ChatService {
   }
 
   private maybeTodoSuggestion(userText: string, assistantText: string) {
+    if (userText.startsWith("【行动规划】目标：")) return null;
     const combined = `${userText}\n${assistantText}`;
     const match =
       combined.match(/(?:待办|提醒我|帮我记)\s*[：: ]?\s*([^\n。！？]{2,40})/) ??
@@ -671,6 +673,7 @@ export class ChatService {
   }
 
   private maybeUiPlan(userText: string) {
+    if (userText.startsWith("【行动规划】目标：")) return null;
     if (/周末|预算/.test(userText)) {
       return {
         schemaVersion: '0.1.0',
@@ -853,6 +856,7 @@ export class ChatService {
   }
 
   private maybeStudioProposal(spaceId: string, userText: string, solution?: any) {
+    if (userText.startsWith("【行动规划】目标：")) return null;
     if (!detectStudioModuleIntent(userText)) return null;
     try {
       const proposal = this.studioService.propose(spaceId, userText, solution);

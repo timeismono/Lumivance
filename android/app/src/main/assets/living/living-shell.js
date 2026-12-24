@@ -658,7 +658,9 @@
       (summary || (done ? "今天的待办都完成了" : "留一点时间给自己")) + '</div>' +
       '<button class="q-heroaction" data-u02="plan-day">' + ic("spark") +
       (summary ? "和 Lumi 排计划" : "和 Lumi 聊聊") + ic("arrow") + '</button></section>';
-    var agenda = agendaActions() + '<section class="day-agenda">' +
+    var agenda = agendaActions() +
+      (editableLife() ? '<button class="fp-entry" data-u02="focus">' + ic("clock") +
+      '<span><b>行动清单</b><small>定个目标，分配时间，逐步完成</small></span>' + ic("arrow") + '</button>' : '') + '<section class="day-agenda">' +
       '<div class="q-sectionhead"><h2>今日安排</h2>' +
       (todos.length ? '<span class="day-progress">完成 ' + done + '/' + todos.length +
        '<progress value="' + done + '" max="' + todos.length + '" aria-label="待办完成进度"></progress></span>' : '') +
@@ -746,7 +748,9 @@
   }
   function renderAssistant() {
     var log = "";
-    if (!chat.length && planningDraft) {
+    if (!chat.length && planningDraft && assistantDraft.startsWith("【行动规划】")) {
+      log = qHead("FOCUS", "检查你的目标", "确认时间与限制后再发送。模型返回带分钟数的步骤后，即可打开清单。");
+    } else if (!chat.length && planningDraft) {
       log = '<section class="day-brief"><div class="q-overline">TODAY · 今日计划</div>' +
         '<h1 class="q-display small">还有什么要考虑？</h1>' +
         '<p class="q-sub">点一下补充条件，也可以直接改下方草稿。</p>' +
@@ -780,6 +784,8 @@
           (editableLife() && m.text && m.ok !== false && !m.pending && !m.streaming && m.text !== "（已停止）" ?
             '<div class="day-extract"><button data-u02="reply-task">' + ic("plus") + '提取待办</button>' +
             '<button data-u02="reply-diary">' + ic("book") + '存为日记</button></div>' : '') +
+          (editableLife() && !m.streaming && !m.pending && m.ok !== false && LumiFocus.parse(m.text).length ?
+            '<button class="fp-entry" data-u02="focus-answer">' + ic("list") + '<span><b>打开行动清单</b><small>调整用时与步骤，开始执行</small></span>' + ic("arrow") + '</button>' : '') +
           renderIntentBlocks(m) +
           (m.studioProposal && m.studioProposal.done ? '<p class="q-sub" style="margin-top:10px">私人模块已创建，到生活页「私人」分类打开。</p>' : '') +
           (m.uiPlan ? '<div class="uiplan-mount" data-uiplan-idx="' + idx + '"></div>' : "") + "</div>"
@@ -936,6 +942,8 @@
     var tag = date && !isNaN(date) ? qDateOverline(date) : "PRIVATE JOURNAL";
     return (
       qHead(tag, esc(d.title), "私人日记") +
+      (editableLife() && String(d.body).startsWith(LumiFocus.header) && LumiFocus.parse(d.body).length ?
+        '<button class="fp-entry" data-u02="focus-journal">' + ic("list") + '继续这份行动清单' + ic("arrow") + '</button>' : '') +
       '<div class="q-card" style="padding:0;overflow:hidden;margin-top:18px"><div style="height:210px">' + art("lake") +
       '</div><div style="padding:19px"><p style="font-family:Georgia,\'Noto Serif CJK SC\',serif;font-size:17px;line-height:2;margin:0;white-space:pre-wrap">' +
       esc(d.body) + "</p></div></div>"
@@ -1888,6 +1896,24 @@
             planBox.dispatchEvent(new Event("input"));
             planBox.scrollTop = planBox.scrollHeight;
           }
+        } else if (["focus","focus-answer","focus-journal"].includes(act) && editableLife()) {
+          var source = {};
+          if (act === "focus-journal") source = proj.memory.diaries.find(function(d){return String(d.id) === String(ll4.journal);}) || {};
+          if (act === "focus-answer") {
+            var at = Number(el.closest("[data-chat-idx]").dataset.chatIdx);
+            var request = String(chat[at-1] && chat[at-1].text || "");
+            source = {body:chat[at].text, minutes:Number((request.match(/\n可用时间：(\d+) 分钟/)||[])[1]), title:request.split("\n")[0].replace(/^【行动规划】目标：/,"").slice(0,80)};
+          }
+          LumiFocus.open({wrap:sheetWrap,close:LiquidSheets.close,toast:toast,submit:submitLife,
+            minutes:source.minutes,title:source.title,text:source.body,draft:function(prompt){
+              if (chatPending || chatStreaming || assistantDraft.trim() || state.page === "assistant") {
+                toast("请先处理当前草稿，或从今天页创建新计划"); return false;
+              }
+              assistantDraft = prompt;
+              planningDraft = true;
+              goTo("assistant");
+              return true;
+            }});
         } else if (act === "plan-day") {
           planToday();
         } else if (act === "agenda-filter") {

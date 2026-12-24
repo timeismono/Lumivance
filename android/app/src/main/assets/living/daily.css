@@ -53,3 +53,28 @@
  .phone .q-composer{position:static}
  .phone .day-options{max-height:26vh}
 }
+#focusPlan .sheet{scroll-padding:20px}
+.fp-hero{padding:18px;border-radius:20px;background:linear-gradient(90deg,#0d322ffe,#103c35a6 58%,transparent),url(dawn.svg) center/cover;color:#fffde8}
+.fp-hero small{letter-spacing:2px;font-size:10px}
+.fp-hero strong{display:block;font-size:24px;margin:8px 0}
+.fp-hero progress{width:55%;height:6px;display:block;margin-bottom:12px;accent-color:#9cdec2}
+#fpStatus,#fpNote{font-size:12px}
+.fp-times,.fp-head,.fp-remember,.fp-row{display:flex;align-items:center;gap:5px}
+.fp-times{margin-top:12px;flex-wrap:wrap}
+.fp-times button,.fp-row button{border:0;min-height:46px;padding:4px;flex:1;background:var(--soft);color:var(--ink);border-radius:14px;font-size:13px}
+.fp-times button[aria-pressed=true]{background:var(--accent);color:var(--paper)}
+.fp-remember{font-size:12px;min-height:44px}
+.phone #focusPlan input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+.fp-head{justify-content:space-between;margin-top:12px}
+.fp-ai{margin-top:14px}
+.fp-row{margin-bottom:10px}
+.fp-row input:not([type=checkbox]){background:var(--paper);border:1px solid var(--line);border-radius:12px;color:var(--ink);padding:9px;min-height:48px;min-width:0;flex:1}
+.fp-row input:checked+input{text-decoration:line-through;color:var(--muted)}
+.phone .fp-row input[type=number]{flex:0 0 58px}
+.fp-row button{flex:0 0 42px;font-size:19px}
+.phone .fp-entry{width:100%;display:flex;align-items:center;text-align:left;gap:12px;color:var(--ink);padding:14px 16px;margin:14px 0;background:linear-gradient(110deg,var(--soft),var(--paper));border:1px solid var(--line);border-radius:19px}
+.fp-entry small{display:block;color:var(--muted);font-size:12px;margin-top:5px}
+.fp-entry svg:last-child{margin-left:auto}
+
+#focusPlan .sheet-label{display:block;margin:13px 0 7px}
+.fp-times button{min-height:48px}

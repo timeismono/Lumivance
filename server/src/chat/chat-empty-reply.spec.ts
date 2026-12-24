@@ -28,6 +28,14 @@ describe('ChatService empty reply handling', () => {
     return { session, events };
   }
 
+  it('routes a focus brief to the provider without unrelated template cards or tool suggestions', async () => {
+    const { svc, ai } = makeService([{ done: true, model: 'm1' }], '- 10 分钟 · 检查预算');
+    const { events } = await collect(svc, '【行动规划】目标：周末预算与学习计划，提醒我：复习');
+    expect(ai.chat).toHaveBeenCalledTimes(1);
+    expect(events.find(e => e.event === 'response.completed')?.data.message.content).toBe('- 10 分钟 · 检查预算');
+    expect(events.some(e => ['response.artifact.created', 'response.tool.started'].includes(e.event))).toBe(false);
+  });
+
   it('reasoning-only stream retries non-stream and completes with text', async () => {
     const { svc, ai } = makeService(
       [{ reasoningOnly: true }, { done: true, model: 'm1' }], '重试成功',
