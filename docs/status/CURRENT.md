@@ -1,3 +1,7 @@
+## H03.5 Android 行动清单 · 83 · PARTIAL
+
+[功能和证据](../reports/H03-FOCUS-REPORT.md)。MuMu 本地快照重开通过，模型仅模拟。paymentsEnabled=false，PUBLIC_RELEASE_GATE=NO_GO_PUBLIC。
+
 ## H03 Android 今日安排 · 1.0.0-h03.4 / 82
 
 feature/h03-android-daily-flow，源码 4e6e9a9，PARTIAL。[报告与截图](../reports/H03-ANDROID-DAILY-REPORT.md)。MuMu 隔离包验证本机待办审批和计划草稿，在线模型与真机待验。paymentsEnabled=false，PUBLIC_RELEASE_GATE=NO_GO_PUBLIC。下文保留历史记录。
