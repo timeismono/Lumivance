@@ -1,3 +1,4 @@
+import { designTool, manualTool } from './private-tool';
 import {
   BadRequestException,
   Injectable,
@@ -72,6 +73,17 @@ export class StudioService {
       throw new BadRequestException({ code: 'EMPTY_REQUIREMENT' });
     }
 
+    if (text.startsWith('【手动建表】')) {
+      const design=manualTool(text.slice('【手动建表】'.length));
+      const saved=store.saveCandidate({spaceId,requirement:text,manifest:design.candidate});
+      return {ok:true,...design,candidateId:saved.id};
+    }
+    if (text.startsWith('【私人工具】')) {
+      const design=await designTool(this.aiService,text.slice('【私人工具】'.length));
+      if ("question" in design) return {ok:true,...design};
+      const saved=store.saveCandidate({spaceId,requirement:text,manifest:design.candidate});
+      return {ok:true,...design,candidateId:saved.id};
+    }
     let result = templateFallback(text);
     if (this.aiService.isConfigured()) {
       try {

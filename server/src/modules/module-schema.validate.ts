@@ -44,6 +44,7 @@ export type ModuleManifest = {
   fields: Array<{
     id: string;
     type: string;
+    label?: string;
     required?: boolean;
     unit?: string;
     enumValues?: string[];
@@ -109,6 +110,7 @@ export function validateModuleManifest(raw: unknown) {
       continue;
     }
     fields.push({
+      label: typeof field.label === "string" ? field.label.slice(0,28) : undefined,
       id: String(field.id),
       type: String(field.type),
       required: !!field.required,

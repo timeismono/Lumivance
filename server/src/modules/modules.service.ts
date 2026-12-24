@@ -75,12 +75,30 @@ export class ModulesService {
     };
   }
 
+  private checkTool(mod: ReturnType<typeof store.getModule>, values: Record<string,unknown>, partial=false) {
+    if (!mod?.manifest.views?.some((v:any)=>v?.type==='PrivateLedger')) return;
+    if (!values || typeof values!=='object' || Array.isArray(values)) throw new BadRequestException('INVALID_VALUES');
+    for (const f of mod.manifest.fields) {
+      if(partial && !Object.prototype.hasOwnProperty.call(values,f.id)) continue;
+      const v=values[f.id];
+      if((v==null||v==='')&&!f.required) continue;
+      const valid = f.type==='boolean'?typeof v==='boolean':
+        ['number','money'].includes(f.type)?typeof v==='number'&&Number.isFinite(v):
+        typeof v==='string' && v.trim() && v.length<=500 &&
+        (f.type!=='enum'||f.enumValues?.includes(v)) &&
+        (f.type!=='date'||(/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().startsWith(v))) &&
+        (f.type!=='time'||/^([01]\d|2[0-3]):[0-5]\d$/.test(v));
+      if(!valid) throw new BadRequestException({code:'INVALID_FIELD',field:f.id});
+    }
+  }
+
   createRecord(spaceId: string, moduleId: string, values: Record<string, unknown>) {
     const mod = store.getModule(spaceId, moduleId);
     if (!mod) throw new NotFoundException({ code: 'MODULE_NOT_FOUND' });
     if (mod.status === 'disabled') {
       throw new ForbiddenException({ code: 'MODULE_DISABLED' });
     }
+    this.checkTool(mod,values,false);
     if (!mod.manifest.actions.includes('record.create')) {
       throw new ForbiddenException({ code: 'ACTION_NOT_ALLOWED' });
     }
@@ -119,6 +137,7 @@ export class ModulesService {
     if (mod.status === 'disabled') {
       throw new ForbiddenException({ code: 'MODULE_DISABLED' });
     }
+    this.checkTool(mod,values,true);
     if (!mod.manifest.actions.includes('record.update')) {
       throw new ForbiddenException({ code: 'ACTION_NOT_ALLOWED' });
     }

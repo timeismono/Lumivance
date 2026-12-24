@@ -736,13 +736,14 @@
     if (cat === "私人" && !modules.some(function (m) { return m.ownerScope === "user_module" || (m.displayConfig && m.displayConfig.category === "私人"); })) {
       tiles += '<div class="q-empty" style="grid-column:span 2"><h3>尚未安装私人模块</h3><p>用一句话创造属于你的功能。</p></div>';
     }
-    if (cat !== "日常") {
+    if (cat !== "日常" && !editableLife()) {
       tiles +=
         '<button class="q-tile wide dark" data-go="studio"><span class="q-ico">' + ic("spark") +
         "</span><h3>创造一个新功能</h3><p>告诉 Lumi 你想要什么。</p><span class=\"q-arrow\">" + ic("arrow") + "</span></button>";
     }
     return (
       qHead("LIFE", "生活空间", "") +
+      (editableLife() ? '<button class="fp-entry" data-go="studio">'+ic("spark")+'<span><b>创造私人工具</b><small>从一句需求开始，设计你的记录方式</small></span>'+ic("arrow")+'</button>' : '') +
       '<div class="q-pills" role="tablist" aria-label="生活分类">' + pills + '</div><div class="q-bento">' + tiles + "</div>"
     );
   }
@@ -949,11 +950,21 @@
       esc(d.body) + "</p></div></div>"
     );
   }
+  const toolPaint = PrivateTools.wire({
+    post, toast, sheetWrap, load:loadModuleRecords,
+    current:function(){
+      const row=(proj.life.modules||[]).find(x=>x.moduleId===ll4.module);
+      return {m:row.manifest,rows:studioUi.records?.[ll4.module]||[]};
+    },
+    refresh:function(){if(state.page==="studio")safeRender(true)}
+  });
+  const toolErrors=new Set();
   function loadModuleRecords(moduleId) {
     if (!moduleId) return;
     post({ type: "modules", action: "records", moduleId: moduleId }, function (res) {
       studioUi.records = studioUi.records || {};
-      studioUi.records[moduleId] = (res && res.items) || [];
+      if(!Array.isArray(res?.items))toolErrors.add(moduleId);
+      else {toolErrors.delete(moduleId);studioUi.records[moduleId]=res.items;}
       if (typeof state !== "undefined" && state.page === "module") safeRender(false);
     });
   }
@@ -968,6 +979,10 @@
             '"><span class="q-liico">' + ic("grid") + "</span><span><b>" + esc(x.title) + "</b><small>" + esc((x.displayConfig && x.displayConfig.subtitle) || "") +
             '</small></span><span class="q-tail">' + ic("arrow") + "</span></button>";
         }).join("") + "</div></div>";
+    }
+    if (editableLife() && PrivateTools.info(m.manifest)) {
+      if (toolErrors.has(m.moduleId)) return '<button class="q-button" data-u02="tool-retry">读取失败 · 重试</button>';
+      return PrivateTools.ledger(m.manifest,studioUi.records?.[m.moduleId]) + moduleDeleteHtml(m);
     }
     var records = ((studioUi.records && studioUi.records[m.moduleId]) || []).slice();
     var checkins = records.filter(function (r) { return r.values && typeof r.values.day === "number"; })
@@ -1679,6 +1694,7 @@
     if (!reply) input.focus();
   }
   function wireDom() {
+    toolPaint();
     document.querySelectorAll("[data-u02]").forEach(function (el) {
       if (el.__u02) return;
       el.__u02 = true;
@@ -1914,6 +1930,8 @@
               goTo("assistant");
               return true;
             }});
+        } else if (act === "tool-retry") {
+          loadModuleRecords(ll4.module);
         } else if (act === "plan-day") {
           planToday();
         } else if (act === "agenda-filter") {
@@ -3086,6 +3104,11 @@
     if (evt.type === "capabilityResult" && !evt.executed && /^(todo|diary)\./.test(evt.capabilityId)) {
       toast(evt.status === "denied" ? "已取消，记录未修改" : "未能保存，请检查记录后再试");
     }
+    if (evt.type==="capabilityResult" && evt.capabilityId==="module.publish" && PrivateTools.resolved(evt)) {
+      if(evt.executed){ requestProjection("life"); goTo("life");toast("创建成功，在私人分类打开工具"); }
+      else if(state.page==="studio")safeRender(false);
+      return;
+    }
     if (evt.type === "capabilityResult" && evt.executed) {
       requestAll();
       var labels = {"todo.create":"待办已添加", "todo.update":"待办已更新", "diary.create":"日记已保存"};
@@ -3926,6 +3949,8 @@
     renderers.audioDiag = renderAudioDiag;
     renderers.agent = function () { return qWrap("LUMI AT WORK", "把想法，变成行动。", "每一步都由你掌握。", renderAgentWorkbench()); };
     renderers.studio = function () {
+      if (editableLife()) return PrivateTools.designer() +
+        '<details><summary class="q-textbtn">更多创建方式与历史候选</summary>'+renderStudioWorkbench()+'</details>';
       return (
         qHead("STUDIO / CREATE", "想要的功能，<br>自己创造。", "你描述生活，Lumi 帮你把想法变成工具。") +
         '<div class="q-hero q-studiohero"><div class="q-tag"><span class="q-dot"></span>LUMI STUDIO / 01</div><h2>从一个小想法，<br>开始。</h2><p>记录、统计、管理。<br>为你自己的生活设计。</p><div class="q-orbwrap">' + qOrb() + "</div></div>" +
