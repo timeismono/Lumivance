@@ -18,7 +18,7 @@ publicRelease=NO_GO_PUBLIC
 clientServerPairing=debug http://127.0.0.1:3000 via adb reverse to local NestJS /v1 / Bridge=u09-rc1
 
 android.debugApk=release/lumivance-1.0.0-h04.3/Lumi-debug.apk
-android.debugApkSha256=8531662B22CBDF75F5F62B4ED21FCC5D7C9E7E48DAD6B52FE6C5DF82B735CF5C
+android.debugApkSha256=6CC32BDF6043811801C1DC1B95AD07FBE9944C76E0709DB1D3DB8EB68D25AAF8
 android.flowqaApk=release/lumivance-1.0.0-h04.3/Lumi-flowqa.apk
-android.flowqaApkSha256=4E94DD0EE3EFB327A7DFA3F995CCA594EA96B03A4DCAA13C693257D01851D9B6
+android.flowqaApkSha256=B5F162B81581723F66A21B97F798CE270FA1BDD8D8910A056616ADCA72C9121C
 android.qaApplicationId=com.lumivance.app.flowqa

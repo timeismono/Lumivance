@@ -1,3 +1,7 @@
+## H04.3 Intelligent Living · 1.0.0-h04.3/vc89 · PARTIAL
+
+分支 feature/h04-intelligent-living。私人工具记录删除 UI（二次确认）、日记编辑/删除 capability（diary.update/diary.delete，Gateway 审批）、全局搜索多关键词（待办/日记/工具记录字段值）与跳转、模块卸载、横屏欢迎页滚动修复，均已在 MuMu flowqa 隔离包 + 隔离服务（3001，访客内存模式，未调用真实模型，手动建表标注）实测。实测发现并修复：手动/AI 私人工具 manifest 缺 record.delete 导致记录删除 ACTION_NOT_ALLOWED；finder 日记日期 hint 显示 epoch 毫秒。构建：flowqa+JVM 单测、debug 均 BUILD SUCCESSFUL；服务端 build + jest（personal.store 隔离、private-tool manifest）3/3。APK SHA-256 见 VERSION。证据 docs/hci5/h04/evidence/h04-3-*.png，报告 docs/hci5/h04/H04-MUMU-TEST.md、H04-FINAL-REPORT.md。遗留：真机/owner 体验验收 BLOCKED、真实模型未调用、30 分钟稳定性/大字/键盘未验、tools/h04-maintenance-test.cjs 因无 playwright-core 未运行。paymentsEnabled=false，PUBLIC_RELEASE_GATE=NO_GO_PUBLIC。不合并 main，未进 H05。
+
 ## H03.8 Android · PARTIAL
 
 [本轮报告](../reports/H03-FLOW8-REPORT.md) · MuMu 隔离包已测，真机与真实模型待验。
