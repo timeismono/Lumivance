@@ -21,3 +21,7 @@ MUMU_GATE=PARTIAL。REAL_DEVICE/OWNER=BLOCKED。PUBLIC=NO_GO_PUBLIC,paymentsEnab
 - 环境:Docker 未运行/PostgreSQL 不可用,隔离服务访客内存模式;真实数据/3017 未触碰。
 
 MUMU_GATE=PARTIAL(业务闭环主要路径已实测,删除类入口与卸载/搜索/稳定性未完)。REAL_DEVICE/OWNER=BLOCKED。PUBLIC=NO_GO_PUBLIC,paymentsEnabled=false。
+
+### h04.2 复验（2026-12-25 13:13–13:22 HKT）
+- PC 拉取 8208d7f（先清理 PC worktree 未跟踪 evidence 截图解决 pull 中止），flowqa 构建+JVM 单测 BUILD SUCCESSFUL 2m34s（18 executed），安装 MuMu 成功。
+- 待办删除实测：新建 H04Del → 编辑页出现「删除这条待办」→ 审批 todo.delete → 批准 → 今日安排为空。证据 h04-a-delete-entry.png / h04-a-deleted.png。
