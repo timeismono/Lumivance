@@ -97,3 +97,10 @@
 .pt [role=alert],#ptForm [role=alert]{color:var(--ink);background:var(--soft);border-radius:12px;padding:10px}
 #ptForm [role=alert]:empty{display:none}
 .pt button:disabled{opacity:.6}
+.flow-next,.flow-memory{width:100%;display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:18px;background:var(--paper);color:var(--ink);padding:14px;margin-top:12px;text-align:left}
+.flow-next b,.flow-memory b{flex:1;min-width:0;overflow-wrap:anywhere}
+.flow-next small,.flow-next span{color:var(--accent);font-size:12px}
+.phone .flow-guide,.flow-memory{background:linear-gradient(120deg,var(--hero2),var(--hero));color:#fff;justify-content:space-between}
+.flow-memory{padding:22px;font-size:21px}
+.flow-memory button{border:none;border-radius:26px;color:var(--hero2);background:#fff8e6;font-size:14px;padding:14px}
+#brief input{display:block;width:100%;margin:6px 0 12px}

@@ -417,7 +417,7 @@ class HostBridge(
             "memory" -> ShellProjections.memory(personalStore, memoryStore, albumStore)
             "me" -> ShellProjections.me(session, onboardingStore, localLockStore, experienceStore)
             "experience" -> ShellProjections.experience(experienceStore)
-            "agent", "approvals", "studio", "automation" -> projectServerResource(resource)
+            "agent", "approvals", "studio", "automation" -> projectServerResource(resource).put("type", "projection")
             else -> JSONObject().put("type", "error").put("code", "resource_not_allowed")
         }
     }

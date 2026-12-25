@@ -1,7 +1,7 @@
-Lumivance 1.0.0-h03.7 (H03 Android internal candidate; PARTIAL)
+Lumivance 1.0.0-h03.8 (H03 Android internal candidate; PARTIAL)
 
-android.versionName=1.0.0-h03.7
-android.versionCode=85
+android.versionName=1.0.0-h03.8
+android.versionCode=86
 android.applicationId=com.lumivance.app
 android.minSdk=26
 android.targetSdk=35
@@ -17,5 +17,8 @@ paymentsEnabled=false
 publicRelease=NO_GO_PUBLIC
 clientServerPairing=debug http://127.0.0.1:3000 via adb reverse to local NestJS /v1 / Bridge=u09-rc1
 
-android.debugApk=release/lumivance-1.0.0-h03.7/Lumivance-1.0.0-h03.7-debug.apk
-android.debugApkSha256=A4364DFBADD1C160921B7365F2584765373F107DC9C1CECB7C233F7DB7E9D271
+android.debugApk=release/lumivance-1.0.0-h03.8/Lumi-debug.apk
+android.debugApkSha256=8531662B22CBDF75F5F62B4ED21FCC5D7C9E7E48DAD6B52FE6C5DF82B735CF5C
+android.flowqaApk=release/lumivance-1.0.0-h03.8/Lumi-flowqa.apk
+android.flowqaApkSha256=4E94DD0EE3EFB327A7DFA3F995CCA594EA96B03A4DCAA13C693257D01851D9B6
+android.qaApplicationId=com.lumivance.app.flowqa

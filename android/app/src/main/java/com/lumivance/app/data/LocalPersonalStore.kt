@@ -8,7 +8,7 @@ import java.util.UUID
 class LocalPersonalStore(context: Context) {
     private val prefs = context.getSharedPreferences("lumivance.personal", Context.MODE_PRIVATE)
 
-    data class Diary(val id: String, val title: String, val body: String)
+    data class Diary(val id: String, val title: String, val body: String, val createdAt: Long? = null)
     data class AlbumMeta(val id: String, val localUriHint: String, val caption: String?)
     data class Interest(val id: String, val name: String)
 
@@ -16,12 +16,12 @@ class LocalPersonalStore(context: Context) {
         val arr = JSONArray(prefs.getString(KEY_DIARIES, "[]"))
         return (0 until arr.length()).map { i ->
             val o = arr.getJSONObject(i)
-            Diary(o.getString("id"), o.getString("title"), o.getString("body"))
+            Diary(o.getString("id"), o.getString("title"), o.getString("body"), o.optLong("createdAt").takeIf { it > 0L })
         }
     }
 
     fun addDiary(title: String, body: String): Diary {
-        val row = Diary(UUID.randomUUID().toString(), title.trim(), body.trim())
+        val row = Diary(UUID.randomUUID().toString(), title.trim(), body.trim(), System.currentTimeMillis())
         saveDiaries(listOf(row) + listDiaries())
         return row
     }
@@ -69,7 +69,7 @@ class LocalPersonalStore(context: Context) {
     private fun saveDiaries(items: List<Diary>) {
         val arr = JSONArray()
         items.forEach {
-            arr.put(JSONObject().put("id", it.id).put("title", it.title).put("body", it.body))
+            arr.put(JSONObject().put("id", it.id).put("title", it.title).put("body", it.body).put("createdAt", it.createdAt))
         }
         prefs.edit().putString(KEY_DIARIES, arr.toString()).apply()
     }

@@ -660,7 +660,9 @@
       (summary || (done ? "今天的待办都完成了" : "留一点时间给自己")) + '</div>' +
       '<button class="q-heroaction" data-u02="plan-day">' + ic("spark") +
       (summary ? "和 Lumi 排计划" : "和 Lumi 聊聊") + ic("arrow") + '</button></section>';
-    var agenda = agendaActions() +
+    const next = todos.find(x => !x.done);
+    var agenda = (next && editableLife() ? '<button class="flow-next" data-u02="focus-next"><small>下一步</small><b>' +
+      esc(next.title) + '</b><span>拆解行动 ›</span></button>' : '') + agendaActions() +
       (editableLife() ? '<button class="fp-entry" data-u02="focus">' + ic("clock") +
       '<span><b>行动清单</b><small>定个目标，分配时间，逐步完成</small></span>' + ic("arrow") + '</button>' : '') + '<section class="day-agenda">' +
       '<div class="q-sectionhead"><h2>今日安排</h2>' +
@@ -765,7 +767,7 @@
         '<div class="q-assistantintro"><div class="q-orbwrap">' + qOrb() + "</div>" +
         '<div class="q-overline">LUMI · INTELLIGENCE</div><h1>今天，我能帮你做什么？</h1>' +
         '<p class="q-sub">聊聊生活、整理思绪，<br>或把一个想法变成行动。</p></div>' +
-        '<div class="q-suggestions">' +
+        '<div class="q-suggestions"><button class="q-suggest flow-guide" data-u02="brief">把想法整理成需求 ' + ic("arrow") + '</button>' +
         [["calendar", "帮我安排周末的家庭活动"], ["list", "为我制定七天学习计划"], ["leaf2", "记录今天值得记住的事"]]
           .map(function (x) {
             return '<button class="q-suggest" data-u02="suggest"><span class="q-liico">' + ic(x[0]) + "</span>" + esc(x[1]) + '<span class="q-tail">' + ic("arrow") + "</span></button>";
@@ -829,6 +831,13 @@
     var diaries = M.diaries || [];
     var now = new Date();
     var monthLabel = ["一","二","三","四","五","六","七","八","九","十","十一","十二"][now.getMonth()] + "月 · " + now.getFullYear();
+    const groups = new Map();
+    for (const d of diaries.slice().sort((a,b) => (Date.parse(b.createdAt)||0)-(Date.parse(a.createdAt)||0))) {
+      const when = new Date(d.createdAt);
+      const label = !d.createdAt || isNaN(when) ? "未注明日期" : when.getFullYear()+" 年 "+(when.getMonth()+1)+" 月";
+      if (!groups.has(label)) groups.set(label,[]);
+      groups.get(label).push(d);
+    }
     var extra = "";
     if (memoryTab === "相册") {
       var album = (M.album || []).filter(function (a) { return a && a.thumbUrl; });
@@ -839,7 +848,7 @@
           }).join("") + "</div>" + uploadBtn +
           '<p class="q-micro q-album-note">照片只保存在这台设备上，不会自动发给 AI。</p>'
         : '<div class="q-empty q-album-empty"><h3>还没有照片</h3><p>把值得留下的日子放进来。照片只保存在这台设备上，不会自动发给 AI。</p>' + uploadBtn + "</div>") + "</div>";
-    } else if (memoryTab === "时间轴") {
+    } else if (memoryTab === "长期记忆") {
       var lt = M.longTerm || [];
       extra = '<div class="q-section">' + qSec("AI 长期记忆") + (M.longTermEnabled
         ? (lt.length ? '<div class="q-card q-list">' + lt.map(function (m) {
@@ -848,16 +857,16 @@
         : '<div class="q-empty"><h3>长期记忆关闭</h3><p>跨会话 AI 记忆需显式开启（默认关）</p></div>') + "</div>";
     }
     return (
-      qHead("THE THINGS WE KEEP", "记得，生活的样子。", "自己的记录，自己的记忆。") +
-      '<div class="q-memoryhero"><h2>有些日子，<br>值得被记住。</h2><p>写下今天的一句话。</p>' +
-      '<button class="q-pill" data-u02="diary-new">＋ 写日记</button>' +
-      '<svg width="145" height="155" viewBox="0 0 145 155" aria-hidden="true"><path d="M130 155C100 105 105 55 140 5M112 105c-22-4-34-18-38-38 22 2 34 14 38 38Zm8-48c-18-8-24-22-24-40 18 6 26 20 24 40Z" fill="none" stroke="#7d9b84" stroke-width="2"/></svg></div>' +
-      '<div class="q-pills">' + ["日记", "相册", "时间轴"].map(function (x) {
+      qHead("JOURNAL", "我的记忆", "") +
+      '<div class="flow-memory"><b>' + diaries.length + ' 篇日记</b><button data-u02="diary-new">＋ 写日记</button></div>' +
+      '<div class="q-pills">' + ["日记", "相册", "长期记忆"].map(function (x) {
         return '<button class="q-pill' + (memoryTab === x ? " active" : "") + '" data-u02="memory-tab" data-tab="' + x + '">' + x + "</button>";
       }).join("") + "</div>" +
-      '<div class="q-section">' + qSec(monthLabel, "写日记", "") .replace('data-go=""', 'data-u02="diary-new"') + qJournalRows(diaries) + "</div>" +
+      (memoryTab === "日记" ? (groups.size ? Array.from(groups, ([label, entries]) =>
+        '<section class="q-section">' + qSec(label) + qJournalRows(entries) + '</section>').join("") :
+        '<button class="fp-entry" data-u02="diary-new">写下今天想记住的一件事 ›</button>') : "") +
       extra +
-      '<div class="q-section">' + qSec("AI 长期记忆") + '<div class="q-card q-list">' +
+      '<div class="q-section">' + qSec("记忆设置") + '<div class="q-card q-list">' +
       qRow("chat", "Lumi 可以记住什么", "查看与管理授权的个人偏好", "privacy") + "</div></div>"
     );
   }
@@ -1991,8 +2000,13 @@
             planBox.dispatchEvent(new Event("input"));
             planBox.scrollTop = planBox.scrollHeight;
           }
-        } else if (["focus","focus-answer","focus-journal"].includes(act) && editableLife()) {
+        } else if (["focus","focus-answer","focus-journal","focus-next"].includes(act) && editableLife()) {
           var source = {};
+          if (act === "focus-next") {
+            const next = proj.today?.todos?.find(x => !x.done);
+            if (!next) return;
+            source = {title:next.title,body:next.note || ""};
+          }
           if (act === "focus-journal") source = proj.memory.diaries.find(function(d){return String(d.id) === String(ll4.journal);}) || {};
           if (act === "focus-answer") {
             var at = Number(el.closest("[data-chat-idx]").dataset.chatIdx);
@@ -2076,6 +2090,23 @@
           post({ type: "openIdentity" });
         } else if (act === "open-identity-devices") {
           post({ type: "openIdentity" });
+        } else if (act === "brief") {
+          const box = document.getElementById("chatbox");
+          const sheet = sheetWrap("brief","一起理清需求",["想完成什么？","时间、预算或其他限制","希望得到什么形式的结果？"].map((label,i) =>
+            '<label class="sheet-label">'+label+'<input class="input" maxlength="400" placeholder="'+["例如，安排周末亲子活动","例如，半天内，预算 300 元","例如，两套行程和费用对比"][i]+'"></label>').join(""));
+          sheet.querySelector('[data-u02-prompt=ok]').textContent = "加入草稿";
+          sheet.onclick = e => {
+            if (e.target.dataset.u02Prompt === "cancel") return LiquidSheets.close(sheet);
+            if (e.target.dataset.u02Prompt !== "ok") return;
+            const fields = Array.from(sheet.querySelectorAll("input"));
+            if (!fields[0].value.trim()) return fields[0].focus();
+            const target = document.getElementById("chatbox");
+            if (!target) return;
+            target.value = [target.value,...fields.map((f,i) => f.value.trim() && ["目标：","限制：","输出："][i]+f.value.trim())].filter(Boolean).join("\n");
+            target.dispatchEvent(new Event("input"));
+            LiquidSheets.close(sheet);
+            target.focus();
+          };
         } else if (act === "suggest") {
           var box = document.getElementById("chatbox");
           if (box && !box.value.trim()) {

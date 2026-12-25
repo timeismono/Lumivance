@@ -219,6 +219,7 @@ object ShellProjections {
                 JSONObject()
                     .put("id", d.id)
                     .put("title", d.title)
+                    .put("createdAt", d.createdAt)
                     .put("body", d.body.take(280))
                     .put("kind", "user_diary"),
             )

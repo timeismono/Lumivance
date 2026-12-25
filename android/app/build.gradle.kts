@@ -24,8 +24,8 @@ android {
         applicationId = "com.lumivance.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 85
-        versionName = "1.0.0-h03.7"
+        versionCode = 86
+        versionName = "1.0.0-h03.8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "DESIGN_GALLERY_ENABLED", "false")
         // Debug/emulator loopback; physical devices override via debug extras if needed.
@@ -40,7 +40,7 @@ android {
         debug {
             // Side-by-side QA installation keeps the owner database and account untouched.
             if (providers.gradleProperty("lumivanceIsolated").orNull == "true") {
-                applicationIdSuffix = if (providers.gradleProperty("toolQa").orNull == "true") ".toolqa" else ".dailyqa"
+                applicationIdSuffix = if (providers.gradleProperty("flowQa").orNull == "true") ".flowqa" else if (providers.gradleProperty("toolQa").orNull == "true") ".toolqa" else ".dailyqa"
             }
             buildConfigField("boolean", "DESIGN_GALLERY_ENABLED", "true")
             buildConfigField("String", "IDENTITY_API_BASE", "\"$internalApiBase\"")

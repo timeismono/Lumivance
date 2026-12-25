@@ -363,6 +363,14 @@ class HybridActivity : ComponentActivity() {
         }
 
     @SuppressLint("SetJavaScriptEnabled")
+    override fun onKeyShortcut(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        if (keyCode == android.view.KeyEvent.KEYCODE_K && event.isCtrlPressed && webView?.hasWindowFocus() == true) {
+            webView?.evaluateJavascript("if (!document.querySelector('.modal')) document.querySelector('#topbar [data-u02=find]')?.click()", null)
+            return true
+        }
+        return super.onKeyShortcut(keyCode, event)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
