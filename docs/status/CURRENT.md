@@ -1,3 +1,7 @@
+## H03.8 Android · PARTIAL
+
+[本轮报告](../reports/H03-FLOW8-REPORT.md) · MuMu 隔离包已测，真机与真实模型待验。
+
 ## H03.7 Android · PARTIAL
 
 feature/h03-find / de41bc7，新增已载入记录搜索。浏览器测试通过，设备验证待完成。见 [报告](../reports/H03-FIND-REPORT.md)。
