@@ -1686,7 +1686,8 @@
       (lines.length > 1 ? '<p class="sheet-note">从回答里选一句，也可以直接修改。</p><div class="day-options">' +
       lines.slice(0,30).map(function (line,i) {
         return '<button data-line="' + i + '">' + esc(line) + '</button>';
-      }).join("") + '</div>' : ''));
+      }).join("") + '</div>' : '') +
+      (todo ? '<button class="q-textbtn" data-u02-prompt="delete" style="color:#b3261e">删除这条待办</button>' : ''));
     var input = wrap.querySelector("textarea");
     input.defaultValue = input.value = todo ? todo.title : lines[0] || "";
     wrap.querySelector('[data-u02-prompt="ok"]').textContent = "提交确认";
@@ -1696,6 +1697,12 @@
       var act = e.target.dataset.u02Prompt;
       if (e.target.dataset.line != null) input.value = lines[Number(e.target.dataset.line)];
       if (act === "cancel" || e.target === wrap) return LiquidSheets.close(wrap);
+      if (act === "delete" && todo) {
+        sent = true;
+        LiquidSheets.close(wrap);
+        submitLife("todo.delete", {id:todo.id});
+        return;
+      }
       if (act !== "ok") return;
       var title = input.value.trim();
       if (!title || title.length > 200) { toast("标题请填写 1 到 200 个字"); input.focus(); return; }

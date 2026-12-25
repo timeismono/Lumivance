@@ -11,3 +11,13 @@
 未完成(不冒充):场景 A 待办增删改、B 真实模型对话(未调用)、C 私人工具完整闭环、D 日记 CRUD、E 20 次导航/大字/键盘、F 30 分钟稳定性。服务端未启动,业务数据流未验。
 
 MUMU_GATE=PARTIAL。REAL_DEVICE/OWNER=BLOCKED。PUBLIC=NO_GO_PUBLIC,paymentsEnabled=false。
+
+## 2026-12-25 补测 A/C/D/E(h04.1/vc87,隔离包,隔离本地服务 3001+adb reverse,未调用真实模型)
+
+- A 待办:新建 H04QA-todo→审批→列表出现;编辑为 -edit;完成(删除线/完成态);撤销完成;force-stop 重启后首页「下一步」回读。证据 h04-a-*.png。缺陷:todo.delete 有处理无 UI 入口,h04.2 已在编辑表单补删除按钮(待复测)。
+- C 私人工具:生活→创造私人工具→手动建表运动日志(未调用模型)→预览字段→确认申请→审批 module.publish→私人分类出现→新增 H04Run/30min/有氧→统计 1条·平均30→筛选力量0条/有氧1条→编辑45min→统计平均45→force-stop 重启回读。证据 h04-c-*.png。未完:记录删除无 UI 入口;模块卸载未测(隔离服务 30 分钟自动停,访客空间数据随之消失,非 App 缺陷;重进私人为空)。
+- D 日记:写 H04Diary→审批 diary.create→2026年12月归档(25日)→详情正文。证据 h04-d-diary.png。缺陷:日记编辑/删除无 UI 入口(仅 diary.create 能力)。全局搜索未完成验证。
+- E 导航:五 Tab 循环 20 次无崩溃;根页系统返回退出到 MuMu 桌面。横屏 960x540 欢迎页入口在折叠下方且滚动困难(密度 200 后可达),记横屏缺陷。
+- 环境:Docker 未运行/PostgreSQL 不可用,隔离服务访客内存模式;真实数据/3017 未触碰。
+
+MUMU_GATE=PARTIAL(业务闭环主要路径已实测,删除类入口与卸载/搜索/稳定性未完)。REAL_DEVICE/OWNER=BLOCKED。PUBLIC=NO_GO_PUBLIC,paymentsEnabled=false。
