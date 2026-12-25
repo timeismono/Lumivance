@@ -51,7 +51,7 @@ function buildTool(o:any) {
   const id='personal.tool_'+randomUUID().replace(/-/g,'').slice(0,16);
   const validation=validateModuleManifest({id,displayName:o.displayName,schemaVersion:'0.1.0',version:'0.0.1',
     storageNamespace:id,testOnly:true,permissions:['module:read','module:write'],fields,
-    actions:['record.create','record.update','record.list'],
+    actions:['record.create','record.update','record.list','record.delete'],
     views:[{type:'PrivateLedger',summary:typeof o.summary==='string'?o.summary.slice(0,96):''}]});
   if(!validation.normalized)return invalid();
   return validation.normalized;

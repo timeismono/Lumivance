@@ -93,7 +93,7 @@
            sent=true;dok.disabled=true;
            post({type:"modules",action:"deleteRecord",moduleId:m.id,recordId:r.id},res=>{
              dok.disabled=false;
-             if(!res||res.ok===false){sent=false;toast("删除失败，请检查连接后重试");return}
+             if(!res||res.ok===false){sent=false;LiquidSheets.close(dw);toast("删除失败，请检查连接后重试");return}
              LiquidSheets.close(dw);LiquidSheets.close(w);toast("记录已删除");load(m.id);
            });
          };
