@@ -88,6 +88,22 @@ export function createDiary(input: {
   return row;
 }
 
+export function updateDiary(
+  spaceId: string,
+  id: string,
+  input: { title: string; body: string; mood?: string | null },
+) {
+  const db = ensureDb();
+  const row = bucket(db, spaceId).diaries.find((d) => d.id === id);
+  if (!row) return null;
+  row.title = input.title.trim().slice(0, 120);
+  row.body = input.body.trim().slice(0, 4000);
+  if (input.mood !== undefined) row.mood = input.mood?.slice(0, 40) ?? null;
+  row.updatedAt = new Date().toISOString();
+  save(db);
+  return row;
+}
+
 export function deleteDiary(spaceId: string, id: string) {
   const db = ensureDb();
   const before = bucket(db, spaceId).diaries.length;

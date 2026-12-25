@@ -27,6 +27,16 @@ export class PersonalService {
     return store.createDiary({ spaceId, ...body });
   }
 
+  updateDiary(
+    spaceId: string,
+    id: string,
+    body: { title: string; body: string; mood?: string | null },
+  ) {
+    const row = store.updateDiary(spaceId, id, body);
+    if (!row) throw new NotFoundException({ code: 'DIARY_NOT_FOUND' });
+    return row;
+  }
+
   deleteDiary(spaceId: string, id: string) {
     if (!store.deleteDiary(spaceId, id)) {
       throw new NotFoundException({ code: 'DIARY_NOT_FOUND' });

@@ -77,10 +77,28 @@
         (choices?'<select'+start+'><option value="">请选择</option>'+choices.map(x=>'<option '+(display(v)===x?'selected':'')+'>'+e(x)+'</option>').join("")+'</select>':
         f.type==="text"?'<textarea maxlength="500"'+start+'>'+e(v)+'</textarea>':
         '<input'+start+' maxlength="500" type="'+({date:'date',time:'time',number:'number',money:'number'}[f.type]||'text')+'" step="any" value="'+e(v)+'">');
-     }).join("")+'<p role="alert"></p>');
+     }).join("")+(r?'<button class="q-textbtn" data-pt-delete style="color:#b3261e">删除这条记录</button>':'')+'<p role="alert"></p>');
      const ok=w.querySelector('[data-u02-prompt=ok]');
      ok.textContent="保存";
      w.onclick=ev=>{
+       if(ev.target.dataset.ptDelete!==undefined&&r){
+         const dw=sheetWrap("ptDelete","删除这条记录？",'<p class="q-sub">删除后无法恢复，统计会同步更新。其他记录不受影响。</p>');
+         const dok=dw.querySelector('[data-u02-prompt=ok]');dok.textContent="确认删除";
+         let sent=false;
+         dw.onclick=dev=>{
+           const da=dev.target.dataset.u02Prompt;
+           if(sent)return;
+           if(da==='cancel'||dev.target===dw)return LiquidSheets.close(dw);
+           if(da!=='ok')return;
+           sent=true;dok.disabled=true;
+           post({type:"modules",action:"deleteRecord",moduleId:m.id,recordId:r.id},res=>{
+             dok.disabled=false;
+             if(!res||res.ok===false){sent=false;toast("删除失败，请检查连接后重试");return}
+             LiquidSheets.close(dw);LiquidSheets.close(w);toast("记录已删除");load(m.id);
+           });
+         };
+         return;
+       }
        const a=ev.target.dataset.u02Prompt;
        if(ok.disabled)return;
        if(a==='cancel'||ev.target===w)return LiquidSheets.close(w);

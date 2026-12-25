@@ -710,6 +710,9 @@ class HostBridge(
                 "/v1/modules/${json.getString("moduleId")}/records/${json.getString("recordId")}",
                 JSONObject().put("values", json.optJSONObject("values") ?: JSONObject()),
             )
+            "deleteRecord" -> api.delete(
+                "/v1/modules/${json.getString("moduleId")}/records/${json.getString("recordId")}",
+            )
             "upgradePreview" -> api.post(
                 "/v1/modules/${json.getString("moduleId")}/upgrade/preview",
                 JSONObject().put("manifest", json.optJSONObject("manifest") ?: JSONObject()),

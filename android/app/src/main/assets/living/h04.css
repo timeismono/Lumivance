@@ -5,3 +5,13 @@
 .flow-next small.h04-reason{display:block;opacity:.72;font-weight:400;margin-top:2px}
 .h04-skip{margin:6px 0 0;background:none;border:0;color:inherit;opacity:.65;font-size:13px;padding:6px 2px}
 @media (prefers-reduced-motion:reduce){.flow-next{transition:none}}
+
+/* Landscape / short viewport: welcome must scroll from the top, buttons reachable */
+@media (max-height:520px){
+  .q-welcome{min-height:auto;justify-content:flex-start;padding:6px 4px 28px}
+  .q-welcome .q-orbwrap{width:118px;height:118px;margin:8px 0}
+  .q-welcome .q-display{font-size:26px;line-height:1.3}
+  .q-welcome .q-sub{margin:8px 0 14px}
+  .q-welcome .q-button{min-height:48px}
+  .phone .screen{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+}

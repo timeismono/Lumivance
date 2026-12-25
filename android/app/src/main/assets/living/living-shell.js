@@ -348,10 +348,10 @@
      Validation semantics unchanged: empty title or empty body never submits;
      the sheet now stays open with the empty field marked instead of silently
      aborting after the first step. */
-  function diarySheet(cb, initial) {
+  function diarySheet(cb, initial, heading) {
     var wrap = sheetWrap(
       "u02prompt",
-      "写日记",
+      heading || "写日记",
       '<label class="sheet-label" for="u02diaryTitle">日记标题</label>' +
         '<input class="input" id="u02diaryTitle" type="text" placeholder="给这段时光起个名字" autocomplete="off" />' +
         '<label class="sheet-label" for="u02diaryBody">日记内容</label>' +
@@ -960,7 +960,9 @@
         '<button class="fp-entry" data-u02="focus-journal">' + ic("list") + '继续这份行动清单' + ic("arrow") + '</button>' : '') +
       '<div class="q-card" style="padding:0;overflow:hidden;margin-top:18px"><div style="height:210px">' + art("lake") +
       '</div><div style="padding:19px"><p style="font-family:Georgia,\'Noto Serif CJK SC\',serif;font-size:17px;line-height:2;margin:0;white-space:pre-wrap">' +
-      esc(d.body) + "</p></div></div>"
+      esc(d.body) + "</p></div></div>" +
+      (editableLife() ? '<div class="q-section" style="display:flex;gap:10px"><button class="q-button secondary" data-u02="diary-edit" data-id="' + esc(d.id) + '" style="flex:1;min-height:52px">编辑日记</button>' +
+        '<button class="q-button outline" data-u02="diary-delete" data-id="' + esc(d.id) + '" style="flex:1;min-height:52px;color:#b3261e">删除日记</button></div>' : "")
     );
   }
   const toolPaint = PrivateTools.wire({
@@ -1749,7 +1751,7 @@
         });
       for (const m of proj.life?.modules || []) {
         if (m.availability !== "available") continue;
-        add("工具", m.title, m.displayConfig?.subtitle, "", () => {
+        add("工具", m.title, [m.displayConfig?.subtitle].concat(((studioUi.records||{})[m.moduleId]||[]).flatMap(r=>Object.values(r.values||{}))).join(" "), "", () => {
           if (m.moduleId === "calendar") return goTo("schedule");
           if (m.moduleId === "studio") return goTo("studio");
           if (m.moduleId === "travel-atlas") return goTo("atlas");
@@ -2098,6 +2100,14 @@
           if (photo) albumPreview(photo);
         } else if (act === "diary-new") {
           diarySheet(function (entry) { if (entry) submitLife("diary.create", entry); });
+        } else if (act === "diary-edit" || act === "diary-delete") {
+          var diary = ((proj.memory && proj.memory.diaries) || []).find(function (x) { return String(x.id) === el.getAttribute("data-id"); });
+          if (!diary) { toast("这篇日记已不在当前记录中"); return; }
+          if (act === "diary-delete") submitLife("diary.delete", {id: diary.id});
+          else diarySheet(function (entry) {
+            if (entry && (entry.title !== diary.title || entry.body !== diary.body))
+              submitLife("diary.update", {id: diary.id, title: entry.title, body: entry.body});
+          }, {title: diary.title, body: diary.body}, "编辑日记");
         } else if (act === "open-identity") {
           post({ type: "openIdentity" });
         } else if (act === "open-identity-devices") {
@@ -3233,8 +3243,9 @@
     }
     if (evt.type === "capabilityResult" && evt.executed) {
       requestAll();
-      var labels = {"todo.create":"待办已添加", "todo.update":"待办已更新", "diary.create":"日记已保存"};
+      var labels = {"todo.create":"待办已添加", "todo.update":"待办已更新", "todo.delete":"待办已删除", "diary.create":"日记已保存", "diary.update":"日记已更新", "diary.delete":"日记已删除"};
       toast(labels[evt.capabilityId] || evt.message || "已更新");
+      if (evt.capabilityId === "diary.delete" && typeof state !== "undefined" && state.page === "journal") goTo("memory");
       if (evt.capabilityId === "module.publish") {
         chat.forEach(function (m) { if (m.studioProposal) m.studioProposal.done = true; });
         if (evt.message) chat.push({ role: "assistant", text: String(evt.message) });

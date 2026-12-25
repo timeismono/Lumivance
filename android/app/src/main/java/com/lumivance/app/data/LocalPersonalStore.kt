@@ -26,7 +26,22 @@ class LocalPersonalStore(context: Context) {
         return row
     }
 
-    fun deleteDiary(id: String) = saveDiaries(listDiaries().filterNot { it.id == id })
+    fun updateDiary(id: String, title: String, body: String): Diary? {
+        val items = listDiaries()
+        val idx = items.indexOfFirst { it.id == id }
+        if (idx < 0) return null
+        val updated = items[idx].copy(title = title.trim(), body = body.trim())
+        saveDiaries(items.toMutableList().also { it[idx] = updated })
+        return updated
+    }
+
+    fun deleteDiary(id: String): Boolean {
+        val items = listDiaries()
+        val kept = items.filterNot { it.id == id }
+        if (kept.size == items.size) return false
+        saveDiaries(kept)
+        return true
+    }
 
     fun listAlbum(): List<AlbumMeta> {
         val arr = JSONArray(prefs.getString(KEY_ALBUM, "[]"))

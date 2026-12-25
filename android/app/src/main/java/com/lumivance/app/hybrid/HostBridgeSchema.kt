@@ -34,7 +34,7 @@ object HostBridgeSchema {
         "policy", "seed", "list", "run", "pause", "resume", "delete", "poll", "runs",
     )
     private val MODULES_ACTIONS = setOf(
-        "list", "records", "createRecord", "updateRecord", "upgradePreview", "upgradeConfirm", "uninstall",
+        "list", "records", "createRecord", "updateRecord", "deleteRecord", "upgradePreview", "upgradeConfirm", "uninstall",
     )
     private val PERSONAL_CONFIG_ACTIONS = setOf(
         "policy", "get", "saveDraft", "cancelDraft", "apply", "reset", "preset",

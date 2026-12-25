@@ -64,6 +64,22 @@ class CapabilityExecutor(
                 )
                 Result(true, "created", row.id)
             }
+            CapabilityId.DiaryUpdate -> {
+                val store = personalStore
+                    ?: return Result(false, "personal_store_unavailable")
+                val row = store.updateDiary(
+                    params.getString("id"),
+                    params.getString("title").trim(),
+                    params.getString("body").trim(),
+                )
+                if (row == null) Result(false, "not_found") else Result(true, "updated", row.id)
+            }
+            CapabilityId.DiaryDelete -> {
+                val store = personalStore
+                    ?: return Result(false, "personal_store_unavailable")
+                if (store.deleteDiary(params.getString("id"))) Result(true, "deleted")
+                else Result(false, "not_found")
+            }
             CapabilityId.PlanSave -> {
                 val day = Instant.now().atZone(ZoneId.systemDefault()).toLocalDate().toString()
                 val todo = lifeStore.createTodo(

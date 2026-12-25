@@ -253,6 +253,8 @@ class ApprovalActivity : ComponentActivity() {
             "schedule.query" -> "查询日程"
             "plan.save" -> "保存方案"
             "diary.create" -> "写日记"
+            "diary.update" -> "编辑日记"
+            "diary.delete" -> "删除日记"
             "life.records.query" -> "查询生活记录"
             "stats.query" -> "查询统计"
             "memory.query" -> "查询记忆"

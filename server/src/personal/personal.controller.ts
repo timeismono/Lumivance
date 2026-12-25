@@ -5,6 +5,7 @@ import {
   Get,
   Headers,
   Param,
+  Patch,
   Post,
 } from '@nestjs/common';
 import { IdentityService } from '../identity/identity.service';
@@ -35,6 +36,16 @@ export class PersonalController {
   ) {
     const me = await this.identityService.me(authorization);
     return this.personalService.createDiary(me.spaceId, body);
+  }
+
+  @Patch('diaries/:id')
+  async updateDiary(
+    @Headers('authorization') authorization: string | undefined,
+    @Param('id') id: string,
+    @Body() body: { title: string; body: string; mood?: string | null },
+  ) {
+    const me = await this.identityService.me(authorization);
+    return this.personalService.updateDiary(me.spaceId, id, body);
   }
 
   @Delete('diaries/:id')

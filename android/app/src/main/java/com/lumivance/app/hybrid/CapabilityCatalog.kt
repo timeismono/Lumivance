@@ -12,6 +12,8 @@ enum class CapabilityId(val id: String) {
     ScheduleQuery("schedule.query"),
     PlanSave("plan.save"),
     DiaryCreate("diary.create"),
+    DiaryUpdate("diary.update"),
+    DiaryDelete("diary.delete"),
     LifeRecordsQuery("life.records.query"),
     StatsQuery("stats.query"),
     MemoryQuery("memory.query"),
@@ -56,6 +58,18 @@ object CapabilityCatalog {
                 val body = params.optString("body").trim()
                 title.isNotEmpty() && title.length <= 120 &&
                     body.isNotEmpty() && body.length <= 4000
+            }
+            CapabilityId.DiaryUpdate -> {
+                val id = params.optString("id")
+                val title = params.optString("title").trim()
+                val body = params.optString("body").trim()
+                id.isNotBlank() && id.length <= 64 &&
+                    title.isNotEmpty() && title.length <= 120 &&
+                    body.isNotEmpty() && body.length <= 4000
+            }
+            CapabilityId.DiaryDelete -> {
+                val id = params.optString("id")
+                id.isNotBlank() && id.length <= 64
             }
             CapabilityId.TodoQuery, CapabilityId.ScheduleQuery,
             CapabilityId.LifeRecordsQuery, CapabilityId.StatsQuery,
@@ -104,6 +118,8 @@ object CapabilityCatalog {
             CapabilityId.ScheduleDelete -> "删除日程"
             CapabilityId.PlanSave -> "保存方案：${params.optString("title")}"
             CapabilityId.DiaryCreate -> "写日记：${params.optString("title")}"
+            CapabilityId.DiaryUpdate -> "编辑日记：${params.optString("title")}"
+            CapabilityId.DiaryDelete -> "删除日记"
             CapabilityId.TodoQuery -> "查询待办"
             CapabilityId.ScheduleQuery -> "查询日程"
             CapabilityId.LifeRecordsQuery -> "查询生活记录"
