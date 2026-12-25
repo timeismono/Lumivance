@@ -1745,10 +1745,12 @@
       }
       for (const t of proj.today?.todos || [])
         add("待办", t.title, t.note, t.done ? "已完成" : "待完成", () => taskEditor(t));
-      for (const d of proj.memory?.diaries || [])
-        add("日记", d.title, d.body, String(d.createdAt || "").slice(0,10), () => {
+      for (const d of proj.memory?.diaries || []) {
+        const when = d.createdAt ? new Date(d.createdAt) : null;
+        add("日记", d.title, d.body, when && !isNaN(when) ? when.getFullYear() + "-" + String(when.getMonth()+1).padStart(2,"0") + "-" + String(when.getDate()).padStart(2,"0") : "", () => {
           ll4.journal = String(d.id); goTo("journal");
         });
+      }
       for (const m of proj.life?.modules || []) {
         if (m.availability !== "available") continue;
         add("工具", m.title, [m.displayConfig?.subtitle].concat(((studioUi.records||{})[m.moduleId]||[]).flatMap(r=>Object.values(r.values||{}))).join(" "), "", () => {
