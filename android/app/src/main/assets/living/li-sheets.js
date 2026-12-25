@@ -4,7 +4,7 @@
   var confirmation = null, bypass = false;
   function top() { var list = document.querySelectorAll('#phone > .modal'); return list[list.length - 1]; }
   function dirty(modal) {
-    return modal && Array.from(modal.querySelectorAll('input:not([type=password]):not([type=file]),textarea')).some(function (el) {
+    return modal && Array.from(modal.querySelectorAll('input:not([data-find-query]):not([type=password]):not([type=file]),textarea')).some(function (el) {
       return el.type === 'checkbox' ? el.checked !== el.defaultChecked : el.value !== el.defaultValue;
     });
   }

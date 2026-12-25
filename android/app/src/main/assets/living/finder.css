@@ -1,0 +1,14 @@
+#finder .sheet{display:flex;flex-direction:column;height:87%;max-height:96%;padding:18px;background:var(--paper);gap:12px}
+#finder button{border:0;background:none;color:var(--accent);min-height:48px}
+#finder .find-line,#finder .find-tabs,#finder .find-items button{display:flex;align-items:center;gap:9px;flex-shrink:0}
+#finder input{min-width:0;flex:1;border:1px solid var(--line);background:var(--bg);border-radius:16px;padding:14px;font-size:16px;color:var(--ink)}
+#finder .find-tabs button{flex:1;border-radius:16px;background:var(--soft)}
+#finder button[aria-pressed=true]{background:var(--hero);color:white}
+#finder small{color:var(--muted);font-size:12px}
+#finder .find-items{overflow:auto;overscroll-behavior:contain}
+#finder .find-items button{width:100%;text-align:left;border-bottom:1px solid var(--line);padding:15px 0}
+#finder span{font-size:12px;background:var(--soft);border-radius:9px;padding:7px}
+#finder b{flex:1;min-width:0;overflow-wrap:anywhere;color:var(--ink);font-weight:550;font-size:16px}
+#finder svg{width:16px}
+@media(max-width:365px){.phone .topbar{gap:3px;padding-inline:10px}}
+@media(max-height:430px){#finder .sheet{gap:4px;padding:8px;height:100%}}

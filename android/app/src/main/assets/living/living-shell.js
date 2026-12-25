@@ -457,6 +457,7 @@
     if (!(res && res.resource)) return;
     if (window.LiquidAsync) LiquidAsync.settle(res.resource, res);
     proj[res.resource] = res;
+      document.getElementById("finder")?.refreshResults();
     if (res.resource === "experience" || res.resource === "me") applyExperienceFlags();
     if (
       typeof state !== "undefined" &&
@@ -479,6 +480,7 @@
       if (res && res.type === "projection" && res.ok !== false) ingestProjection(res);
       else {
         if (window.LiquidAsync && !LiquidAsync.get(r).cached) proj[r] = null;
+      document.getElementById("finder")?.refreshResults();
         if (typeof state !== "undefined" && (state.page === mapPage(r) || (r === "today" && state.page === "schedule"))) safeRender(false);
       }
     });
@@ -1693,6 +1695,82 @@
     };
     if (!reply) input.focus();
   }
+  function openFinder() {
+    const modal = document.createElement("div");
+    modal.className = "modal";
+    modal.id = "finder";
+    modal.innerHTML = '<section class="sheet" role="dialog" aria-label="搜索生活记录" aria-modal="true">' +
+      '<div class="find-line"><input data-find-query type="search" autocomplete="off" aria-label="搜索生活记录" placeholder="搜待办、日记正文或工具"><button>取消</button></div>' +
+      '<div class="find-tabs"></div><small role="status"></small><div class="find-items"></div></section>';
+    mountInPhone(modal);
+    const input = modal.querySelector("input");
+    const list = modal.querySelector(".find-items");
+    const tabs = modal.querySelector(".find-tabs");
+    const status = modal.querySelector("small");
+    let category = "全部", limit = 20;
+    function close() {
+      modal.remove();
+      document.querySelector('[data-u02="find"]')?.focus({preventScroll:true});
+    }
+    modal.querySelector("button").onclick = close;
+    modal.onclick = e => { if (e.target === modal) close(); };
+    const norm = s => String(s || "").normalize("NFKC").toLowerCase().trim();
+    function refresh() {
+      const terms = norm(input.value).split(/\s+/);
+      const hits = [];
+      function add(kind, title, extra, hint, open) {
+        if (category !== "全部" && category !== kind) return;
+        const text = norm(title + " " + (extra || ""));
+        if (terms.every(t => text.includes(t))) hits.push({kind,title,hint,open});
+      }
+      for (const t of proj.today?.todos || [])
+        add("待办", t.title, t.note, t.done ? "已完成" : "待完成", () => taskEditor(t));
+      for (const d of proj.memory?.diaries || [])
+        add("日记", d.title, d.body, String(d.createdAt || "").slice(0,10), () => {
+          ll4.journal = String(d.id); goTo("journal");
+        });
+      for (const m of proj.life?.modules || []) {
+        if (m.availability !== "available") continue;
+        add("工具", m.title, m.displayConfig?.subtitle, "", () => {
+          if (m.moduleId === "calendar") return goTo("schedule");
+          if (m.moduleId === "studio") return goTo("studio");
+          if (m.moduleId === "travel-atlas") return goTo("atlas");
+          ll4.module = m.moduleId; loadModuleRecords(m.moduleId); goTo("module");
+        });
+      }
+      hits.sort((a,b) => Number(norm(b.title).startsWith(terms[0])) - Number(norm(a.title).startsWith(terms[0])));
+      status.textContent = hits.length ? "已载入的记录中找到 " + hits.length + " 项" : "当前记录中没有匹配项，试试其他关键词";
+      list.replaceChildren();
+      for (const hit of hits.slice(0,limit)) {
+        const button = document.createElement("button");
+        button.innerHTML = "<span>" + hit.kind + "</span><b>" + esc(hit.title) + "</b><small>" + esc(hit.hint) + "</small>" + ic("arrow");
+        button.onclick = () => { close(); hit.open(); };
+        list.append(button);
+      }
+      if (hits.length > limit) {
+        const more = document.createElement("button");
+        more.textContent = "再显示 20 项";
+        more.onclick = () => { limit += 20; refresh(); };
+        list.append(more);
+      }
+    }
+    modal.refreshResults = refresh;
+    for (const name of ["全部","待办","日记","工具"]) {
+      const tab = document.createElement("button");
+      tab.textContent = name;
+      tab.setAttribute("aria-pressed", name === category);
+      tab.onclick = () => {
+        category = name;
+        for (const b of tabs.children) b.setAttribute("aria-pressed", b === tab);
+        input.oninput();
+      };
+      tabs.append(tab);
+    }
+    input.oninput = () => { limit = 20; refresh(); list.scrollTop = 0; };
+    refresh();
+    input.focus();
+  }
+
   function wireDom() {
     toolPaint();
     document.querySelectorAll("[data-u02]").forEach(function (el) {
@@ -1759,6 +1837,7 @@
           return;
         }
         var act = el.getAttribute("data-u02");
+        if (act === "find") return openFinder();
         if (act === "phone-dial-noconfirm") {
           var setDialNoConfirm = function (enabled) {
             post(

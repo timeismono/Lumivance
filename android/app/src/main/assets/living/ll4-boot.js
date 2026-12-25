@@ -75,7 +75,7 @@ function render(scroll) {
   } else if (state.page === "assistant") {
     top.innerHTML = '<div class="q-topbrand"><span class="q-brandmark"></span><div class="q-word">Lumi<small>私人智能助手</small></div></div><div class="q-spacer"></div><button class="iconbtn" data-u02="chat-new" aria-label="新对话">' + ic("plus") + '</button><button class="iconbtn" data-go="appearance" aria-label="外观">' + ic("settings") + "</button>";
   } else if (mainPages.some(function (x) { return x[0] === state.page; })) {
-    top.innerHTML = '<div class="q-topbrand"><span class="q-brandmark"></span><div class="q-word">Lumivance<small>LIVING LIGHT</small></div></div><div class="q-spacer"></div><button class="iconbtn" data-go="agent" aria-label="任务与提醒">' + ic("bell") + '</button><button class="q-avatar" data-go="profile" aria-label="我的" style="width:48px;height:48px">L</button>';
+    top.innerHTML = '<div class="q-topbrand"><span class="q-brandmark"></span><div class="q-word">Lumivance<small>LIVING LIGHT</small></div></div><div class="q-spacer"></div><button class="iconbtn" data-u02="find" aria-label="搜索生活记录"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg></button><button class="iconbtn" data-go="agent" aria-label="任务与提醒">' + ic("bell") + '</button><button class="q-avatar" data-go="profile" aria-label="我的" style="width:48px;height:48px">L</button>';
   } else {
     top.innerHTML = '<button class="iconbtn" data-act="back" aria-label="返回">' + ic("back") + '</button><div class="q-backtitle">' + p[1] + '</div><div class="q-spacer"></div>';
   }
