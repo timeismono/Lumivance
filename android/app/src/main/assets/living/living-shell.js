@@ -660,9 +660,11 @@
       (summary || (done ? "今天的待办都完成了" : "留一点时间给自己")) + '</div>' +
       '<button class="q-heroaction" data-u02="plan-day">' + ic("spark") +
       (summary ? "和 Lumi 排计划" : "和 Lumi 聊聊") + ic("arrow") + '</button></section>';
-    const next = todos.find(x => !x.done);
+    const picked = window.LumiNext ? LumiNext.pick(todos, t.dayKey, window.__h04Skip || []) : null;
+    const next = picked ? picked.todo : todos.find(x => !x.done);
     var agenda = (next && editableLife() ? '<button class="flow-next" data-u02="focus-next"><small>下一步</small><b>' +
-      esc(next.title) + '</b><span>拆解行动 ›</span></button>' : '') + agendaActions() +
+      esc(next.title) + '</b><small class="h04-reason">' + esc(picked ? picked.reason : "") + '</small><span>拆解行动 ›</span></button>' +
+      (todos.filter(x=>!x.done).length>1 ? '<button class="h04-skip" data-u02="next-skip">换一个推荐</button>' : '') : '') + agendaActions() +
       (editableLife() ? '<button class="fp-entry" data-u02="focus">' + ic("clock") +
       '<span><b>行动清单</b><small>定个目标，分配时间，逐步完成</small></span>' + ic("arrow") + '</button>' : '') + '<section class="day-agenda">' +
       '<div class="q-sectionhead"><h2>今日安排</h2>' +
@@ -2000,10 +2002,13 @@
             planBox.dispatchEvent(new Event("input"));
             planBox.scrollTop = planBox.scrollHeight;
           }
+        } else if (act === "next-skip") {
+          const cur = window.LumiNext ? (LumiNext.pick(proj.today?.todos||[], proj.today?.dayKey, window.__h04Skip||[])||{}).todo : null;
+          if (cur) { window.__h04Skip = (window.__h04Skip||[]).concat([cur.id]); safeRender(false); }
         } else if (["focus","focus-answer","focus-journal","focus-next"].includes(act) && editableLife()) {
           var source = {};
           if (act === "focus-next") {
-            const next = proj.today?.todos?.find(x => !x.done);
+            const next = (window.LumiNext ? (LumiNext.pick(proj.today?.todos||[], proj.today?.dayKey, window.__h04Skip||[])||{}).todo : null) || proj.today?.todos?.find(x => !x.done);
             if (!next) return;
             source = {title:next.title,body:next.note || ""};
           }

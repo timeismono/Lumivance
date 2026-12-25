@@ -1,0 +1,7 @@
+/* H04 design tokens: single source for spacing/radius/motion/glass */
+:root{--h04-space:16px;--h04-radius:20px;--h04-motion:280ms;--h04-ease:cubic-bezier(.22,1,.36,1);--h04-glass:rgba(255,254,250,.72);--h04-border:rgba(25,45,39,.10);--h04-shadow:0 12px 32px rgba(16,44,40,.10)}
+.flow-next{transition:transform var(--h04-motion) var(--h04-ease),box-shadow var(--h04-motion)}
+.flow-next:active{transform:scale(.985)}
+.flow-next small.h04-reason{display:block;opacity:.72;font-weight:400;margin-top:2px}
+.h04-skip{margin:6px 0 0;background:none;border:0;color:inherit;opacity:.65;font-size:13px;padding:6px 2px}
+@media (prefers-reduced-motion:reduce){.flow-next{transition:none}}
