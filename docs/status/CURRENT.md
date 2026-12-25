@@ -1,3 +1,7 @@
+## H03.7 Android · PARTIAL
+
+feature/h03-find / de41bc7，新增已载入记录搜索。浏览器测试通过，设备验证待完成。见 [报告](../reports/H03-FIND-REPORT.md)。
+
 ## H03.6 安卓私人工具 · 84 · PARTIAL
 
 [进度及复测说明](../reports/H03-PRIVATE-TOOLS-REPORT.md)。源码 62f501e 已推送。真实模型网关连接受阻，安卓完整流程待验。paymentsEnabled=false，PUBLIC_RELEASE_GATE=NO_GO_PUBLIC。
